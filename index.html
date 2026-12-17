@@ -124,6 +124,26 @@ nav button{min-height:44px}
 #pricingHint{color:#f3c088}#priceBasis,#budgetFit{font-size:15px;overflow-wrap:anywhere}
 #budgetFit{border-left:2px solid var(--accent);padding-left:12px}
 @media print{#budgetFit,#priceBasis{color:black}}
+
+#references{margin:18px 0}#referenceList{display:grid;gap:10px;margin-top:12px}
+.referenceActions{display:flex;gap:8px;margin-top:8px}.fileAction{position:relative;overflow:hidden;display:flex;min-height:48px;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:28px;padding:10px 14px;font-size:14px;cursor:pointer;margin:0}.fileAction:first-child{flex:1}.fileAction input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#referenceList article{margin:0;padding:14px;background:#1b1d18;border:1px solid #36392f;border-radius:15px}
+.refHeader{display:flex;align-items:center;gap:12px}.refHeader>span{flex:1;font-size:14px}.refHeader>button:last-child{font-size:13px;border:0;background:none;padding:8px}
+.referenceThumb{padding:0;border-radius:9px;overflow:hidden;min-height:60px;width:60px;height:60px;flex-shrink:0}.referenceThumb img{height:100%;width:100%;object-fit:cover}
+#referenceList label{display:block;margin-top:12px;font-size:14px}#referenceList select,#referenceList input{margin-top:5px}
+#referenceList details{margin-top:12px;border:0;background:none;padding:0;font-size:13px}#referenceList details p{font-size:12px}
+.swatches{display:flex;gap:8px}.swatches span{width:24px;height:24px;border:1px solid #aaa;border-radius:50%}
+#referenceStatus,#shareStatus{font-size:13px;color:#e7c18c}
+#referenceDialog{background:#141610;color:var(--ink);border:1px solid #525644;border-radius:18px;padding:16px;width:min(650px,94vw);max-height:92dvh;overflow:auto}
+#referenceDialog::backdrop{background:#000c}#referenceLarge{display:block;max-width:100%;max-height:65dvh;margin:12px auto;object-fit:contain}#originalDownload{color:var(--accent);display:block;min-height:44px}
+#closeReference{display:block;margin-left:auto}
+#planningCard{border:1px solid #4e5f40;background:linear-gradient(130deg,#242b1d,#181c16);padding:20px;border-radius:18px;margin:18px 0}
+#planningCard h4{font:normal 32px Georgia;margin:8px 0;color:var(--accent)}#planningCard p{font-size:14px}#planningCard details{border:0;padding:0;background:none}#planningCard summary{font-size:13px}
+#budgetAwareBox{background:#33291c;border-radius:14px;padding:15px}#budgetAwareBox p{font-size:14px}
+#assistDetails{padding:8px 12px;margin-bottom:8px}#assistDetails summary{font-size:14px}
+#assistChoices{margin-top:10px}
+#resultReferences{display:flex;gap:8px;overflow:auto;padding-block:8px}
+@media print{.referenceActions,#referenceDialog,#resultReferences{display:none!important}}
 </style>
 </head>
 <body>
@@ -156,13 +176,23 @@ nav button{min-height:44px}
 <h2>your next tattoo.</h2><p>Describe your idea. We’ll help you pin down the placement, explore the cost and share a brief with your artist.</p>
   <label for="idea">What do you have in mind?</label>
   <textarea id="idea" maxlength="1500" placeholder="A fine-line moon on my inner left forearm, 4 × 6 inches, black and grey…"></textarea>
+<section id="references">
+<div class="row"><span class="eyebrow">show your artist</span><span id="referenceCount" class="hint">Optional</span></div>
+<div class="referenceActions">
+<label class="fileAction">＋ Add inspiration<input id="referenceFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple></label>
+<label class="fileAction">Camera<input id="referenceCamera" type="file" accept="image/*" capture="environment"></label>
+</div>
+<p class="hint" id="referenceHint">Up to 4 images, 10 MB each. Originals stay in this tab until you share them. Refreshing clears the draft.</p>
+<p id="referenceStatus" role="status"></p><div id="referenceList"></div>
+</section>
+<dialog id="referenceDialog"><button id="closeReference" type="button">Close ×</button><img id="referenceLarge" alt="Selected reference"><p id="referenceCaption"></p><a id="originalDownload" download>Download original</a></dialog>
 <section id="assist"><div id="assistResult" hidden>
-<p id="assistStatus" role="status"></p><div id="assistChoices"></div>
+<p id="assistStatus" role="status"></p><details id="assistDetails"><summary id="assistSummary">Review suggested details</summary><div id="assistChoices"></div></details>
 <button id="applyBrief" type="button">Fill selected details</button>
 <button id="undoBrief" type="button" hidden>Undo suggestions</button>
 <div id="assistQuestions"></div></div>
-<p class="hint">Phrase matching on this device. It fills supported details and leaves unclear choices for you. Your words stay in this tab.</p></section>
-<p class="hint">Just a few words are enough. Your draft stays in this tab until you close or refresh it.</p></div><section class="page"><h3>where will it sit?</h3>
+<p class="hint">Suggestions come from your description. Your artist reviews the images.</p></section>
+</div><section class="page"><h3>where will it sit?</h3>
 <p>Choose one area. To cross a boundary, tap Extend after the first selection.</p>
 <div id="zones" aria-label="Choose a region"></div>
 <div id="guide" hidden>
@@ -247,7 +277,7 @@ nav button{min-height:44px}
       <label for="coverUp">Cover-up?</label><select id="coverUp">
         <option value="none" selected>No</option>
         <option value="light">Light cover-up</option>
-        <option value="heavy">Heavy cover-up</option>
+        <option value="heavy">Heavy cover-up</option><option value="review">Yes · artist to assess</option>
       </select>
     </div>
 
@@ -279,6 +309,7 @@ nav button{min-height:44px}
       </select>
     </div></div></details>
   <div class="grid" style="margin-top:10px">
+<section id="planningCard"><span class="eyebrow">a starting point</span><h4 id="planningTotal">Start with the scope</h4><p id="planningNote"></p><details><summary>How this planning range works</summary><p id="planningAssumptions"></p><p>This illustration helps compare scope and budget. It is not an artist’s quote or an average market price.</p></details></section>
 <details id="terms"><summary>Have your artist’s pricing?</summary>
 <p>Enter the terms you were given. If you’re still choosing an artist, leave this open for consultation.</p>
 <label for="billing">How do they charge?<select id="billing"><option value="unknown">Ask the artist</option><option value="hourly">By the hour</option><option value="piece">By the piece</option><option value="session">By the session / day</option><option value="example">Explore example pricing</option></select></label>
@@ -295,7 +326,7 @@ nav button{min-height:44px}
     </div>
 
 </div></div><div class="page"><h3>one last look.</h3><p id="readout"></p><div class="grid"><div id="conflict" hidden><p id="warning"></p><label><input type="checkbox" id="resolved"> I checked the wording and the selected placement is correct.</label></div>
-    <div id="scope"><b>Check the brief</b><p id="review"></p><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div><br>
+    <div id="budgetAwareBox" hidden><p id="budgetAwareText"></p><label>What matters most?<select id="budgetPriority"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select></label></div><div id="scope"><b>Check the brief</b><p id="review"></p><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div><br>
     <label><input id="scopeOK" type="checkbox"> I checked the location, side, size and design for one connected piece.</label></div>
     <button id="draft">Prepare a draft without pricing</button>
     <p class="hint">Share this brief when you are ready. Entered prices and example estimates need confirmation from the artist.</p>
@@ -320,7 +351,7 @@ nav button{min-height:44px}
 
   <div class="divider"></div>
 
-  <details id="compare"></details><button class="primary" id="share">Share with artist ↗</button><div class="packet" id="packetText"></div>
+  <details id="compare"></details><button class="primary" id="share">Share with artist ↗</button><p id="shareStatus" role="status"></p><div id="resultReferences"></div><div class="packet" id="packetText"></div>
 
   <div class="divider"></div>
 
@@ -420,6 +451,7 @@ function money(n){
 
 const el=$;
 let helperState=null;
+let referenceState=null,pricingReady=false;
 const groups={
  'Chest':['Below collarbone','Upper chest','Middle of chest / sternum','Lower chest','Under chest / rib edge'],
  'Abdomen':['Upper abdomen · ribs to navel','Around navel','Lower abdomen · below navel','Side of abdomen'],
@@ -595,7 +627,7 @@ function renderTerms(){
 function projectEstimate(req){
  const p=req.pricing
  if(!p||p.mode==='unknown'||p.issues.length)return null
- if(p.mode==='example'){if(!req.placement||!SIZE[req.size])return null;return {...exampleEstimate(req),confidence:'Example assumptions',basis:'Illustrative pricing · uncalibrated example rates',depositLow:null,depositHigh:null}}
+ if(p.mode==='example'){if(!req.placement||!SIZE[req.size]||req.coverUp==='review')return null;return {...exampleEstimate(req),confidence:'Example assumptions',basis:'Illustrative pricing · uncalibrated example rates',depositLow:null,depositHigh:null}}
  const cents=n=>Math.round(n*100)
  let low,high,basis,session
  if(p.mode==='hourly'){
@@ -629,7 +661,7 @@ $('budgetAmount').oninput=()=>{
 $('billing').onchange=()=>{$('termsOK').checked=false;renderTerms();invalidate()}
 let scopedSnapshot=''
 function invalidateTerms(){
- const fingerprint=JSON.stringify([$('idea').value,areas,...['size','style','detail','colorMode','designSource','coverUp','widthIn','heightIn','currency'].map(id=>$(id).value)])
+ const fingerprint=JSON.stringify([$('idea').value,areas,referenceState?.revision||0,...['size','style','detail','colorMode','designSource','coverUp','widthIn','heightIn','currency'].map(id=>$(id).value)])
  if(scopedSnapshot&&scopedSnapshot!==fingerprint)$('termsOK').checked=false
  scopedSnapshot=fingerprint
  renderTerms()
@@ -677,6 +709,9 @@ function check(){
  const z=areas.map(a=>[a.name,a.spot||'Area pending',a.side||'Side pending',a.face].filter(Boolean).join(' / '))
  const gaps=reviewScope($('size').selectedIndex,$('idea').value.trim(),z)
  const pricing=pricingData();gaps.push(...pricing.issues)
+ if(referenceState?.items.some(r=>r.purpose==='coverup')&&$('coverUp').value==='none')gaps.push('A reference is marked as a cover-up. Select a cover-up option in Design or change the reference purpose.')
+ if(referenceState?.loading)gaps.push('Wait for your reference images to finish opening.')
+ if(pricingReady)refreshPlan()
  if(helperState&&helperState.appliedText&&helperState.appliedText!==$('idea').value.trim()&&Object.keys(helperState.owned).length)gaps.push('Your description changed. Update the suggested details in Idea before confirming.')
  const edge=$('edges').value.trim()
  const measurements=[$('widthIn').value,$('heightIn').value]
@@ -715,6 +750,7 @@ function getRequest(){
     designSource:$("designSource").value,
     coverUp:$("coverUp").value,
     urgency:$("urgency").value,
+    references:referenceState?referencePacket():'', scopePriority:$('budgetPriority').selectedOptions[0].textContent,
     suggestions:helperState?Object.entries(helperState.owned).filter(([field,entry])=>fieldValue(field)===entry.value).map(([field,entry])=>fieldLabel(field)+' from “'+entry.evidence+'”'):[],
     notes:$("notes").value.trim()
   };
@@ -811,6 +847,11 @@ function buildPacket(req,est){
  'Balance after deposit · '+balance,
  budgetFit(req,est),
  req.suggestions.length?'Suggested fields checked by client\n'+req.suggestions.join('\n'):'',
+ req.references?'Image references\n'+req.references:'',
+ req.references?'Images remain separate attachments. Use Share to include them when supported. Otherwise attach the originals separately.':'',
+ req.pricing.mode==='unknown'&&pricingReady&&planEstimate(req)&&!planEstimate(req).coverage?'Planning illustration · '+money(planEstimate(req).low)+' – '+money(planEstimate(req).high)+' USD. Uncalibrated example model, not a quote.':'',
+ req.pricing.mode==='unknown'&&pricingReady?'Planning guidance · '+planningMessage(req,planEstimate(req)):'',
+ req.pricing.hasBudget?'Client priority · '+req.scopePriority:'',
  'Client notes · '+(req.notes||'None'),
  'Artist review · Confirm dimensions, fit, design scope, time, pricing and deposit policy. Entered terms were supplied in this form and have not been verified with an artist. This request does not reserve an appointment.'
  ].filter(Boolean).join('\n\n')
@@ -821,19 +862,23 @@ function generate(draft=false){
   if(!draft&&!req.scope.confirmed)return
   if(draft)req.scope.confirmed=false
   const est = !draft?projectEstimate(req):null;
+  const plan=!draft&&req.pricing.mode==='unknown'?planEstimate(req):null;
+  const preview=plan&&!plan.coverage?money(plan.low)+' – '+money(plan.high):'';
   const packet = buildPacket(req, est);compare(req,est);
 
-  $('resultTitle').textContent=est?(req.pricing.mode==='example'?'Example estimate':'Your entered terms'):draft?'Project draft':'Artist review'
-  $('midEstimate').textContent=est?money(est.mid):''
-  $('rangeEstimate').textContent=est?(est.low===est.high?'Total '+money(est.low):'Range '+money(est.low)+' – '+money(est.high))+' · '+req.currency:'Price and deposit pending artist review.'
+  $('resultTitle').textContent=est?(req.pricing.mode==='example'?'Example estimate':'Your entered terms'):draft?'Project draft':preview?'Planning illustration':'Artist review'
+  $('midEstimate').textContent=est?money(est.mid):preview
+  $('rangeEstimate').textContent=est?(est.low===est.high?'Total '+money(est.low):'Range '+money(est.low)+' – '+money(est.high))+' · '+req.currency:preview?'Example assumptions · USD · Artist quote pending':'Price and deposit pending artist review.'
   $('packetCard').querySelector('dl').classList.toggle('hide',!est)
   $('deposit').textContent=est?(est.depositLow===null?'Ask the artist':est.depositLow===est.depositHigh?money(est.depositLow):money(est.depositLow)+' – '+money(est.depositHigh)):''
   $('session').textContent=est?est.session:''
   $('confidence').textContent=est?est.confidence:''
-  $('priceBasis').textContent=est?est.basis:'Price pending artist review.'
-  $('budgetFit').textContent=budgetFit(req,est)
+  $('priceBasis').textContent=est?est.basis:preview?plan.timeLow+'–'+plan.timeHigh+' assumed hours × $180–$250/hour + '+money(plan.fee)+' example design fee. This model is uncalibrated.':'Price pending artist review.'
+  $('budgetFit').textContent=plan?planningMessage(req,plan):budgetFit(req,est)
   $('balance').textContent=est&&est.balanceLow!=null?(est.balanceLow===est.balanceHigh?money(est.balanceLow):money(est.balanceLow)+' – '+money(est.balanceHigh)):'Ask the artist'
   $('packetText').textContent = packet;
+  renderResultReferences();
+  $('shareStatus').textContent='';
 
   $("requestCard").classList.add("hide");
   $("packetCard").classList.remove("hide");window.scrollTo(0,0);
@@ -892,7 +937,7 @@ function compare(req,est){
  for(let [field,id,title] of [['colorMode','colorMode','Palette'],['detailLevel','detail','Detail'],['designSource','designSource','Design']]){
   for(let opt of $(id).options){
    if(opt.value===req[field])continue
-   let alt=projectEstimate({...req,[field]:opt.value}),diff=alt.mid-est.mid
+   let alt=projectEstimate({...req,[field]:opt.value});if(!alt)continue;let diff=alt.mid-est.mid
    let b=document.createElement('button'),small=document.createElement('small')
    b.textContent=title+' · '+opt.textContent
    small.textContent=money(alt.low)+' – '+money(alt.high)+'  ·  '+(diff?money(Math.abs(diff))+(diff>0?' higher':' lower')+' midpoint':'Same midpoint')
@@ -930,6 +975,9 @@ function readBrief(text){
   return out
  }
  const locations=[
+ ['Arm','Whole arm','\\bfull sleeve\\b'],
+ ['Leg','Whole leg','\\bfull leg\\b'],
+ ['Back','Full back','\\bfull back\\b'],
  ['Arm','Forearm','\\bforearm\\b'],
  ['Arm','Upper arm','\\b(?:upper arm|bicep|biceps)\\b'],
  ['Arm','Shoulder cap','\\bshoulder(?: cap)?\\b'],
@@ -1018,6 +1066,7 @@ $('parts').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')manuallyE
 function previewBrief(){
  const raw=$('idea').value.trim(),result=readBrief(raw)
  assistance.pending=result
+ $('assistSummary').textContent=result.suggestions.length+' suggested details · review'
  const list=$('assistChoices');list.replaceChildren()
  $('assistResult').hidden=!raw
  $('applyBrief').disabled=!result.suggestions.length&&!Object.keys(assistance.owned).length
@@ -1087,6 +1136,158 @@ $('undoBrief').onclick=()=>{
 let briefTimer
 $('idea').addEventListener('input',()=>{clearTimeout(briefTimer);briefTimer=setTimeout(previewBrief,220)})
 $('requestCard').addEventListener('change',e=>{if(helperFields.includes(e.target.id)||e.target.closest('#parts'))previewBrief()})
+
+</script>
+<script>
+referenceState={items:[],revision:0,loading:false,next:1}
+const refLabel=item=>({inspiration:'Design inspiration',placement:'Placement photo',coverup:'Existing tattoo to cover'})[item.purpose]
+function referencePacket(){
+ return referenceState.items.map((r,i)=>'Reference '+(i+1)+' · '+r.file.name+' · '+refLabel(r)+(r.note?' · Client wants '+r.note:'')).join('\n')
+}
+function referencesChanged(){
+ referenceState.revision++
+ invalidate()
+ $('scopeOK').checked=false
+}
+async function loadReference(file){
+ const suffix=/\.(jpe?g|png|webp|hei[cf])$/i.test(file.name)
+ if(!suffix&&!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type))throw Error('Choose JPG, PNG, WebP or a supported HEIC photo.')
+ if(!file.size||file.size>10*1024*1024)throw Error('Choose a nonempty image under 10 MB.')
+ const header=new Uint8Array(await file.slice(0,16).arrayBuffer())
+ const str=(a,b)=>String.fromCharCode(...header.slice(a,b))
+ const signature=header[0]===255&&header[1]===216||header[0]===137&&str(1,4)==='PNG'||str(0,4)==='RIFF'&&str(8,12)==='WEBP'||str(4,8)==='ftyp'&&/^(heic|heix|hevc|hevx|heis|heim|mif1|msf1)$/.test(str(8,12))
+ if(!signature)throw Error('The file contents are not a supported image. Choose an original JPG, PNG, WebP or HEIC photo.')
+ const url=URL.createObjectURL(file)
+ try{
+  const img=new Image();img.src=url;await img.decode()
+  if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>50000000)throw Error('Please export this very large image at a smaller resolution.')
+  const canvas=document.createElement('canvas'),scale=Math.min(1,192/Math.max(img.naturalWidth,img.naturalHeight))
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+  const cx=canvas.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,canvas.width,canvas.height)
+  let count=0,colored=0,bins=new Map()
+  const px=cx.getImageData(0,0,canvas.width,canvas.height).data
+  for(let n=0;n<px.length;n+=4){
+   if(px[n+3]<200)continue
+   count++
+   const rgb=[px[n],px[n+1],px[n+2]],max=Math.max(...rgb),min=Math.min(...rgb)
+   if(max-min>35&&max>55)colored++
+   const color=rgb.map(v=>Math.min(255,Math.round(v/51)*51).toString(16).padStart(2,'0')).join('')
+   bins.set(color,(bins.get(color)||0)+1)
+  }
+  return {id:referenceState.next++,file,url,purpose:'inspiration',note:'',width:img.naturalWidth,height:img.naturalHeight,pixelNote:count&&colored/count>.07?'Color pixels present':'Mostly neutral pixels',tones:[...bins.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([color])=>'#'+color)}
+ }catch(e){URL.revokeObjectURL(url);throw Error(e.message.includes('large image')?e.message:'This browser could not read that image. Try exporting it as JPG or PNG.')}
+}
+async function addReferences(files){
+ if(referenceState.loading)return
+ if(referenceState.items.length+files.length>4){$('referenceStatus').textContent='Keep up to 4 images. Remove one before adding another.';return}
+ if(!files.length)return
+ referenceState.loading=true;check();$('referenceStatus').textContent='Opening references…'
+ let batch=[]
+ try{
+  for(const file of files)batch.push(await loadReference(file))
+  referenceState.items.push(...batch);referencesChanged();renderReferences()
+  $('referenceStatus').textContent=files.length+' added. Tell the artist what to take from each reference.'
+ }catch(e){
+  batch.forEach(r=>URL.revokeObjectURL(r.url))
+  $('referenceStatus').textContent=e.message+' Earlier references are still here.'
+ }finally{referenceState.loading=false;check();$('referenceFiles').value=$('referenceCamera').value=''}
+}
+function openReference(item){
+ $('referenceLarge').src=item.url
+ $('referenceLarge').alt=item.note||refLabel(item)
+ $('referenceCaption').textContent=item.file.name+' · '+refLabel(item)
+ $('originalDownload').href=item.url;$('originalDownload').download=item.file.name
+ $('referenceDialog').showModal()
+}
+function renderReferences(){
+ const list=$('referenceList');list.replaceChildren()
+ $('referenceCount').textContent=referenceState.items.length?referenceState.items.length+' / 4':'Optional'
+ for(const [i,item] of referenceState.items.entries()){
+  const article=document.createElement('article'),head=document.createElement('div'),open=document.createElement('button'),img=new Image(),del=document.createElement('button')
+  head.className='refHeader';open.type='button';open.className='referenceThumb';open.setAttribute('aria-label','Open reference '+(i+1))
+  img.src=item.url;img.alt=item.note||'Reference '+(i+1);open.append(img);open.onclick=()=>openReference(item)
+  const text=document.createElement('span');text.textContent='Reference '+(i+1)
+  del.type='button';del.textContent='Remove';del.setAttribute('aria-label','Remove reference '+(i+1));del.onclick=()=>{
+   referenceState.items=referenceState.items.filter(r=>r.id!==item.id)
+   URL.revokeObjectURL(item.url);referencesChanged();renderReferences();$('referenceStatus').textContent='Reference removed.'
+  };head.append(open,text,del);article.append(head)
+  const label=document.createElement('label');label.textContent='Use this as'
+  const role=document.createElement('select');role.setAttribute('aria-label','Purpose of reference '+(i+1))
+  for(const [value,name] of [['inspiration','Design inspiration'],['placement','Placement photo'],['coverup','Existing tattoo to cover']])role.add(new Option(name,value))
+  role.value=item.purpose;role.onchange=()=>{item.purpose=role.value;referencesChanged()};label.append(role);article.append(label)
+  const noteLabel=document.createElement('label');noteLabel.textContent='What should the artist notice?'
+  const note=document.createElement('input');note.maxLength=300;note.placeholder='The linework, not the background';note.value=item.note
+  note.oninput=()=>{item.note=note.value;referencesChanged()};noteLabel.append(note);article.append(noteLabel)
+  const detail=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p'),swatches=document.createElement('div')
+  summary.textContent='Image details';p.textContent=item.width+' × '+item.height+' px · '+item.pixelNote+'. Pixel colors include the background. They do not identify style, body placement or time required.'
+  swatches.className='swatches'
+  for(const color of item.tones){const swatch=document.createElement('span');swatch.style.background=color;swatch.title=color;swatches.append(swatch)}
+  detail.append(summary,p,swatches);article.append(detail);list.append(article)
+ }
+}
+$('referenceFiles').onchange=e=>addReferences([...e.target.files])
+$('referenceCamera').onchange=e=>addReferences([...e.target.files])
+$('closeReference').onclick=()=>{$('referenceDialog').close();$('referenceLarge').removeAttribute('src')}
+$('referenceDialog').addEventListener('click',e=>{if(e.target===$('referenceDialog'))$('closeReference').click()})
+function planEstimate(req){
+ if(req.currency!=='USD'||!SIZE[req.size])return null
+ const coverage=req.size==='extra_large'||areas.some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))
+ if(req.coverUp==='review')return {coverage:true,review:true,low:null,high:null}
+ if(coverage)return {coverage:true,low:null,high:null}
+ const rateLow=180,rateHigh=250,placement=PLACEMENT[req.placement]||1.25
+ const hours=SIZE[req.size]*DETAIL[req.detailLevel]*STYLE[req.styleCategory]*COLOR[req.colorMode]*placement*COVER[req.coverUp]
+ const timeLow=Math.max(.5,Math.floor(hours*.8*4)/4),timeHigh=Math.ceil(hours*1.3*4)/4,fee=DESIGN[req.designSource]
+ const low=Math.round((timeLow*rateLow+fee)/10)*10,high=Math.round((timeHigh*rateHigh+fee)/10)*10
+ return {coverage:false,low,high,timeLow,timeHigh,rateLow,rateHigh,fee,placementKnown:!!req.placement}
+}
+function planningMessage(req,plan){
+ const p=req.pricing,budget=p.hasBudget&&p.budget>0
+ if(!plan)return req.currency!=='USD'?'Add your artist’s terms in this currency to compare against your budget.':'Choose a size reference to explore a planning range, or ask the artist to help.'
+ if(plan.review)return 'A cover-up needs the artist’s assessment of the existing tattoo and the new design before a useful price can be given. Include a clear reference photo.'
+ if(plan.coverage){
+  const time=budget?' At example rates of $180–$250/hour, '+money(p.budget)+' covers roughly '+(p.budget/250).toFixed(1)+'–'+(p.budget/180).toFixed(1)+' tattoo hours before fees.':''
+  return 'Large coverage needs an individual time and session estimate. A full limb or back cannot be priced from a small-tattoo size band.'+time+' Ask what can be completed within your budget.'
+ }
+ const fit=!budget?'':p.budget<plan.low?'Your budget is below this example range. Consider a smaller standalone design or ask the artist about options.':p.budget<plan.high?'Your budget covers part of this example range. Confirm the upper end with the artist.':'Your budget covers this example range. Confirm the scope and price with the artist.'
+ return (fit||'Use this to start a conversation, then confirm the artist’s rate and time estimate.')
+}
+function renderPlanning(req){
+ if(!pricingReady||!$('planningCard'))return
+ const plan=planEstimate(req)
+ $('planningCard').hidden=req.pricing.mode!=='unknown'
+ if(req.pricing.mode!=='unknown')return
+ $('planningTotal').textContent=plan&&!plan.coverage?money(plan.low)+' – '+money(plan.high):plan?.review?'Cover-up consultation':plan?.coverage?'Plan the sessions':'Start with the scope'
+ $('planningNote').textContent=planningMessage(req,plan)
+ $('planningAssumptions').textContent=plan&&!plan.coverage?
+  'Example calculation in USD · '+plan.timeLow+'–'+plan.timeHigh+' assumed hours × $180–$250/hour + '+money(plan.fee)+' example design fee. Assumed hours come from this app’s size, style, palette and detail multipliers. This model is uncalibrated. '+(!plan.placementKnown?'Placement uses an extra assumption. ':'')+'Images do not change the price.':
+  'For context, one hypothetical four-hour session at $180–$250/hour is $720–$1,000 before fees. This does not predict the number of sessions your piece requires. Use an artist’s estimate when available.'
+ const large=!!plan?.coverage&&req.pricing.hasBudget&&req.pricing.budget>0&&req.currency==='USD'&&req.pricing.budget<720
+ $('budgetAwareBox').hidden=!large
+ $('budgetAwareText').textContent=large?planningMessage(req,plan):''
+}
+function previewPlanRequest(){
+ return {pricing:pricingData(),currency:$('currency').value,size:$('size').value,placement:areas.length===1?rateKey(areas[0]):null,styleCategory:$('style').value,colorMode:$('colorMode').value,detailLevel:$('detail').value,designSource:$('designSource').value,coverUp:$('coverUp').value}
+}
+function refreshPlan(){if(pricingReady)renderPlanning(previewPlanRequest())}
+$('share').onclick=async()=>{
+ const files=referenceState.items.map(r=>r.file),text=$('packetText').textContent
+ try{
+  if(files.length&&navigator.canShare?.({files})){
+   await navigator.share({title:'Ink Link · Tattoo brief',text,files});return
+  }
+  if(files.length&&!confirm('This browser cannot attach these images to the share sheet. Share the text brief now and attach the original images separately?'))return
+  await navigator.share({title:'Ink Link · Tattoo brief',text})
+ }catch(e){if(e.name!=='AbortError'){$('shareStatus').textContent='Sharing did not complete. Copy the brief and attach the original images from your photo library.'}}
+}
+$('budgetPriority').oninput=()=>invalidate()
+renderReferences();pricingReady=true;refreshPlan()
+
+function renderResultReferences(){
+ const list=$('resultReferences');list.replaceChildren()
+ for(const item of referenceState.items){
+  let b=document.createElement('button');b.className='referenceThumb';b.setAttribute('aria-label','Open '+item.file.name);let img=new Image();img.src=item.url;img.alt=item.note||refLabel(item);b.append(img);b.onclick=()=>openReference(item);list.append(b)
+ }
+}
 
 </script>
 </body>
