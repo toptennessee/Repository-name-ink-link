@@ -34,6 +34,23 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:#1f
 dl{display:grid;grid-template-columns:1fr auto;gap:7px 10px;margin:0}
 dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
 .packet{white-space:pre-wrap;background:#0d1016;border:1px solid var(--border);border-radius:12px;padding:12px;line-height:1.45}
+
+.wrap,.grid>*,.card,article,select{min-width:0;max-width:100%}
+body{line-height:1.45}input,select,textarea,button{font:inherit}button{cursor:pointer;font-weight:650}button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:7px;margin:16px 0}
+#zones button{padding:10px 4px;font-size:14px}
+#guide:not([hidden]){display:grid;grid-template-columns:minmax(108px,36%) 1fr;align-items:center;gap:14px;padding:12px;background:#10141b;border-radius:13px;font-size:14px}
+#guide svg{width:100%;max-height:220px}#guide small,h3{color:var(--accent)}
+#parts article{display:grid;gap:9px;padding:14px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+#parts .row{grid-column:1/-1;justify-content:space-between}
+#parts select{margin-top:5px}#addArea{margin-bottom:16px}
+#pending,#warning{color:#ffd89d}#review{white-space:pre-line}
+.packet,#review,dd{overflow-wrap:anywhere}input[type=checkbox]{width:auto;accent-color:var(--accent)}
+#scope,#conflict{padding:14px;border-radius:12px;background:#10141b}
+#scope label,#conflict label{font-weight:500}
+#requestCard>section{margin:22px 0;border-block:1px solid var(--border);padding:8px 0 16px}
+@media print{header,.row,button,#requestCard{display:none!important}.packet,.card,body{background:white;color:black;border:none}.wrap{margin:0;display:block}.hint,dt{color:#333}}
 </style>
 </head>
 <body>
@@ -42,7 +59,7 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
   <div class="row" style="justify-content:space-between">
     <div>
       <h1>Ink Link</h1>
-      <div class="hint">Open tattoo estimate packet generator</div>
+      <div class="hint">Tattoo project planner</div>
     </div>
     <span class="badge">Not a final quote</span>
   </div>
@@ -51,15 +68,37 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
 <div class="wrap">
 
 <section class="card" id="requestCard">
-  <h2>TattooEstimateRequest</h2>
-  <p class="hint">
-    Answer the minimum questions needed to create a portable estimate packet an artist can review, revise, or accept.
-  </p>
+  <h2>Tell us about your piece</h2>
+  <label for="idea">What would you like tattooed?</label>
+  <textarea id="idea" maxlength="1500" placeholder="A crescent moon just above my belly button…"></textarea>
+<section><h3>Where does the ink sit?</h3>
+<p>Choose one continuous piece. Selecting a different region replaces the last one. Use Extend to cross a boundary. For separate designs, start a new project for each.</p>
+<div id="zones" aria-label="Choose a region"></div>
+<div id="guide" hidden>
+<svg viewBox="0 0 200 236" role="img" aria-label="Front torso guide with chest above the lower ribs and abdomen surrounding the navel">
+<defs><clipPath id="shape"><path d="M81 3 L76 20 Q70 25 42 30 Q9 34 7 62 L1 109 L25 116 L39 75 Q41 102 48 125 Q54 152 38 187 L33 222 L167 222 L162 187 Q146 152 152 125 Q159 102 161 75 L175 116 L199 109 L193 62 Q191 34 158 30 Q130 25 124 20 L119 3Z"/></clipPath></defs>
+<g clip-path="url(#shape)" stroke="#70869a" stroke-width="1" fill="#202938">
+<rect width="200" height="230"/>
+<path id="ch" d="M36 30 Q100 54 164 30 L161 87 Q132 102 100 85 Q68 102 39 87Z"/>
+<path id="edge" d="M39 87 Q68 102 100 85 Q132 102 161 87 L156 111 Q126 120 100 103 Q74 120 44 111Z"/>
+<path id="up" d="M44 111 Q74 120 100 103 Q126 120 156 111 L151 144 H49Z"/>
+<path id="navel" d="M49 144 H151 L155 166 H45Z"/>
+<path id="low" d="M45 166 H155 L164 197 Q100 223 36 197Z"/>
+<path d="M100 34V205" stroke-dasharray="2 4"/><circle cx="100" cy="155" r="3" fill="#111"/>
+</g>
+<g fill="#fff" text-anchor="middle" font-family="system-ui" font-size="12"><text x="100" y="66">Chest</text><text x="100" y="102">Rib edge</text><text x="100" y="133">Upper belly</text><text x="100" y="186">Lower belly</text></g>
+</svg>
+<div><small>Front view</small><p>Is it above the lower ribs, along their edge, or closer to your belly button?</p><p id="landmark"></p></div></div>
+<div id="parts"></div><button class="wide" id="addArea" hidden>+ Extend into another area</button>
+<label>Describe the edges or wrap <span id="needEdges">(optional)</span><textarea id="edges" maxlength="350" placeholder="Starts two fingers below my sternum and ends just above my navel."></textarea></label>
+</section>
 
+  <h3>Size and design</h3>
+  <div class="grid two"><label>Width in inches<input type="number" id="widthIn" min=".01" max="150" step=".01"></label><label>Height in inches<input type="number" id="heightIn" min=".01" max="150" step=".01"></label></div>
+  <p class="hint">Optional. Use the longest edge for size. The inch ranges are planning guides. The artist will confirm the fit.</p>
   <div class="grid two">
     <div>
-      <label>Artist class</label>
-      <select id="artistClass">
+      <label for="artistClass">Artist class</label><select id="artistClass">
         <option value="apprentice">Apprentice</option>
         <option value="working_artist" selected>Working artist</option>
       
@@ -67,33 +106,17 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
     </div>
 
     <div>
-      <label>Placement</label>
-      <select id="placement">
-        <option value="forearm">Forearm</option>
-        <option value="upper_arm">Upper arm</option>
-        <option value="leg">Leg</option>
-        <option value="chest">Chest</option>
-        <option value="back">Back</option>
-        <option value="rib">Rib / side</option>
-        <option value="hand">Hand</option>
-        <option value="neck">Neck</option>
+      <label for="size">Size</label><select id="size">
+        <option value="tiny">Tiny · up to 2 in</option>
+        <option value="small">Small · 2–4 in</option>
+        <option value="medium" selected>Medium · 4–6 in</option>
+        <option value="large">Large · 6–10 in</option>
+        <option value="extra_large">Extra large · 10+ in or full limb / back</option>
       </select>
     </div>
 
     <div>
-      <label>Size</label>
-      <select id="size">
-        <option value="tiny">Tiny / shop minimum</option>
-        <option value="small">Small</option>
-        <option value="medium" selected>Medium</option>
-        <option value="large">Large</option>
-        <option value="extra_large">Extra large / multi-session</option>
-      </select>
-    </div>
-
-    <div>
-      <label>Style category</label>
-      <select id="style">
+      <label for="style">Style category</label><select id="style">
         <option value="fine_line">Fine line</option>
         <option value="blackwork">Blackwork</option>
         <option value="traditional">Traditional</option>
@@ -106,8 +129,7 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
     </div>
 
     <div>
-      <label>Detail level</label>
-      <select id="detail">
+      <label for="detail">Detail level</label><select id="detail">
         <option value="simple">Simple</option>
         <option value="moderate" selected>Moderate</option>
         <option value="complex">Complex</option>
@@ -115,8 +137,7 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
     </div>
 
     <div>
-      <label>Color mode</label>
-      <select id="colorMode">
+      <label for="colorMode">Color mode</label><select id="colorMode">
         <option value="blackwork">Blackwork</option>
         <option value="black_gray" selected>Black & grey</option>
         <option value="limited_color">Limited color</option>
@@ -125,8 +146,7 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
     </div>
 
     <div>
-      <label>Design source</label>
-      <select id="designSource">
+      <label for="designSource">Design source</label><select id="designSource">
         <option value="flash">Flash / repeatable design</option>
         <option value="modified_reference">Modified reference</option>
         <option value="custom" selected>Custom design</option>
@@ -134,8 +154,7 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
     </div>
 
     <div>
-      <label>Cover-up?</label>
-      <select id="coverUp">
+      <label for="coverUp">Cover-up?</label><select id="coverUp">
         <option value="none" selected>No</option>
         <option value="light">Light cover-up</option>
         <option value="heavy">Heavy cover-up</option>
@@ -143,8 +162,7 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
     </div>
 
     <div>
-      <label>Booking context</label>
-      <select id="urgency">
+      <label for="urgency">Booking context</label><select id="urgency">
         <option value="flexible" selected>Flexible</option>
         <option value="soon">Soon</option>
         <option value="specific_date">Specific date / event</option>
@@ -152,8 +170,7 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
     </div>
 
     <div>
-      <label>Currency</label>
-      <select id="currency">
+      <label for="currency">Currency</label><select id="currency">
         <option value="USD" selected>USD</option>
         <option value="CAD">CAD</option>
         <option value="GBP">GBP</option>
@@ -165,16 +182,20 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
 
   <div class="grid" style="margin-top:10px">
     <div>
-      <label>Optional notes</label>
-      <textarea id="notes" placeholder="Describe the idea, references, mood, must-haves, or concerns."></textarea>
+      <label for="notes">Optional notes</label><textarea id="notes" placeholder="Describe the idea, references, mood, must-haves, or concerns."></textarea>
     </div>
 
-    <button class="primary" id="generate">Generate EstimatePacket</button>
+    <div id="conflict" hidden><p id="warning"></p><label><input type="checkbox" id="resolved"> I checked the wording and the selected placement is correct.</label></div>
+    <div id="scope"><b>Check the brief</b><p id="review"></p><p id="pending" role="status"></p>
+    <label><input id="scopeOK" type="checkbox"> I checked the location, side, size and design for one connected piece.</label></div>
+    <button class="primary" id="generate" disabled>See estimate</button>
+    <button id="draft">Prepare a draft without pricing</button>
+    <p class="hint">Nothing is sent automatically. Currency sets the unit for the example rates. No exchange conversion is applied.</p>
   </div>
 </section>
 
 <section class="card hide" id="packetCard">
-  <h2>EstimatePacket</h2>
+  <h2 id="resultTitle">Estimate</h2>
 
   <div class="total" id="midEstimate">—</div>
   <div class="hint" id="rangeEstimate">—</div>
@@ -184,8 +205,8 @@ dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
   <dl>
     <dt>Deposit suggestion</dt><dd id="deposit">—</dd>
     <dt>Session expectation</dt><dd id="session">—</dd>
-    <dt>Confidence</dt><dd id="confidence">—</dd>
-    <dt>Object</dt><dd class="mono">TattooEstimateRequest</dd>
+    <dt>Confidence (rule of thumb)</dt><dd id="confidence">—</dd>
+    
   </dl>
 
   <div class="divider"></div>
@@ -287,11 +308,163 @@ function money(n){
   }).format(n || 0);
 }
 
+
+const el=$;
+const groups={
+ 'Chest':['Below collarbone','Upper chest','Middle of chest / sternum','Lower chest','Under chest / rib edge'],
+ 'Abdomen':['Upper abdomen · ribs to navel','Around navel','Lower abdomen · below navel','Side of abdomen'],
+ 'Ribs':['Upper side ribs','Lower side ribs','Flank toward back'],
+ 'Back':['Shoulder blade','Upper back','Mid back','Lower back','Spine','Full back'],
+ 'Arm':['Shoulder cap','Upper arm','Elbow','Inner elbow','Forearm','Wrist','Whole arm'],
+ 'Hand':['Back of hand','Palm','Knuckles','Thumb','Index finger','Middle finger','Ring finger','Little finger','Multiple fingers'],
+ 'Hip':['Hip bone','Side hip','Glute','Waistline'],
+ 'Leg':['Upper thigh','Lower thigh','Knee','Behind knee','Shin','Calf','Ankle','Whole leg'],
+ 'Foot':['Top of foot','Arch','Heel','Toes'],
+ 'Head & neck':['Scalp','Behind ear','Ear','Face','Under jaw','Neck','Nape'],
+ 'Other':['Custom location']
+}
+let areas=[],adding=false
+function chooseRegion(name){
+ if(adding||!areas.length)areas.push({name,spot:'',side:'',face:''})
+ else if(areas.at(-1).name!==name)areas[areas.length-1]={name,spot:'',side:'',face:''}
+ adding=false;drawAreas();invalidate()
+}
+function makeSelect(box,title,values,a,key){
+ let lab=document.createElement('label');lab.textContent=title
+ let sel=document.createElement('select');sel.className=key
+ for(let v of ['',...values])sel.add(new Option(v||'Choose…',v))
+ sel.value=a[key];sel.onchange=()=>{a[key]=sel.value;if(key==='spot')a.face='';if(key==='spot'){drawAreas();el('parts').querySelectorAll('.spot')[areas.indexOf(a)].focus()}else highlight();invalidate()}
+ lab.append(sel);box.append(lab)
+}
+function highlight(){
+ let selected=new Set()
+ for(let a of areas){
+ if(a.name==='Chest')selected.add(a.spot.endsWith('rib edge')?'edge':'ch')
+ if(a.name==='Abdomen'){
+ let i=groups.Abdomen.indexOf(a.spot)
+ if(i<0||i===3)['up','navel','low'].forEach(x=>selected.add(x))
+ else selected.add(['up','navel','low'][i])
+ }
+ }
+ el('guide').hidden=!selected.size
+ for(let id of ['ch','edge','up','navel','low'])el(id).setAttribute('fill',selected.has(id)?'#166746':'#202938')
+ el('landmark').textContent=selected.size?'Highlighted bands show approximate height only. Use your own left and right.':''
+}
+function needsFace(a){return ['Arm','Leg'].includes(a.name)||/finger|Thumb|Toes|Neck/.test(a.spot)}
+function drawAreas(){
+ let parts=el('parts');parts.replaceChildren()
+ for(let b of el('zones').children)b.setAttribute('aria-pressed',!adding&&areas.at(-1)?.name===b.textContent)
+ el('addArea').hidden=!areas.length
+ el('addArea').textContent=adding?'Cancel extension':'+ Extend into another area'
+ areas.forEach((a,i)=>{
+ let box=document.createElement('article'),r=document.createElement('div'),h=document.createElement('b'),del=document.createElement('button')
+ r.className='row';h.textContent=(i+1)+' / '+a.name;del.textContent='Remove';del.onclick=()=>{areas.splice(i,1);adding=false;drawAreas();invalidate()};r.append(h,del);box.append(r)
+ makeSelect(box,'Exact area',groups[a.name],a,'spot')
+ makeSelect(box,'Your side',['Arm','Hand','Leg','Foot','Hip','Ribs'].includes(a.name)?['Left','Right']:['Left','Right','Center','Across both sides'],a,'side')
+ if(needsFace(a))makeSelect(box,'Surface',['Front','Back','Inner','Outer','Wraps around'],a,'face')
+ parts.append(box)
+ })
+ highlight()
+}
+for(let name of Object.keys(groups)){
+ let b=document.createElement('button');b.textContent=name;b.onclick=()=>chooseRegion(name);el('zones').append(b)
+}
+el('addArea').onclick=()=>{adding=!adding;drawAreas();invalidate();if(adding)el('zones').scrollIntoView({block:'center'})}
+function shadowCheck(){
+ const text=['idea','edges','notes'].map(k=>el(k).value).join(' ').toLowerCase()
+ const terms=[
+ ['Abdomen',/\b(abdomen|abdominal|belly(?: button)?|navel|stomach|tummy)\b/],
+ ['Chest',/\b(chest|sternum|underboob|breastbone)\b/],
+ ['Back',/\b(lower back|upper back|spine)\b/],
+ ['Ribs',/\b(ribs|ribcage)\b/],
+ ['Hand',/\b(hand|fingers?|thumb|knuckles?)\b/],
+ ['Arm',/\b(forearm|bicep|upper arm|elbow|wrist)\b/],
+ ['Leg',/\b(thigh|calf|shin|knee|ankle)\b/],
+ ['Foot',/\b(foot|toes?)\b/],
+ ['Head & neck',/\b(neck|nape|scalp|ear)\b/]
+ ]
+ let flags=[]
+ if(areas.length){
+ for(let [region,re] of terms){
+ let hit=text.match(re)
+ if(hit&&!areas.some(a=>a.name===region))flags.push('“'+hit[0]+'” may refer to '+region+'.')
+ }
+ for(let side of ['Left','Right'])if(new RegExp('\\b'+side+'\\b','i').test(text)&&!areas.some(a=>a.side===side||a.side==='Across both sides'))flags.push('Check the reference to '+side+'.')
+ if(/\bwrap(s|ping)?\b/.test(text)&&!el('edges').value.trim())flags.push('Check how far the piece wraps.')
+ }
+ return flags
+}
+function reviewScope(s,name,z){
+ let questions=[],edge=el('edges').value.trim()
+ if(!name)questions.push('Describe the design.')
+ if(!areas.length||adding)questions.push('Choose a body area or finish adding the extension.')
+ for(let a of areas){
+ if(['Middle of chest / sternum','Spine'].includes(a.spot)&&['Left','Right'].includes(a.side))questions.push('For a midline location choose Center or Across both sides. Otherwise choose the adjacent area.')
+ if(!a.spot||!a.side||(needsFace(a)&&!a.face))questions.push('Complete the placement for '+a.name+'.')
+ }
+ if(new Set(z).size!==z.length)questions.push('Remove the repeated placement or choose another location.')
+ const need=areas.length>1||areas.some(a=>a.name==='Other'||a.face==='Wraps around'||['Multiple fingers','Toes'].includes(a.spot))
+ el('needEdges').textContent=need?'(required)':'(optional)'
+ if(need&&!edge)questions.push('Describe the start and end of the design, including any wrap.')
+
+ if(areas.some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))&&s!==4)questions.push('Choose Extra large for a full limb or back, or narrow the placement.')
+ const w=el('widthIn'),h=el('heightIn')
+ if(w.value||h.value||w.validity.badInput||h.validity.badInput){
+  if(!w.value||!h.value||!w.validity.valid||!h.validity.valid)questions.push('Enter both measurements in inches or leave both blank.')
+  else{
+   let length=Math.max(+w.value,+h.value)
+   if(length<[0,2,4,6,10][s]||length>[2,4,6,10,150][s])questions.push('The longest edge falls outside the size you selected. Check both measurements and size.')
+  }
+ }
+ return questions
+}
+function rateKey(a){
+ if(a.name==='Arm'){
+  if(a.spot==='Forearm')return 'forearm'
+  if(a.spot==='Upper arm')return 'upper_arm'
+ }
+ if(a.name==='Head & neck'&&['Neck','Nape'].includes(a.spot))return 'neck'
+ return ({Chest:'chest',Back:'back',Leg:'leg',Ribs:'rib',Hand:'hand'})[a.name]
+}
+function invalidate(){
+ $('resolved').checked=false
+ $('scopeOK').checked=false
+ check()
+}
+function check(){
+ const flags=shadowCheck()
+ const z=areas.map(a=>[a.name,a.spot||'Area pending',a.side||'Side pending',a.face].filter(Boolean).join(' / '))
+ const gaps=reviewScope($('size').selectedIndex,$('idea').value.trim(),z)
+ const edge=$('edges').value.trim()
+ const measurements=[$('widthIn').value,$('heightIn').value]
+ const measure=measurements.some(Boolean)?measurements.map(x=>x||'?').join(' × ')+' in':'Measurements pending'
+ const key=areas.length===1?rateKey(areas[0]):null
+ $('conflict').hidden=!flags.length
+ $('warning').textContent=flags.join(' ')+' Check the selection or confirm your meaning.'
+ if(flags.length&&!$('resolved').checked)gaps.push('Review the wording above.')
+ const place=[...z,edge,adding?'Extension pending':''].filter(Boolean).join('\n')||'Placement pending'
+ $('review').textContent=place+'\n'+measure+' · '+$('size').selectedOptions[0].textContent+'\n'+['style','detail','colorMode','designSource','coverUp'].map(id=>$(id).selectedOptions[0].textContent).join(' / ')
+ $('pending').textContent=gaps.join(' ')||(!key?'This placement needs individual pricing. You can prepare a brief for the artist.':'')
+ $('scopeOK').disabled=!!gaps.length
+ if(gaps.length)$('scopeOK').checked=false
+ $('generate').disabled=!$('scopeOK').checked
+ $('generate').textContent=key?'See estimate':'Prepare artist review'
+ return {key,place,measure,gaps,flags,confirmed:$('scopeOK').checked}
+}
+$('requestCard').addEventListener('input',e=>{
+ if(e.target.closest('#parts'))return
+ if(e.target.id==='scopeOK')check()
+ else if(e.target.id==='resolved'){$('scopeOK').checked=false;check()}
+ else invalidate()
+})
+drawAreas();check()
+
 function getRequest(){
+  const scope=check();
   return {
     object:"TattooEstimateRequest",
     artistClass:$("artistClass").value,
-    placement:$("placement").value,
+    placement:scope.key, scope, idea:$("idea").value.trim(), currency:$("currency").value,
     size:$("size").value,
     styleCategory:$("style").value,
     detailLevel:$("detail").value,
@@ -369,15 +542,17 @@ function estimate(req){
     session: cls.session
   };
 }
-}
 
 function buildPacket(req, est){
-  return `THE INK Link — ESTIMATE PACKET
+  return `Ink Link — ${est?'Estimate':req.scope.confirmed?'Artist review':'Draft · confirmation pending'}
 
-Object: TattooEstimateRequest
-
+Idea: ${req.idea||'To discuss'}
 Artist class: ${label(req.artistClass)}
-Placement: ${label(req.placement)}
+Placement: ${req.scope.place}
+Measurements: ${req.scope.measure}
+${req.scope.flags.length?($('resolved').checked?'Checked wording · ':'Please check · ')+req.scope.flags.join(' '):''}
+${req.scope.gaps.join(' ')}
+Currency: ${req.currency} (example rates, no conversion)
 Size: ${label(req.size)}
 Style: ${label(req.styleCategory)}
 Detail: ${label(req.detailLevel)}
@@ -386,11 +561,7 @@ Design source: ${label(req.designSource)}
 Cover-up: ${label(req.coverUp)}
 Booking context: ${label(req.urgency)}
 
-Starting estimate range: ${money(est.low)} — ${money(est.high)}
-Midpoint estimate: ${money(est.mid)}
-Deposit suggestion: ${money(est.depositLow)} — ${money(est.depositHigh)}
-Session expectation: ${est.session}
-Estimate confidence: ${est.confidence}
+${est?'Starting range '+money(est.low)+' – '+money(est.high)+'\nMidpoint '+money(est.mid)+'\nDeposit suggestion '+money(est.depositLow)+' – '+money(est.depositHigh)+'\n'+est.session+' · '+est.confidence+' confidence (rule of thumb)':'Price and deposit pending artist review.'}
 
 Client notes:
 ${req.notes || "None provided."}
@@ -405,27 +576,34 @@ Artist actions:
 [ ] Decline / not a fit`;
 }
 
-function generate(){
+function generate(draft=false){
   const req = getRequest();
-  const est = estimate(req);
+  if(!draft&&!req.scope.confirmed)return
+  if(draft)req.scope.confirmed=false
+  const est = !draft&&req.placement?estimate(req):null;
   const packet = buildPacket(req, est);
 
-  $("midEstimate").textContent = money(est.mid);
-  $("rangeEstimate").textContent = `Range: ${money(est.low)} — ${money(est.high)}`;
-  $("deposit").textContent = `${money(est.depositLow)} — ${money(est.depositHigh)}`;
-  $("session").textContent = est.session;
-  $("confidence").textContent = est.confidence;
+  $('resultTitle').textContent=est?'Your estimate':draft?'Project draft':'Artist review'
+  $('midEstimate').textContent=est?money(est.mid):''
+  $('rangeEstimate').textContent=est?'Estimated range '+money(est.low)+' – '+money(est.high)+' · '+req.currency:'Price and deposit pending artist review.'
+  $('packetCard').querySelector('dl').classList.toggle('hide',!est)
+  $('deposit').textContent=est?money(est.depositLow)+' – '+money(est.depositHigh):''
+  $('session').textContent=est?est.session:''
+  $('confidence').textContent=est?est.confidence:''
   $("packetText").textContent = packet;
 
   $("requestCard").classList.add("hide");
-  $("packetCard").classList.remove("hide");
+  $("packetCard").classList.remove("hide");window.scrollTo(0,0);
 }
 
-$("generate").addEventListener("click", generate);
+$("generate").addEventListener("click", ()=>generate());
+$("draft").onclick=()=>generate(true);
 
 $("back").addEventListener("click",()=>{
   $("packetCard").classList.add("hide");
   $("requestCard").classList.remove("hide");
+  for(let id of ['midEstimate','rangeEstimate','packetText','deposit','session','confidence'])$(id).textContent=''
+  $('scopeOK').checked=false;check();window.scrollTo(0,0);
 });
 
 $("copy").addEventListener("click", async ()=>{
@@ -441,4 +619,5 @@ $("copy").addEventListener("click", async ()=>{
 </script>
 </body>
 </html>
+
 
