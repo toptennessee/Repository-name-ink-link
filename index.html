@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"/>
 <title>Ink Link</title>
 <style>
 :root{
@@ -51,28 +51,96 @@ button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 #scope label,#conflict label{font-weight:500}
 #requestCard>section{margin:22px 0;border-block:1px solid var(--border);padding:8px 0 16px}
 @media print{header,.row,button,#requestCard{display:none!important}.packet,.card,body{background:white;color:black;border:none}.wrap{margin:0;display:block}.hint,dt{color:#333}}
+:root{--bg:#111210;--panel:#181a16;--ink:#f8f4e9;--muted:#babbb1;--border:#41433c;--accent:#c7edae;--accent-ink:#13230e;color-scheme:dark}
+body{font:16px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+header{position:static;background:none;padding:calc(10px + env(safe-area-inset-top)) 0 0;border:0}
+.wrap,header{width:min(680px,100%);margin:auto;padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+.wrap{display:block;margin-bottom:calc(120px + env(safe-area-inset-bottom))}
+.card{border:0;background:none;padding:0}
+.brand{font:bold 32px/1 Georgia;letter-spacing:-2px}.brand i{color:var(--accent)}
+.row{justify-content:space-between}.eyebrow,nav button{font:11px/1.35 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+.eyebrow{color:var(--muted)}
+nav{display:flex;gap:6px;margin:14px 0 24px}
+nav button{flex:1;padding:10px 0;border:0;border-top:2px solid var(--border);color:#adada3;border-radius:0;background:none;text-align:left}
+nav button[aria-current=step]{border-color:var(--accent);color:var(--accent)}
+h2,#requestCard h3{font:normal clamp(38px,10vw,62px)/1.02 Georgia,serif;color:var(--ink);letter-spacing:-.045em;margin:0 0 13px;text-wrap:balance}
+p{margin:10px 0 17px;color:var(--muted);font-size:15px}
+label{font-weight:550;font-size:15px;margin-bottom:7px}
+select,input,textarea,button{font:inherit;font-size:16px;min-height:48px;touch-action:manipulation;border-radius:12px;background:#1c1e19}
+input,textarea,select{padding:13px;max-width:100%;accent-color:var(--accent)}
+textarea{min-height:105px;display:block;resize:vertical}#idea{min-height:116px}
+input[type=checkbox]{min-height:0;width:21px;height:21px;vertical-align:middle;margin:0 6px 3px 0}
+button{font-weight:550}button.primary{border:0;background:var(--accent);border-radius:30px;min-height:53px}
+button:active{transform:scale(.985)}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.55}
+#zones{grid-template-columns:repeat(3,1fr)}#zones button{font-size:15px}
+.grid{gap:16px}.dims{grid-template-columns:1fr 1fr}
+#guide:not([hidden]),#scope,#conflict,.packet,details{background:#1a1c18;border:1px solid #373931;border-radius:16px;padding:15px}
+#parts article{display:grid;grid-template-columns:1fr 1fr}#parts label:first-of-type{grid-column:1/-1}#parts label{min-width:0}
+#parts select{padding:11px 7px}
+#addArea,#draft{width:100%;color:var(--accent);background:none}
+#scope p{color:var(--ink)}#scope #pending{color:#f3c088}
+#requestCard>section{margin:0;padding:0;border:none}
+#illustration{width:100%;height:clamp(125px,23svh,235px);display:block;margin:0 auto 20px;color:var(--accent)}
+.dock{position:fixed;bottom:0;left:0;right:0;z-index:5;background:rgba(17,18,16,.96);padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #34352f}
+.dock>div{display:flex;max-width:640px;margin:auto;gap:10px}
+#prev{width:55px;border-radius:50px;font-size:22px}
+.dock .primary{flex:1}
+[hidden]{display:none!important}
+summary{cursor:pointer;padding:6px 0}
+#share{width:100%;margin:14px 0}#packetCard{padding-top:25px}
+#packetCard .row button{flex:1;padding-inline:8px;font-size:14px}
+#packetCard .total{color:var(--accent);font:normal 54px Georgia}
+#packetCard dl{grid-template-columns:1.1fr 1fr;font-size:15px}
+.packet{margin-top:18px;font-size:15px}
+#compare button{padding:12px;margin-top:8px;width:100%;text-align:left}
+#compare small{display:block;color:var(--accent);margin-top:5px}
+#readout{white-space:pre-line;overflow-wrap:anywhere}
+#formSteps{margin-bottom:12px}
+@media(prefers-reduced-motion:no-preference){.page:not([hidden]){animation:enter .27s ease-out}@keyframes enter{from{opacity:.3;transform:translateY(7px)}}}
+@media(max-width:365px){nav button{font-size:10px;letter-spacing:0}#zones button{font-size:13px}}
+@media print{header,.dock,#compare,#share,#requestCard,#packetCard .row{display:none!important}.wrap{margin:0;width:100%}.packet,.card,#midEstimate,body{background:white!important;color:black!important;border:none}#packetCard{padding:0}}
+html{scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}#parts,select,textarea,input{scroll-margin-top:14px}
+#parts .row button{min-height:44px}
+#review{font-size:16px}
+#readout{display:block}
+nav button{min-height:44px}
+@media(max-width:480px){#parts label{grid-column:1/-1}#parts select{padding-inline:12px}}
+@media(max-height:540px){#illustration{height:105px}.dock{padding-block:6px}.dock .primary{min-height:46px}}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="row" style="justify-content:space-between">
-    <div>
-      <h1>Ink Link</h1>
-      <div class="hint">Tattoo project planner</div>
-    </div>
-    <span class="badge">Not a final quote</span>
-  </div>
-</header>
-
-<div class="wrap">
+<header><div class="row"><h1 class="brand">ink<i>link</i></h1><span class="eyebrow">tattoo planner</span></div>
+<nav id="formSteps" aria-label="Plan your tattoo"><button>01 idea</button><button>02 place</button><button>03 design</button><button>04 review</button></nav></header><div class="wrap">
 
 <section class="card" id="requestCard">
-  <h2>Tell us about your piece</h2>
-  <label for="idea">What would you like tattooed?</label>
+  <div class="page"><svg id="illustration" viewBox="0 0 350 180" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true">
+<defs>
+<path id="star" d="M0-12Q1-1 8 0Q1 1 0 12Q-1 1-8 0Q-1-1 0-12Z" fill="currentColor"/>
+<g id="wing">
+<path d="M-3 84C-32 47-92 38-149 24Q-140 47-129 53Q-127 65-111 70Q-110 78-95 82C-60 91-31 80-3 99Z" stroke-width="2"/>
+<path d="M-6 90C-34 74-85 96-91 113Q-107 132-87 133Q-86 147-71 141Q-64 149-47 137Q-31 128-20 159Q-22 126-6 107Z" stroke-width="2"/>
+<path d="M-7 86Q-42 60-128 37M-9 90Q-58 65-125 54M-11 93Q-53 77-110 70M-20 72Q-60 61-94 80M-138 31Q-107 68-65 82M-11 100Q-55 90-86 129M-11 102Q-46 117-68 138M-8 103Q-34 123-24 144M-88 114Q-63 134-42 125"/>
+<path d="M-141 30Q-82 39-35 65Q-78 51-92 51L-112 60Z M-102 74L-59 79L-77 82Z M-84 131Q-52 117-25 132Q-46 128-73 138Z" fill="currentColor"/>
+<ellipse cx="-69" cy="64" rx="16" ry="9" transform="rotate(18 -69 64)" fill="#111210"/>
+<circle cx="-69" cy="64" r="6" fill="currentColor"/><circle cx="-67" cy="62" r="4" fill="#111210"/>
+<circle cx="-48" cy="111" r="12" fill="#111210"/><circle cx="-48" cy="111" r="8" stroke-dasharray="1 2"/><use href="#star" transform="translate(-48 111) scale(.55)"/>
+<path d="M-3 76Q-9 52-37 43M-4 77Q-25 51-32 52M-8 101Q-41 151-21 170" />
+<use href="#star" transform="translate(-115 108) scale(.7)"/><use href="#star" transform="translate(-57 27) scale(.45)"/>
+</g></defs>
+<circle cx="175" cy="88" r="78" opacity=".42" stroke-dasharray="1 4"/>
+<path d="M175 0V14M175 148V180M0 89H40M310 89H350" opacity=".7"/>
+<use href="#wing" x="175"/><use href="#wing" transform="translate(175) scale(-1 1)"/>
+<path d="M158 27A18 18 0 0 0 192 27A17 17 0 1 1 158 27" fill="currentColor"/>
+<use href="#star" transform="translate(175 27) scale(.68)"/>
+<path d="M175 68Q157 79 175 136Q193 79 175 68Z" fill="currentColor"/><path d="M168 86H182M168 91H182M168 97H182M168 104H182M168 111H182" stroke="#111210" stroke-width="2"/>
+</svg>
+<h2>your next tattoo.</h2><p>Describe your idea. We’ll help you pin down the placement, explore the cost and share a brief with your artist.</p>
+  <label for="idea">What do you have in mind?</label>
   <textarea id="idea" maxlength="1500" placeholder="A crescent moon just above my belly button…"></textarea>
-<section><h3>Where does the ink sit?</h3>
-<p>Choose one continuous piece. Selecting a different region replaces the last one. Use Extend to cross a boundary. For separate designs, start a new project for each.</p>
+<p class="hint">Just a few words are enough. Your draft stays in this tab until you close or refresh it.</p></div><section class="page"><h3>where will it sit?</h3>
+<p>Choose one area. To cross a boundary, tap Extend after the first selection.</p>
 <div id="zones" aria-label="Choose a region"></div>
 <div id="guide" hidden>
 <svg viewBox="0 0 200 236" role="img" aria-label="Front torso guide with chest above the lower ribs and abdomen surrounding the navel">
@@ -93,8 +161,8 @@ button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 <label>Describe the edges or wrap <span id="needEdges">(optional)</span><textarea id="edges" maxlength="350" placeholder="Starts two fingers below my sternum and ends just above my navel."></textarea></label>
 </section>
 
-  <h3>Size and design</h3>
-  <div class="grid two"><label>Width in inches<input type="number" id="widthIn" min=".01" max="150" step=".01"></label><label>Height in inches<input type="number" id="heightIn" min=".01" max="150" step=".01"></label></div>
+  <div class="page"><h3>shape the piece.</h3><p>Choose a size and finish. You can compare prices after reviewing your brief.</p>
+  <div class="grid dims"><label>Width in inches<input type="number" inputmode="decimal" id="widthIn" min=".01" max="150" step=".01"></label><label>Height in inches<input type="number" inputmode="decimal" id="heightIn" min=".01" max="150" step=".01"></label></div>
   <p class="hint">Optional. Use the longest edge for size. The inch ranges are planning guides. The artist will confirm the fit.</p>
   <div class="grid two">
     <div>
@@ -185,17 +253,17 @@ button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
       <label for="notes">Optional notes</label><textarea id="notes" placeholder="Describe the idea, references, mood, must-haves, or concerns."></textarea>
     </div>
 
-    <div id="conflict" hidden><p id="warning"></p><label><input type="checkbox" id="resolved"> I checked the wording and the selected placement is correct.</label></div>
-    <div id="scope"><b>Check the brief</b><p id="review"></p><p id="pending" role="status"></p>
+</div></div><div class="page"><h3>one last look.</h3><p id="readout"></p><div class="grid"><div id="conflict" hidden><p id="warning"></p><label><input type="checkbox" id="resolved"> I checked the wording and the selected placement is correct.</label></div>
+    <div id="scope"><b>Check the brief</b><p id="review"></p><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div><br>
     <label><input id="scopeOK" type="checkbox"> I checked the location, side, size and design for one connected piece.</label></div>
-    <button class="primary" id="generate" disabled>See estimate</button>
     <button id="draft">Prepare a draft without pricing</button>
     <p class="hint">Nothing is sent automatically. Currency sets the unit for the example rates. No exchange conversion is applied.</p>
   </div>
-</section>
+</div><div class="dock"><div><button id="prev" aria-label="Previous step">←</button><button class="primary" id="forward">Choose placement →</button>    <button class="primary" id="generate" disabled>See estimate</button>
+</div></div></section>
 
 <section class="card hide" id="packetCard">
-  <h2 id="resultTitle">Estimate</h2>
+  <h2 id="resultTitle">Estimate</h2><p class="hint">For artist review. This does not reserve an appointment.</p>
 
   <div class="total" id="midEstimate">—</div>
   <div class="hint" id="rangeEstimate">—</div>
@@ -211,13 +279,13 @@ button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 
   <div class="divider"></div>
 
-  <div class="packet" id="packetText"></div>
+  <details id="compare"></details><button class="primary" id="share">Share with artist ↗</button><div class="packet" id="packetText"></div>
 
   <div class="divider"></div>
 
   <div class="row" style="justify-content:flex-end">
-    <button id="back">Edit Request</button>
-    <button id="copy">Copy Packet</button>
+    <button id="back">Edit</button>
+    <button id="copy">Copy brief</button>
     <button class="primary" onclick="window.print()">Save PDF</button>
   </div>
 </section>
@@ -581,7 +649,7 @@ function generate(draft=false){
   if(!draft&&!req.scope.confirmed)return
   if(draft)req.scope.confirmed=false
   const est = !draft&&req.placement?estimate(req):null;
-  const packet = buildPacket(req, est);
+  const packet = buildPacket(req, est);compare(req,est);
 
   $('resultTitle').textContent=est?'Your estimate':draft?'Project draft':'Artist review'
   $('midEstimate').textContent=est?money(est.mid):''
@@ -611,11 +679,62 @@ $("copy").addEventListener("click", async ()=>{
   try{
     await navigator.clipboard.writeText(text);
     $("copy").textContent = "Copied";
-    setTimeout(()=>$("copy").textContent="Copy Packet",1200);
+    setTimeout(()=>$("copy").textContent="Copy brief",1200);
   }catch{
     alert(text);
   }
 });
+let step=0
+const screens=[...document.querySelectorAll('.page')]
+const tabs=[...document.querySelectorAll('nav button')]
+function go(n){
+ step=n
+ screens.forEach((x,i)=>{x.hidden=i!==n;tabs[i].setAttribute('aria-current',i===n?'step':'false')})
+ $('prev').hidden=!n
+ $('forward').hidden=n===3
+ $('generate').hidden=n!==3
+ $('forward').textContent=['Choose placement  →','Size & design  →','Review my piece  →',''][n]
+ check()
+ $('readout').textContent=[$('idea').value.trim()||'Idea pending',...['artistClass','urgency','currency'].map(id=>$(id).selectedOptions[0].textContent)].join(' · ')
+ document.activeElement?.blur()
+ window.scrollTo(0,0)
+}
+tabs.forEach((b,i)=>b.onclick=()=>go(i))
+$('prev').onclick=()=>go(step-1)
+$('forward').onclick=()=>go(step+1)
+$('back').addEventListener('click',()=>{$('formSteps').hidden=false;go(3)})
+$('share').onclick=async()=>{
+ try{await navigator.share({title:'Ink Link · Tattoo brief',text:$('packetText').textContent})}
+ catch(e){if(e.name!=='AbortError')$('copy').click()}
+}
+$('share').hidden=!navigator.share
+function compare(req,est){
+ $('formSteps').hidden=true
+ let box=$('compare');box.replaceChildren();box.hidden=!est
+ if(!est)return
+ const summary=document.createElement('summary');summary.textContent='What would change the price?';box.append(summary)
+ const note=document.createElement('p');note.textContent='Each option changes one choice. Tap to review it before recalculating.';box.append(note)
+ for(let [field,id,title] of [['colorMode','colorMode','Palette'],['detailLevel','detail','Detail'],['designSource','designSource','Design']]){
+  for(let opt of $(id).options){
+   if(opt.value===req[field])continue
+   let alt=estimate({...req,[field]:opt.value}),diff=alt.mid-est.mid
+   let b=document.createElement('button'),small=document.createElement('small')
+   b.textContent=title+' · '+opt.textContent
+   small.textContent=money(alt.low)+' – '+money(alt.high)+'  ·  '+(diff?money(Math.abs(diff))+(diff>0?' higher':' lower')+' midpoint':'Same midpoint')
+   b.append(small);box.append(b)
+   b.onclick=()=>{$('back').click();$(id).value=opt.value;invalidate();go(2);$(id).focus()}
+  }
+ }
+}
+go(0)
+$('zones').addEventListener('click',e=>{
+ if(e.target.tagName!=='BUTTON')return
+ let box=$('parts').lastElementChild
+ if(box&&box.getBoundingClientRect().bottom>innerHeight-105){
+  let y=box.getBoundingClientRect().top+scrollY-Math.max(16,innerHeight-box.offsetHeight-125)
+  window.scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
+ }
+})
 </script>
 </body>
 </html>
