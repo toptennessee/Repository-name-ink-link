@@ -50,6 +50,28 @@ Visual footprints describe approximate space. Hands and bodies vary. Measurement
 - Real artist profiles, verified rates and published deposit policies are not connected.
 - Example time assumptions are not calibrated against completed tattoos.
 - Curved-surface coverage and design density need artist judgment.
-- Reference photo intake, scheduling, payment and account sync are not implemented.
+- Reference images can be added and shared from this browser. Scheduling, payment and account sync are not implemented.
 - Native iPhone Safari and assistive-technology testing still need a physical device.
 - A commercial artist setting prices needs a signed-in workspace. The entered-terms form is a local planning input and does not authenticate an artist.
+
+## Reference and planning update
+
+Image intake accepts up to four supported photos, checks type signatures and decoding, preserves the original File objects and keeps prior images if a new batch fails. Each reference has an explicit purpose and a note from the client. Pixel colors are measured locally and include backgrounds. These measurements are not image interpretation. An image-reading language model is not connected.
+
+Original images can accompany text through a supported share sheet. When the browser cannot attach them, the client is told to send them separately. Reference names and client notes travel in the text brief. Changing a reference invalidates prior acceptance of entered price terms.
+
+A cover-up reference paired with “No cover-up” requires clarification. Clients can select artist assessment rather than claiming to know cover-up complexity.
+
+For an unpriced request in USD, small-to-large footprints can display an explicitly labelled planning illustration. The assumed time uses the existing size, detail, style, palette, placement and cover-up coefficients with a broader time interval. Rates of $180–$250/hour and the example design fees are inherited app assumptions. They are not an empirical market average. The UI and portable brief disclose that the model is uncalibrated. Other currencies require entered artist terms.
+
+Whole limbs, full backs and the largest coverage band receive individual-session guidance rather than a price inferred from the small-piece model. When a large-coverage request has a budget below a hypothetical four-hour session, the planner shows what time the budget might buy at example rates and asks which constraint matters most. That comparison is not a minimum price or a promised session count.
+
+[Wild Life Tattoo’s published pricing](https://wildlifetat.com/pages/pricing) illustrates how one artist distinguishes hourly work, full-day sessions and multi-session sleeves or backs. It is a concrete example of why a universal size-to-price lookup would be misleading. Its project prices are not used in this app’s planning calculation.
+
+[MDN’s Web Share documentation](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share) and [file support check](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/canShare) inform the share fallback.
+
+Additional regression checks cover invalid image preservation, neutral pixel measurement, cover-up contradictions, original download, share payload attachments, changed-reference price invalidation, a full sleeve with a $300 budget and mobile layouts.
+
+## Working-method record
+
+The private project records Tenn’s instruction “run it through membrane” as a bounded review of objective, source, assumptions, alternatives, dependencies, consequences, preservation and verification. It does not claim integration with a complete historical runtime. It also records a stopping condition so review produces an implemented result instead of repeated loops.
