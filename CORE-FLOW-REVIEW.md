@@ -1,3 +1,5 @@
+Latest review · [17 December gap audit](GAP-AUDIT.md) records failures, corrections and remaining evidence limits.
+
 # Ink Link core flow review
 
 This review responds to client confusion about duplicated sizing inputs and missing pricing choices. It covers the existing description, placement, scope, estimate and share flow. It does not certify complete knowledge of tattoo practice.
