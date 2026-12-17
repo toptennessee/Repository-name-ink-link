@@ -107,6 +107,13 @@ html{scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}#parts,sele
 nav button{min-height:44px}
 @media(max-width:480px){#parts label{grid-column:1/-1}#parts select{padding-inline:12px}}
 @media(max-height:540px){#illustration{height:105px}.dock{padding-block:6px}.dock .primary{min-height:46px}}
+
+#assist{margin-top:16px}#assistChoices{display:grid;gap:8px}#assistChoices label{display:flex;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;align-items:flex-start;font-size:14px}
+#assistChoices input{flex-shrink:0;margin-top:2px}#assistChoices small{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+#assist button{width:100%;text-align:left;margin-top:9px;font-size:14px}
+#applyBrief{background:var(--accent);color:var(--accent-ink)}
+#assistStatus{font-size:14px}#assistQuestions{margin-top:15px}
+@media print{#assist{display:none!important}}
 </style>
 </head>
 <body>
@@ -138,7 +145,13 @@ nav button{min-height:44px}
 </svg>
 <h2>your next tattoo.</h2><p>Describe your idea. We’ll help you pin down the placement, explore the cost and share a brief with your artist.</p>
   <label for="idea">What do you have in mind?</label>
-  <textarea id="idea" maxlength="1500" placeholder="A crescent moon just above my belly button…"></textarea>
+  <textarea id="idea" maxlength="1500" placeholder="A fine-line moon on my inner left forearm, 4 × 6 inches, black and grey…"></textarea>
+<section id="assist"><div id="assistResult" hidden>
+<p id="assistStatus" role="status"></p><div id="assistChoices"></div>
+<button id="applyBrief" type="button">Fill selected details</button>
+<button id="undoBrief" type="button" hidden>Undo suggestions</button>
+<div id="assistQuestions"></div></div>
+<p class="hint">Phrase matching on this device. It fills supported details and leaves unclear choices for you. Your words stay in this tab.</p></section>
 <p class="hint">Just a few words are enough. Your draft stays in this tab until you close or refresh it.</p></div><section class="page"><h3>where will it sit?</h3>
 <p>Choose one area. To cross a boundary, tap Extend after the first selection.</p>
 <div id="zones" aria-label="Choose a region"></div>
@@ -378,6 +391,7 @@ function money(n){
 
 
 const el=$;
+let helperState=null;
 const groups={
  'Chest':['Below collarbone','Upper chest','Middle of chest / sternum','Lower chest','Under chest / rib edge'],
  'Abdomen':['Upper abdomen · ribs to navel','Around navel','Lower abdomen · below navel','Side of abdomen'],
@@ -503,6 +517,7 @@ function check(){
  const flags=shadowCheck()
  const z=areas.map(a=>[a.name,a.spot||'Area pending',a.side||'Side pending',a.face].filter(Boolean).join(' / '))
  const gaps=reviewScope($('size').selectedIndex,$('idea').value.trim(),z)
+ if(helperState&&helperState.appliedText&&helperState.appliedText!==$('idea').value.trim()&&Object.keys(helperState.owned).length)gaps.push('Your description changed. Update the suggested details in Idea before confirming.')
  const edge=$('edges').value.trim()
  const measurements=[$('widthIn').value,$('heightIn').value]
  const measure=measurements.some(Boolean)?measurements.map(x=>x||'?').join(' × ')+' in':'Measurements pending'
@@ -540,6 +555,7 @@ function getRequest(){
     designSource:$("designSource").value,
     coverUp:$("coverUp").value,
     urgency:$("urgency").value,
+    suggestions:helperState?Object.entries(helperState.owned).filter(([field,entry])=>fieldValue(field)===entry.value).map(([field,entry])=>fieldLabel(field)+' from “'+entry.evidence+'”'):[],
     notes:$("notes").value.trim()
   };
 }
@@ -630,6 +646,8 @@ Cover-up: ${label(req.coverUp)}
 Booking context: ${label(req.urgency)}
 
 ${est?'Starting range '+money(est.low)+' – '+money(est.high)+'\nMidpoint '+money(est.mid)+'\nDeposit suggestion '+money(est.depositLow)+' – '+money(est.depositHigh)+'\n'+est.session+' · '+est.confidence+' confidence (rule of thumb)':'Price and deposit pending artist review.'}
+
+${req.suggestions.length?'Suggested fields checked by client\n'+req.suggestions.join('\n'):''}
 
 Client notes:
 ${req.notes || "None provided."}
@@ -735,6 +753,182 @@ $('zones').addEventListener('click',e=>{
   window.scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
  }
 })
+</script>
+<script>
+// Deterministic phrase extraction. No model calls or network requests.
+function readBrief(text){
+ const suggestions=[],questions=[],ambiguous=new Set()
+ const add=(field,value,evidence,label)=>suggestions.push({field,value,evidence,label})
+ const clean=text.toLowerCase().replace(/[–—]/g,'-')
+ const clauses=clean.split(/[.!?;\n]+(?!\d)/).filter(Boolean)
+ function hits(pattern){
+  let out=[]
+  for(const clause of clauses)for(const m of clause.matchAll(new RegExp(pattern,'gi'))){
+   const before=clause.slice(Math.max(0,m.index-52),m.index)
+   // A suggestion requires an asserted phrase. Negated and tentative clauses stay open.
+   if(/\b(no|not|without|avoid|don't|do not|rather than|instead of|maybe|perhaps|possibly|might|considering|either|or|unsure|not sure)\b/.test(before))continue
+   if(/\b(or|maybe|either|perhaps)\b/.test(clause)){ambiguous.add('alternative');continue}
+   out.push(m)
+  }
+  return out
+ }
+ const locations=[
+ ['Arm','Forearm','\\bforearm\\b'],
+ ['Arm','Upper arm','\\b(?:upper arm|bicep|biceps)\\b'],
+ ['Arm','Shoulder cap','\\bshoulder(?: cap)?\\b'],
+ ['Arm','Inner elbow','\\binner elbow\\b'],
+ ['Arm','Wrist','\\bwrist\\b'],
+ ['Chest','Below collarbone','\\b(?:below|under) (?:my |the )?collarbone\\b'],
+ ['Chest','Middle of chest / sternum','\\b(?:sternum|breastbone)\\b'],
+ ['Chest','Upper chest','\\bupper chest\\b'],
+ ['Chest','Lower chest','\\blower chest\\b'],
+ ['Abdomen','Upper abdomen · ribs to navel','\\b(?:upper (?:abdomen|belly|stomach)|above (?:my |the )?(?:navel|belly button))\\b'],
+ ['Abdomen','Around navel','\\b(?:around (?:my |the )?(?:navel|belly button))\\b'],
+ ['Abdomen','Lower abdomen · below navel','\\b(?:lower (?:abdomen|belly|stomach)|below (?:my |the )?(?:navel|belly button))\\b'],
+ ['Back','Upper back','\\bupper back\\b'],['Back','Lower back','\\blower back\\b'],
+ ['Back','Shoulder blade','\\bshoulder blade\\b'],['Back','Spine','\\bspine\\b'],
+ ['Hand','Back of hand','\\bback of (?:my |the )?hand\\b'],
+ ['Hand','Palm','\\bpalm\\b'],
+ ['Leg','Upper thigh','\\bupper thigh\\b'],['Leg','Lower thigh','\\blower thigh\\b'],
+ ['Leg','Shin','\\bshin\\b'],['Leg','Calf','\\bcalf\\b'],
+ ['Foot','Top of foot','\\btop of (?:my |the )?foot\\b'],
+ ['Head & neck','Behind ear','\\bbehind (?:my |the )?(?:(?:left|right) )?ear\\b'],
+ ['Head & neck','Nape','\\bnape\\b']
+ ]
+ let found=locations.flatMap(([name,spot,re])=>hits(re).map(m=>({name,spot,evidence:m[0]})))
+ // A shoulder blade is more specific than a shoulder.
+ if(found.some(a=>a.spot==='Shoulder blade'))found=found.filter(a=>a.spot!=='Shoulder cap')
+ const distinct=[...new Map(found.map(a=>[a.name+a.spot,a])).values()]
+ if(distinct.length===1){
+  const a=distinct[0],sides=[...new Set(hits('\\b(left|right|center|centre)\\b').map(m=>m[1]))]
+  const faces=[...new Set(hits('\\b(inner|outer|front|back|wraps around|wrap around)\\b').map(m=>m[1]))].filter(x=>!(x==='back'&&a.name==='Back')&&!(x==='back'&&a.spot==='Back of hand'))
+  const side=sides.length===1?({left:'Left',right:'Right',center:'Center',centre:'Center'})[sides[0]]:''
+  const face=faces.length===1?({inner:'Inner',outer:'Outer',front:'Front',back:'Back','wraps around':'Wraps around','wrap around':'Wraps around'})[faces[0]]:''
+  add('areas',[{name:a.name,spot:a.spot,side,face}],a.evidence+(side?' · '+side:'')+(face?' · '+face:''),[a.name,a.spot,side,face].filter(Boolean).join(' / '))
+  if(!side)questions.push({text:'Which side of your body?',step:1})
+  if(sides.length>1)questions.push({text:'Your description mentions both sides. Check which side belongs to this piece.',step:1})
+  if(['Arm','Leg'].includes(a.name)&&!face)questions.push({text:'Which surface — inner, outer, front or back?',step:1})
+ }else questions.push({text:distinct.length>1?'You mentioned several areas. Choose the areas for one connected piece and describe where it starts and ends.':'Where exactly will this piece sit?',step:1})
+ function single(field,options){
+  let values=options.flatMap(([value,re])=>hits(re).map(m=>({value,evidence:m[0]})))
+  const unique=[...new Map(values.map(v=>[v.value,v])).values()]
+  if(unique.length===1){
+   let v=unique[0],node=$(field)
+   add(field,v.value,v.evidence,[...node.options].find(o=>o.value===v.value).textContent)
+  }else if(unique.length>1)questions.push({text:'You mentioned several '+({style:'styles',colorMode:'palettes',detail:'detail levels',designSource:'design sources',coverUp:'cover-up options'})[field]+'. Choose what applies.',step:2})
+ }
+ single('style',[['fine_line','\\bfine[ -]line\\b'],['blackwork','\\bblackwork\\b'],['traditional','\\b(?:american traditional|traditional)\\b'],['illustrative','\\billustrative\\b'],['realism','\\b(?:realism|realistic)\\b'],['lettering','\\b(?:lettering|script)\\b'],['geometric','\\bgeometric\\b'],['japanese','\\bjapanese\\b']])
+ single('colorMode',[['black_gray','\\bblack\\s*(?:and|&|n)\\s*gr[ae]y\\b'],['blackwork','\\b(?:blackwork|black ink only|all black)\\b'],['full_color','\\bfull colou?r\\b'],['limited_color','\\blimited colou?r\\b']])
+ single('detail',[['simple','\\b(?:minimal|minimalist|simple)\\b'],['moderate','\\bmoderate(?:ly detailed)?\\b'],['complex','\\b(?:complex|highly detailed|very detailed|intricate)\\b']])
+ single('designSource',[['flash','\\bflash(?: design)?\\b'],['custom','\\bcustom(?: design)?\\b'],['modified_reference','\\bmodified reference\\b']])
+ const negativeCover=/\b(?:no cover[ -]?up|not a cover[ -]?up)\b/.exec(clean)
+ if(negativeCover)add('coverUp','none',negativeCover[0],'No cover-up')
+ else single('coverUp',[['light','\\blight cover[ -]?up\\b'],['heavy','\\bheavy cover[ -]?up\\b']])
+ if(hits('\\bcover[ -]?up\\b').length&&!suggestions.some(s=>s.field==='coverUp'))questions.push({text:'A cover-up needs artist review. How much of the existing tattoo needs covering?',step:2})
+ const dim=hits('\\b(\\d+(?:\\.\\d+)?)\\s*(?:x|×|by)\\s*(\\d+(?:\\.\\d+)?)\\s*(cm|centimeters?|inches|inch|in|")(?=\\W|$)')
+ if(dim.length===1){
+  const m=dim[0],factor=m[3].startsWith('c')?1/2.54:1,w=Math.round(+m[1]*factor*100)/100,h=Math.round(+m[2]*factor*100)/100
+  if(w>0&&h>0&&w<=150&&h<=150){
+   add('widthIn',String(w),m[0],'Width '+w+' in');add('heightIn',String(h),m[0],'Height '+h+' in')
+   const length=Math.max(w,h),size=length<=2?'tiny':length<=4?'small':length<=6?'medium':length<=10?'large':'extra_large'
+   add('size',size,m[0],$('size').querySelector('option[value='+size+']').textContent)
+  }else questions.push({text:'Check the two measurements and their units.',step:2})
+ }else if(dim.length>1)questions.push({text:'You gave more than one size. Choose the overall width and height for this version.',step:2})
+ else questions.push({text:'What is the approximate width and height? Add inches or cm, for example 4 × 6 inches.',step:2})
+ if(ambiguous.size)questions.unshift({text:'You mentioned alternatives. Choose one version to estimate, then compare another.',step:0})
+ if(!suggestions.some(s=>s.field==='style'))questions.push({text:'Which style are you considering?',step:2})
+ if(!suggestions.some(s=>s.field==='colorMode'))questions.push({text:'Black and grey, black ink only, or color?',step:2})
+ return {suggestions,questions}
+}
+const assistance={owned:{},before:null,appliedText:'',pending:null};helperState=assistance
+const helperFields=['style','detail','colorMode','designSource','coverUp','widthIn','heightIn','size']
+function fieldValue(field){return field==='areas'?JSON.stringify(areas):$(field).value}
+function setField(field,value){
+ if(field==='areas'){areas=JSON.parse(JSON.stringify(value));adding=false;drawAreas()}
+ else $(field).value=value
+}
+function fieldLabel(field){return ({areas:'Placement',style:'Style',detail:'Detail',colorMode:'Palette',designSource:'Design',coverUp:'Cover-up',widthIn:'Width',heightIn:'Height',size:'Size'})[field]}
+const initialBrief=Object.fromEntries(['areas',...helperFields].map(k=>[k,fieldValue(k)]))
+const manuallyEdited=new Set()
+$('requestCard').addEventListener('input',e=>{
+ if(e.target.closest('#parts'))manuallyEdited.add('areas')
+ else if(helperFields.includes(e.target.id))manuallyEdited.add(e.target.id)
+})
+$('zones').addEventListener('click',()=>manuallyEdited.add('areas'))
+$('parts').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')manuallyEdited.add('areas')})
+function previewBrief(){
+ const raw=$('idea').value.trim(),result=readBrief(raw)
+ assistance.pending=result
+ const list=$('assistChoices');list.replaceChildren()
+ $('assistResult').hidden=!raw
+ $('applyBrief').disabled=!result.suggestions.length&&!Object.keys(assistance.owned).length
+ $('assistStatus').textContent=result.suggestions.length?'Suggested from your words. Uncheck anything you want to leave as it is.':'Add a location, palette or size to suggest matching fields. You can also choose them yourself.'
+ result.suggestions.forEach((s,i)=>{
+  let row=document.createElement('label'),box=document.createElement('input'),label=document.createElement('span'),evidence=document.createElement('small')
+  box.type='checkbox';box.dataset.index=i
+  const current=fieldValue(s.field),owned=assistance.owned[s.field]
+  box.checked=(!manuallyEdited.has(s.field)&&current===initialBrief[s.field])||(owned&&current===owned.value)
+  label.textContent=fieldLabel(s.field)+' · '+s.label
+  evidence.textContent='From “'+s.evidence+'”'+(!box.checked?' · Your existing choice is kept unless selected.':'')
+  label.append(evidence);row.append(box,label);list.append(row)
+ })
+ const questions=$('assistQuestions');questions.replaceChildren()
+ const remaining=result.questions.filter(q=>{
+  if(q.text==='Which side of your body?')return !areas.length||areas.some(a=>!a.side)
+  if(q.text.startsWith('Which surface'))return areas.some(a=>needsFace(a)&&!a.face)
+  if(q.text.startsWith('What is the approximate width'))return !$('widthIn').value||!$('heightIn').value
+  if(q.text.startsWith('Which style'))return !(manuallyEdited.has('style')||assistance.owned.style)
+  if(q.text.startsWith('Black and grey'))return !(manuallyEdited.has('colorMode')||assistance.owned.colorMode)
+  return true
+ })
+ if(!remaining.length){let p=document.createElement('p');p.textContent='These details are ready to review. Continue to placement to check them.';questions.append(p)}
+ for(let q of remaining.slice(0,3)){
+  let b=document.createElement('button');b.type='button';b.textContent=q.text+' →';b.onclick=()=>go(q.step);questions.append(b)
+ }
+ $('undoBrief').hidden=!assistance.before
+ $('applyBrief').textContent=assistance.appliedText?'Update selected details':'Fill selected details'
+}
+function captureBrief(){return {areas:JSON.parse(JSON.stringify(areas)),values:Object.fromEntries(helperFields.map(k=>[k,$(k).value]))}}
+$('applyBrief').onclick=()=>{
+ const result=readBrief($('idea').value.trim()),chosen=[...document.querySelectorAll('#assistChoices input:checked')].map(b=>result.suggestions[+b.dataset.index]).filter(Boolean)
+ assistance.before={state:captureBrief(),owned:JSON.parse(JSON.stringify(assistance.owned)),text:assistance.appliedText}
+ // Withdraw earlier suggestions no longer supported, only while the current field is still owned.
+
+ for(const [field,old] of Object.entries(assistance.owned)){
+  if(!result.suggestions.some(s=>s.field===field)&&fieldValue(field)===old.value){
+   setField(field,field==='areas'?JSON.parse(old.previous):old.previous);delete assistance.owned[field]
+  }
+ }
+ for(const s of chosen){
+  let old=assistance.owned[s.field],previous=old&&fieldValue(s.field)===old.value?old.previous:fieldValue(s.field)
+  setField(s.field,s.value)
+  assistance.owned[s.field]={previous,value:fieldValue(s.field),evidence:s.evidence}
+  manuallyEdited.delete(s.field)
+ }
+ assistance.appliedText=$('idea').value.trim()
+ assistance.before.after=captureBrief()
+ invalidate();previewBrief()
+ $('assistStatus').textContent=chosen.length+' details filled. Review the remaining questions before confirming your brief.'
+}
+$('undoBrief').onclick=()=>{
+ let undo=assistance.before;if(!undo)return
+ let skipped=0
+ for(let field of ['areas',...helperFields]){
+  const before=field==='areas'?JSON.stringify(undo.state.areas):undo.state.values[field]
+  const after=field==='areas'?JSON.stringify(undo.after.areas):undo.after.values[field]
+  if(before===after)continue
+  if(fieldValue(field)===after){
+   setField(field,field==='areas'?undo.state.areas:before)
+   if(undo.owned[field])assistance.owned[field]=undo.owned[field];else delete assistance.owned[field]
+  }else skipped++
+ }
+ assistance.appliedText=undo.text;assistance.before=null
+ invalidate();previewBrief();$('assistStatus').textContent='Suggestions undone. '+(skipped?'Your later edits were kept.':'')
+}
+let briefTimer
+$('idea').addEventListener('input',()=>{clearTimeout(briefTimer);briefTimer=setTimeout(previewBrief,220)})
+$('requestCard').addEventListener('change',e=>{if(helperFields.includes(e.target.id)||e.target.closest('#parts'))previewBrief()})
+
 </script>
 </body>
 </html>
