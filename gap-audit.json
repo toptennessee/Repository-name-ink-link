@@ -1,0 +1,358 @@
+{
+  "release": "2026-12-17-audit-r1",
+  "source_blob": "9d0a188a2ba55e040dc05068af572decba7584d3",
+  "scope": "Current Ink Link release and available regression checks",
+  "findings": [
+    {
+      "id": "F01",
+      "area": "Money",
+      "status": "Fixed",
+      "priority": "P1",
+      "problem": "Display rounded cents away. A 125.50 piece appeared as 126 and 0.01 as 0.",
+      "evidence": "Original formatter maximumFractionDigits was zero. Browser reproduction returned $0 and $126.",
+      "acceptance": "Display and portable output preserve cents."
+    },
+    {
+      "id": "F02",
+      "area": "Money",
+      "status": "Fixed",
+      "priority": "P1",
+      "problem": "Floating-point deposit products rounded some half-cent boundaries down.",
+      "evidence": "Original result for a 7.50 total at 17.4% was 1.30. Exact half-up arithmetic gives 1.31.",
+      "acceptance": "Use integer rounding for monetary products and conserve total = credited deposit + balance."
+    },
+    {
+      "id": "F03",
+      "area": "Dependencies",
+      "status": "Fixed",
+      "priority": "P1",
+      "problem": "Changing design notes or boundary descriptions preserved approval of earlier price terms.",
+      "evidence": "Original browser flow left termsOK checked after new notes requested a dragon and more coverage.",
+      "acceptance": "Relevant scope and timing changes invalidate the prior acceptance."
+    },
+    {
+      "id": "F04",
+      "area": "Suggestions",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "Undoing a full-sleeve suggestion removed the arm but retained extra-large sizing.",
+      "evidence": "Original browser result was empty areas with extra_large after undo. Snapshot was captured before derived updates.",
+      "acceptance": "Capture the resulting derived state before undo comparison. Restore dependent fields together."
+    },
+    {
+      "id": "F05",
+      "area": "Measurements",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "Editing height after a unit switch changed an untouched width.",
+      "evidence": "Original width 1.57 became 1.5708661417322833 after editing only the displayed centimetre height.",
+      "acceptance": "Only the edited field may change canonical dimensions."
+    },
+    {
+      "id": "F06",
+      "area": "Measurements",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "Phrase extraction rounded centimetre conversions before storing them.",
+      "evidence": "Source rounded 4 cm to 1.57 inches, then later conversions used that reduced precision.",
+      "acceptance": "Keep source precision behind rounded display values."
+    },
+    {
+      "id": "F07",
+      "area": "Suggestions",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "A click before the description debounce completed could apply stale checkbox indexes to fresh suggestions.",
+      "evidence": "The original handler parsed new text while reading old checkbox indexes. A controlled-clock regression exercises that transition.",
+      "acceptance": "Refresh suggestions and obtain another application click when their source text changes."
+    },
+    {
+      "id": "F08",
+      "area": "Suggestions",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "A question about a style could be treated as a declared preference.",
+      "evidence": "Would realism suit my forearm? produced suggestions in the original parser.",
+      "acceptance": "Tentative questions and correction language remain unresolved."
+    },
+    {
+      "id": "F09",
+      "area": "Timing",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "Specific date / event had no date field.",
+      "evidence": "Original input inventory provided only the urgency enum.",
+      "acceptance": "Capture a requested date or let the client return to flexible timing. Do not represent a reservation."
+    },
+    {
+      "id": "F10",
+      "area": "Accessibility",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "Pages lacked a main landmark and their headings skipped hierarchy.",
+      "evidence": "Axe detected landmark-one-main, region and heading-order across the original steps.",
+      "acceptance": "Provide main content and ordered section headings."
+    },
+    {
+      "id": "F11",
+      "area": "Accessibility",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "Entry fade briefly lowered readable text contrast.",
+      "evidence": "Original scan found contrast violations during the opacity entry transition.",
+      "acceptance": "Keep text opacity stable. Respect reduced motion."
+    },
+    {
+      "id": "F12",
+      "area": "Accessibility",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "Navigation blurred focus without placing it in the active content.",
+      "evidence": "The original go function called blur only.",
+      "acceptance": "Focus the active step or result heading and label the image dialog."
+    },
+    {
+      "id": "F13",
+      "area": "Currency",
+      "status": "Fixed",
+      "priority": "P2",
+      "problem": "Changing currency relabelled the same client budget as a different monetary preference.",
+      "evidence": "Original budget values were retained while the currency label changed.",
+      "acceptance": "Keep budgets by currency for this tab. A new currency starts with its budget disabled and restores its own previous amount on return."
+    },
+    {
+      "id": "F14",
+      "area": "Recovery",
+      "status": "Improved",
+      "priority": "P2",
+      "problem": "Clipboard and print were the only portable text exits.",
+      "evidence": "Original packet actions lacked a text download.",
+      "acceptance": "Download the exact brief as text with its snapshot and release identity."
+    },
+    {
+      "id": "F15",
+      "area": "Lineage",
+      "status": "Mitigated",
+      "priority": "P2",
+      "problem": "Earlier downloaded copies lacked a clear revision identity.",
+      "evidence": "Original brief contained no generated snapshot identifier or release.",
+      "acceptance": "Stamp snapshots. A later system is still needed to reconcile copies held outside this tab."
+    },
+    {
+      "id": "F16",
+      "area": "Recovery",
+      "status": "Mitigated",
+      "priority": "P1",
+      "problem": "Refresh or tab closure loses the active draft and image state.",
+      "evidence": "State exists in memory. The form explicitly says refresh clears it. A beforeunload notice is now attached to nonempty work.",
+      "acceptance": "Implement full draft save and transactional restore, including original references, or a user-approved persistent store. Mobile lifecycle can bypass exit warnings."
+    },
+    {
+      "id": "F17",
+      "area": "Privacy",
+      "status": "Mitigated",
+      "priority": "P2",
+      "problem": "Original image attachments can retain camera metadata.",
+      "evidence": "Files are shared as the original File objects. There is no metadata stripping stage.",
+      "acceptance": "The result now discloses original-file sharing. A clearly labelled privacy-copy option needs design and verification."
+    },
+    {
+      "id": "K01",
+      "area": "Estimation",
+      "status": "Open",
+      "priority": "P1",
+      "problem": "Time and price illustrations have no calibration dataset.",
+      "evidence": "Current ranges use inherited app multipliers, example hourly rates and an assumed spread.",
+      "acceptance": "Compare predictions with completed artist work, held-out examples and failure cases before describing predictive accuracy."
+    },
+    {
+      "id": "K02",
+      "area": "Authority",
+      "status": "Dependency",
+      "priority": "P2",
+      "problem": "Entered artist rates and approval are self-reported.",
+      "evidence": "There are no authenticated artist accounts or rate records. The brief discloses entered terms.",
+      "acceptance": "Connect artist-controlled profiles, signed-in permissions and versioned pricing before treating these entries as official quotes."
+    },
+    {
+      "id": "K03",
+      "area": "Data quality",
+      "status": "Open",
+      "priority": "P2",
+      "problem": "Some creative fields start at defaults even when the client has not described them.",
+      "evidence": "The initial style, detail, palette and design-source selects are populated.",
+      "acceptance": "Allow explicit undecided states and distinguish chosen values from defaults throughout estimation."
+    },
+    {
+      "id": "K04",
+      "area": "Image understanding",
+      "status": "Open",
+      "priority": "P2",
+      "problem": "Pixel measurements do not interpret design content.",
+      "evidence": "Local analysis counts color bins and stores dimensions. No vision model is connected.",
+      "acceptance": "A multimodal integration needs a provider, privacy controls, evidence-based suggestions, ambiguity handling and counterexample evaluation."
+    },
+    {
+      "id": "K05",
+      "area": "Pricing policy",
+      "status": "Open",
+      "priority": "P2",
+      "problem": "Fixed deposits and separate booking fees are not represented.",
+      "evidence": "The current deposit input is a credited percentage.",
+      "acceptance": "Support artist-specific fee types and settlement rules without deducting a separate fee as a deposit."
+    },
+    {
+      "id": "K06",
+      "area": "Pricing policy",
+      "status": "Open",
+      "priority": "P2",
+      "problem": "Taxes, travel, overtime, touch-ups and other charges have no structured policy.",
+      "evidence": "The calculator includes entered terms and one hourly design fee.",
+      "acceptance": "Carry explicit inclusions and exclusions from the artist. Keep unknown charges open rather than calculating jurisdiction-specific amounts."
+    },
+    {
+      "id": "K07",
+      "area": "Pricing policy",
+      "status": "Open",
+      "priority": "P2",
+      "problem": "A session/day count does not describe its duration or overtime policy.",
+      "evidence": "Session arithmetic is price times count.",
+      "acceptance": "Capture what the artist includes per session before making scheduling or final-cost commitments."
+    },
+    {
+      "id": "K08",
+      "area": "Geometry",
+      "status": "Open",
+      "priority": "P2",
+      "problem": "Flat dimensions cannot determine wrapped coverage or anatomical fit.",
+      "evidence": "The planner uses visual references, dimensions and client-described boundaries.",
+      "acceptance": "Have the artist confirm fit or add a tested mapping workflow. Preserve client intent independently of any projection."
+    },
+    {
+      "id": "K09",
+      "area": "Language",
+      "status": "Limited",
+      "priority": "P2",
+      "problem": "Phrase matching is English and covers a finite vocabulary.",
+      "evidence": "Explicit phrase tables and conservative negation rules drive extraction.",
+      "acceptance": "Test spelling variants, complex corrections, multiple subjects and supported languages. State abstention clearly."
+    },
+    {
+      "id": "K10",
+      "area": "Source interpretation",
+      "status": "Limited",
+      "priority": "P2",
+      "problem": "Corrections and manual edits still require human review.",
+      "evidence": "Source text is retained and stale applications are held, but semantic correspondence is rule-based.",
+      "acceptance": "Evaluate contradictory, indirect and multi-area briefs with an independent review set."
+    },
+    {
+      "id": "K11",
+      "area": "Images",
+      "status": "Risk untested",
+      "priority": "P1",
+      "problem": "Large compressed files can consume substantial memory before dimensions are rejected.",
+      "evidence": "The decoder runs before the 50-megapixel check. Tests use a small PNG fixture.",
+      "acceptance": "Stress-test large supported images and reject oversized dimensions before decode where formats permit. Verify memory behavior on target phones."
+    },
+    {
+      "id": "K12",
+      "area": "Browser support",
+      "status": "Untested",
+      "priority": "P2",
+      "problem": "HEIC support, orientation and malformed-file behavior vary by browser.",
+      "evidence": "HEIC acceptance depends on native decoding. The regression fixture is PNG.",
+      "acceptance": "Test real iPhone images, rotated camera files, unsupported formats and failures without losing existing references."
+    },
+    {
+      "id": "K13",
+      "area": "Sharing",
+      "status": "Untested",
+      "priority": "P2",
+      "problem": "Native file sharing was validated with a simulated share API.",
+      "evidence": "The test inspects the intended filenames and text payload.",
+      "acceptance": "Verify the actual iOS share sheet, cancellation, unsupported destinations and attachment limits."
+    },
+    {
+      "id": "K14",
+      "area": "Physical access",
+      "status": "Untested",
+      "priority": "P2",
+      "problem": "Viewport emulation does not establish physical iPhone usability.",
+      "evidence": "Tests cover CSS widths and touch context.",
+      "acceptance": "Verify Safari keyboard behavior, safe areas, orientation, zoom, VoiceOver, dictation and camera permissions on a device."
+    },
+    {
+      "id": "K15",
+      "area": "Accessibility",
+      "status": "Untested",
+      "priority": "P2",
+      "problem": "An automated scan does not establish complete accessibility.",
+      "evidence": "Axe covers the inspected DOM states and focus assertions cover step transitions.",
+      "acceptance": "Run a manual keyboard and screen-reader journey with images, errors, sharing and long briefs."
+    },
+    {
+      "id": "K16",
+      "area": "Release testing",
+      "status": "Open",
+      "priority": "P2",
+      "problem": "Regression tests are present but do not run automatically on every change.",
+      "evidence": "There is no verified CI gate for the four test files.",
+      "acceptance": "Add a reproducible dependency setup and run the suites before deployment. Record the tested revision."
+    },
+    {
+      "id": "K17",
+      "area": "Test realism",
+      "status": "Open",
+      "priority": "P2",
+      "problem": "Earlier tests favored successful examples and derived values over displayed outcomes.",
+      "evidence": "Price data tests passed while visible money lost cents. Undo tests omitted dependent sizing.",
+      "acceptance": "Add boundary, failure, timing and output assertions. Review tests for shared assumptions with the implementation."
+    },
+    {
+      "id": "K18",
+      "area": "Live version",
+      "status": "Limited",
+      "priority": "P2",
+      "problem": "A long-lived tab can continue using an earlier release.",
+      "evidence": "This is a static page. Snapshot release labels now help identify the code that produced a brief.",
+      "acceptance": "Provide a safe update notice that lets the user preserve work before reloading."
+    },
+    {
+      "id": "K19",
+      "area": "Usability evidence",
+      "status": "Untested",
+      "priority": "P2",
+      "problem": "There is no measured evidence that the interface is best or faster for real clients.",
+      "evidence": "Current evidence is development testing.",
+      "acceptance": "Observe client completion, comprehension, corrections and abandonment. Compare the same tasks under consistent conditions."
+    },
+    {
+      "id": "K20",
+      "area": "Booking and delivery",
+      "status": "Outside current scope",
+      "priority": "P2",
+      "problem": "The planner does not reserve appointments, collect payment or deliver to an artist inbox.",
+      "evidence": "It creates and shares a brief with explicit reservation limitations.",
+      "acceptance": "Define recipient, availability, cancellation, payment and delivery requirements before implementing booking."
+    },
+    {
+      "id": "K21",
+      "area": "Governed execution",
+      "status": "Outside current scope",
+      "priority": "P2",
+      "problem": "The full private processing architecture is not a verified runtime in this page.",
+      "evidence": "Several specific checks are implemented. The working-method record distinguishes practice from deployed capability.",
+      "acceptance": "Trace any future claimed integration through actual versioned input, decision, action, proof and recovery."
+    },
+    {
+      "id": "K22",
+      "area": "Completeness",
+      "status": "Bounded",
+      "priority": "P2",
+      "problem": "Further defects can exist outside this audit\u2019s states and examples.",
+      "evidence": "This pass inspected the current source, client fields, calculations, transitions, reference handling and available tests.",
+      "acceptance": "Keep the register open to new evidence. Do not treat a finite pass count as universal correctness."
+    }
+  ]
+}
