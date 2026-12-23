@@ -1,7 +1,7 @@
 name: Ink Link regression
 on:
   push:
-    branches: [main, ink-link/draft-recovery, ink-link/budget-clarity]
+    branches: [main, ink-link/draft-recovery, ink-link/budget-clarity, ink-link/client-flow]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -30,3 +30,4 @@ jobs:
           node gap-audit.test.cjs
           node draft-recovery.test.cjs
           node budget-scope.test.cjs
+          node client-flow.test.cjs
