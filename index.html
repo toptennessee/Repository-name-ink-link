@@ -95,7 +95,6 @@ summary{cursor:pointer;padding:6px 0}
 .packet{margin-top:18px;font-size:15px}
 #compare button{padding:12px;margin-top:8px;width:100%;text-align:left}
 #compare small{display:block;color:var(--accent);margin-top:5px}
-#readout{white-space:pre-line;overflow-wrap:anywhere}
 #formSteps{margin-bottom:12px}
 @media(prefers-reduced-motion:no-preference){.page:not([hidden]){animation:enter .27s ease-out}@keyframes enter{from{transform:translateY(7px)}}}
 @media(max-width:365px){nav button{font-size:10px;letter-spacing:0}#zones button{font-size:13px}}
@@ -103,7 +102,6 @@ summary{cursor:pointer;padding:6px 0}
 html{scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}#parts,select,textarea,input{scroll-margin-top:14px}
 #parts .row button{min-height:44px}
 #review{font-size:16px}
-#readout{display:block}
 nav button{min-height:44px}
 @media(max-width:480px){#parts label{grid-column:1/-1}#parts select{padding-inline:12px}}
 @media(max-height:540px){#illustration{height:105px}.dock{padding-block:6px}.dock .primary{min-height:46px}}
@@ -190,6 +188,101 @@ nav button{min-height:44px}
  #packetCard .hint,#packetCard h2{color:#20231c!important}
  #originalPrivacy,#shareStatus{display:none!important}
 }
+
+/* Shared studio surfaces and reading hierarchy across the intake and result. */
+:root{--surface:#1a1d17;--surface-line:#40463c;--field:#141712;--panel-radius:20px;--panel-pad:18px;--panel-gap:16px}
+header,.wrap{padding-inline:max(18px,env(safe-area-inset-left),env(safe-area-inset-right))}
+header{padding-top:calc(12px + env(safe-area-inset-top))}
+#draftTools{margin-top:12px;column-gap:8px;row-gap:5px}
+#draftTools button{border-radius:12px;background:var(--surface);border-color:var(--surface-line)}
+#draftStatus{color:var(--muted);line-height:1.4}
+#formSteps{margin:16px 0 18px}
+nav button{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:11px;letter-spacing:.035em;font-weight:650}
+nav button[aria-current=step]{border-top-color:var(--accent)}
+#illustration{height:clamp(92px,18svh,155px);margin-bottom:14px}
+.page>h2,#packetCard>h2{font-size:clamp(36px,9vw,56px);line-height:1.05;letter-spacing:-.045em}
+.page>p{margin-top:9px;margin-bottom:18px;max-width:58ch}
+.flow-panel,.brief-card,#packetText,#resultPricing{min-width:0;background:var(--surface);border:1px solid var(--surface-line);border-radius:var(--panel-radius)}
+.flow-panel{padding:var(--panel-pad);margin:0 0 var(--panel-gap)}
+.flow-panel .flow-title,#requestCard .flow-title,#packetCard .flow-title{font:650 14px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:0;color:var(--accent);margin:0 0 12px;text-wrap:initial}
+.flow-title #needEdges{font-size:12px;font-weight:400;color:var(--muted)}
+.flow-panel label:not(.fileAction){line-height:1.4}
+.flow-panel input:not([type=checkbox]):not([type=file]):not([type=range]),.flow-panel select,.flow-panel textarea{background:var(--field);border-color:#4a5044;border-radius:12px;color:var(--ink)}
+.flow-panel textarea{margin-top:2px}
+.flow-panel .hint{font-size:13px;line-height:1.5;margin:10px 0 0}
+.flow-panel .hint:last-child,.flow-panel p:last-child{margin-bottom:0}
+.flow-panel button:not(.primary),.flow-panel .fileAction{border-color:var(--surface-line)}
+#idea{min-height:120px}
+#references,#assist{margin:0 0 var(--panel-gap)}
+#references>.row{align-items:baseline}
+#references>.row .flow-title{margin:0}
+#referenceHint{margin-top:10px}
+#referenceStatus:empty,#assistStatus:empty,#budgetNotice:empty,#pricingHint:empty,#pending:empty{display:none}
+#referenceList:empty{margin:0}
+#assist:has(#assistResult[hidden]){padding:0 3px;border:0;background:none;margin:0 0 14px}
+#assist:has(#assistResult[hidden]) .hint{margin:0}
+#assistDetails{background:var(--field);border-color:var(--surface-line)}
+#applyBrief{color:var(--accent-ink);background:var(--accent)}
+#zones{gap:8px;margin:0 0 12px}
+#zones button,#sizeChoices button{border-color:#4a5044;background:var(--field);border-radius:12px;font-weight:600;min-width:0}
+#zones button[aria-pressed=true],#sizeChoices button[aria-pressed=true]{background:#2c3e26;border-color:var(--accent);color:var(--ink)}
+#zones button[aria-pressed=true]{color:var(--accent)}
+#sizeChoices button[aria-pressed=true] svg{color:var(--accent)}
+#sizeChoices button{min-height:74px;padding:10px 8px;font-size:14px}
+#sizeChoices button:last-child{grid-column:auto}
+#sizeChoices button span{min-width:0;overflow-wrap:anywhere}
+#sizeChoices small{font-size:11px;font-weight:400;color:var(--muted)}
+#sizeChoices svg{width:30px;height:40px}
+#sizeStanding{margin:12px 0 0;color:var(--accent);font-size:13px}
+#measureDetails label{font-size:13px}
+#budgetSection{margin:0 0 var(--panel-gap)}
+#budgetSection .flow-title{margin-bottom:12px}
+#budgetSection #budgetOut{font:normal 24px/1.2 Georgia,serif;display:block;margin-top:4px}
+#budgetControls{padding-top:12px;border-top:1px solid var(--surface-line)}
+#budgetControls label{margin-bottom:9px}
+#parts article{padding:14px;border:1px solid var(--surface-line);background:var(--field);border-radius:14px;margin:10px 0}
+#parts article .row b{font:650 14px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--accent)}
+#parts article .row button{font-size:13px;min-height:44px}
+#addArea{margin:6px 0 0;border-color:var(--surface-line)}
+#guide:not([hidden]){border-radius:14px;background:var(--field);margin:12px 0;padding:12px}
+#guide small{color:var(--accent)}
+.flow-panel details,#planningCard details{border-color:var(--surface-line)}
+details.flow-panel{margin:0 0 var(--panel-gap);background:var(--surface);border-color:var(--surface-line);padding:12px var(--panel-pad)}
+details.flow-panel summary{font-weight:600;min-height:44px;display:list-item;line-height:1.45;padding:10px 0}
+details.flow-panel[open]>summary{border-bottom:1px solid var(--surface-line);margin-bottom:14px}
+#terms{margin:0}
+#planningCard{margin:0;background:var(--surface);border:1px solid #53684a;border-radius:var(--panel-radius);padding:var(--panel-pad)}
+#planningCard .eyebrow{font:600 13px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:0;text-transform:none;color:var(--accent)}
+#requestCard #planningTotal{font:normal clamp(28px,7.2vw,38px)/1.12 Georgia,serif;letter-spacing:-.025em;color:var(--accent);overflow-wrap:anywhere}
+#timeDrivers{padding-top:14px;border-top:1px solid var(--surface-line);margin:16px 0 0}
+#timeDrivers strong,#reviewTimeDrivers strong{color:var(--accent);font-size:13px}
+#timeDrivers span,#reviewTimeDrivers span{color:var(--ink);font-size:14px}
+#scope{background:none;border:none;padding:0;display:grid;gap:var(--panel-gap)}
+#review{white-space:normal;overflow:hidden;padding:0;margin:0;color:var(--ink)}
+#review .brief-section:last-child{border-bottom:0}
+#review .brief-section h3{font:550 13px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--accent);letter-spacing:.015em;margin:0 0 14px}
+#review .brief-field.idea .brief-value{font-size:26px}
+#reviewTimeDrivers,#budgetAwareBox,.review-approval{margin:0;border-radius:var(--panel-radius)}
+#budgetAwareBox{background:#28261c;border:1px solid #554b31}
+#budgetAwareBox p{margin-top:0;color:var(--ink)}
+#reviewTimeDrivers{background:var(--surface);border:1px solid var(--surface-line)}
+#scope #pending{font-size:14px;color:var(--muted);margin:0 0 14px}#scope #pending.attention{color:#f3c088}
+.review-approval .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.review-approval .row button{width:100%;padding-inline:6px;font-size:14px}
+.review-approval label{margin:0;display:flex;align-items:flex-start;gap:8px}
+.review-approval label input{flex-shrink:0;margin-top:2px}
+#conflict{border-color:#655132;border-radius:var(--panel-radius);background:#2b251b}
+#pricePanelTitle{margin-bottom:10px;text-wrap:balance}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dock{padding-inline:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));border-color:var(--surface-line)}
+@media(max-width:365px){
+ :root{--panel-pad:14px;--panel-gap:14px}
+ #sizeChoices button{font-size:13px;gap:5px;padding:9px 6px}
+ #sizeChoices svg{width:24px;height:34px}
+ nav button{font-size:10px}
+ #zones button{font-size:13px}
+}
+@media print{.brief-card,#resultPricing{background:white!important;color:black!important}}
 </style>
 </head>
 <body>
@@ -225,10 +318,10 @@ nav button{min-height:44px}
 <path d="M175 68Q157 79 175 136Q193 79 175 68Z" fill="currentColor"/><path d="M168 86H182M168 91H182M168 97H182M168 104H182M168 111H182" stroke="#111210" stroke-width="2"/>
 </svg>
 <h2>your next tattoo.</h2><p>Describe your idea. We’ll help you pin down the placement, explore the cost and share a brief with your artist.</p>
-  <label for="idea">What do you have in mind?</label>
-  <textarea id="idea" maxlength="1500" placeholder="A fine-line moon on my inner left forearm, 4 × 6 inches, black and grey…"></textarea>
-<section id="references">
-<div class="row"><span class="eyebrow">show your artist</span><span id="referenceCount" class="hint">Optional</span></div>
+  <section class="flow-panel"><label for="idea" class="flow-title">What do you have in mind?</label>
+  <textarea id="idea" maxlength="1500" placeholder="A fine-line moon on my inner left forearm, 4 × 6 inches, black and grey…"></textarea></section>
+<section id="references" class="flow-panel">
+<div class="row"><h3 class="flow-title">Reference photos</h3><span id="referenceCount" class="hint">Optional</span></div>
 <div class="referenceActions">
 <label class="fileAction">＋ Add inspiration<input id="referenceFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple></label>
 <label class="fileAction">Camera<input id="referenceCamera" type="file" accept="image/*" capture="environment"></label>
@@ -237,7 +330,7 @@ nav button{min-height:44px}
 <p id="referenceStatus" role="status"></p><div id="referenceList"></div>
 </section>
 <dialog id="referenceDialog" aria-labelledby="referenceCaption"><button id="closeReference" type="button">Close ×</button><img id="referenceLarge" alt="Selected reference"><p id="referenceCaption"></p><a id="originalDownload" download>Download original</a></dialog>
-<section id="assist"><div id="assistResult" hidden>
+<section id="assist" class="flow-panel"><div id="assistResult" hidden>
 <p id="assistStatus" role="status"></p><details id="assistDetails"><summary id="assistSummary">Review suggested details</summary><div id="assistChoices"></div></details>
 <button id="applyBrief" type="button">Fill selected details</button>
 <button id="undoBrief" type="button" hidden>Undo suggestions</button>
@@ -245,7 +338,7 @@ nav button{min-height:44px}
 <p class="hint">Suggestions come from your description. Your artist reviews the images.</p></section>
 </div><section class="page"><h2>where will it sit?</h2>
 <p>Choose one area. To cross a boundary, tap Extend after the first selection.</p>
-<div id="zones" aria-label="Choose a region"></div>
+<section class="flow-panel" aria-label="Placement selection"><h3 class="flow-title">Body area</h3><div id="zones" aria-label="Choose a region"></div>
 <div id="guide" hidden>
 <svg viewBox="0 0 200 236" role="img" aria-label="Front torso guide with chest above the lower ribs and abdomen surrounding the navel">
 <defs><clipPath id="shape"><path d="M81 3 L76 20 Q70 25 42 30 Q9 34 7 62 L1 109 L25 116 L39 75 Q41 102 48 125 Q54 152 38 187 L33 222 L167 222 L162 187 Q146 152 152 125 Q159 102 161 75 L175 116 L199 109 L193 62 Q191 34 158 30 Q130 25 124 20 L119 3Z"/></clipPath></defs>
@@ -262,11 +355,11 @@ nav button{min-height:44px}
 </svg>
 <div><small>Front view</small><p>Is it above the lower ribs, along their edge, or closer to your belly button?</p><p id="landmark"></p></div></div>
 <div id="parts"></div><button class="wide" id="addArea" hidden>+ Extend into another area</button>
-<label>Describe the edges or wrap <span id="needEdges">(optional)</span><textarea id="edges" maxlength="350" placeholder="Starts two fingers below my sternum and ends just above my navel."></textarea></label>
+</section><section class="flow-panel"><label for="edges" class="flow-title">Describe the edges or wrap <span id="needEdges">(optional)</span><textarea id="edges" maxlength="350" placeholder="Starts two fingers below my sternum and ends just above my navel."></textarea></label></section>
 </section>
 
   <div class="page"><h2>shape the piece.</h2><p>Start with the space it covers. Add your budget or artist’s terms when you have them.</p>
-<section aria-label="Size"><p>How much space should it cover?</p>
+<section aria-label="Size" class="flow-panel"><h3 class="flow-title">Size</h3>
 <div id="sizeChoices" role="group" aria-label="Approximate footprint"></div>
 <p class="hint">Choose a starting size by its longest side, or type your own dimensions. Tapping a size replaces both dimensions.</p>
 <div id="measureDetails">
@@ -284,7 +377,7 @@ nav button{min-height:44px}
         <option value="large">Large · 6–10 in</option>
         <option value="extra_large">Extra large · 10+ in or full limb / back</option>
       <option value="unknown" selected>Artist to advise</option></select>
-<section id="budgetSection"><h3>What feels comfortable?</h3><p id="budgetNotice" role="status"></p>
+<section id="budgetSection" class="flow-panel"><h3 class="flow-title">Your budget</h3><p id="budgetNotice" role="status"></p>
 <label><input type="checkbox" id="hasBudget"> Explore a budget (optional)</label>
 <div id="budgetControls" hidden>
 <label for="budgetSlider">Total project budget <output id="budgetOut"></output></label>
@@ -293,7 +386,7 @@ nav button{min-height:44px}
 <label><input type="checkbox" id="hardBudget"> This is my maximum</label>
 <p class="hint">For the whole piece across all sessions. Your artist can suggest a scope that fits. Moving this slider changes your budget preference.</p>
 </div></section>
-<div class="grid two">
+<section class="flow-panel" aria-label="Style and specifications"><h3 class="flow-title">Style &amp; specifications</h3><div class="grid two">
     <div>
       <label for="style">Style category</label><select id="style">
         <option value="fine_line">Fine line</option>
@@ -334,8 +427,8 @@ nav button{min-height:44px}
 
 
   </div>
-<div id="timeDrivers" hidden><strong>What adds time here?</strong><span id="timeDriverText"></span></div>
-<details><summary>Design source, timing & currency</summary><div class="grid two">    <div>
+<div id="timeDrivers" hidden><strong>What adds time here?</strong><span id="timeDriverText"></span></div></section>
+<details class="flow-panel"><summary>Design source, timing & currency</summary><div class="grid two">    <div>
       <label for="designSource">Design source</label><select id="designSource">
         <option value="flash">Flash / repeatable design</option>
         <option value="modified_reference">Modified reference</option>
@@ -362,7 +455,7 @@ nav button{min-height:44px}
     </div></div></details>
   <div class="grid" style="margin-top:10px">
 <section id="planningCard"><span class="eyebrow">a starting point</span><h3 id="planningTotal">Start with the scope</h3><p id="planningNote" role="status"></p><div id="scopeOptionsBox" hidden><p id="scopeOptionsTitle"><strong>Ways to approach your budget</strong></p><ul id="scopeOptions"></ul></div><details><summary>How this planning range works</summary><p id="planningAssumptions"></p><p>This illustration helps compare scope and budget. It is not an artist’s quote or an average market price.</p></details></section>
-<details id="terms"><summary id="termsSummary">Have your artist’s pricing? (optional)</summary>
+<details id="terms" class="flow-panel"><summary id="termsSummary">Have your artist’s pricing? (optional)</summary>
 <p>Only enter rates or prices your artist gave you. Otherwise, leave pricing for your consultation.</p>
 <label for="billing">Pricing method<select id="billing"><option value="unknown">Ask the artist</option><option value="hourly">By the hour</option><option value="piece">By the piece</option><option value="session">By the session / day</option><option value="example">Use an illustrative example instead</option></select></label>
 <div id="hourlyTerms" hidden><label>Rate per hour<input id="hourRate" type="number" inputmode="decimal" min=".01" max="1000000" step=".01"></label><div class="grid dims"><label>Estimated hours, from<input id="timeFrom" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label><label>Up to<input id="timeTo" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label></div><p class="hint">Use the artist’s time range. Their estimate should already include detail, palette and placement.</p><label>Project minimum (optional)<input id="minimum" type="number" inputmode="decimal" min="0" max="1000000" step=".01"></label><label>Additional design fee (optional)<input id="designFee" type="number" inputmode="decimal" min="0" max="1000000" step=".01"></label></div>
@@ -373,23 +466,30 @@ nav button{min-height:44px}
 <label><input id="termsOK" type="checkbox"> I checked these entered terms in <span class="termCurrency">USD</span> for this version of the design.</label></div>
 <p id="pricingHint" role="status"></p>
 </details>
-    <div>
-      <label for="notes">Optional notes</label><textarea id="notes" placeholder="Describe the idea, references, mood, must-haves, or concerns."></textarea>
+    <div class="flow-panel">
+      <label for="notes" class="flow-title">Optional notes</label><textarea id="notes" placeholder="Describe the idea, references, mood, must-haves, or concerns."></textarea>
     </div>
 
-</div></div><div class="page"><h2>one last look.</h2><p id="readout"></p><div class="grid"><div id="conflict" hidden><p id="warning"></p><label><input type="checkbox" id="resolved"> I checked the wording and the selected placement is correct.</label></div>
-    <div id="budgetAwareBox" hidden><p id="budgetAwareText"></p><ul id="reviewOptions" hidden></ul><label>What matters most?<select id="budgetPriority"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select></label></div><div id="scope"><b>Check the brief</b><p id="review"></p><div id="reviewTimeDrivers" hidden><strong>What adds time here?</strong><span id="reviewTimeDriverText"></span></div><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div><br>
-    <label><input id="scopeOK" type="checkbox"> I checked the location, side, size and design for one connected piece.</label></div>
-    <button id="draft">Prepare a draft without pricing</button>
-    <p class="hint">Share this brief when you are ready. Entered prices and example estimates need confirmation from the artist.</p>
-  </div>
+</div></div><div class="page"><h2>one last look.</h2><p>Check your request before preparing the brief for your artist.</p><div class="grid">
+<div id="conflict" hidden><p id="warning"></p><label><input type="checkbox" id="resolved"> I checked the wording and the selected placement is correct.</label></div>
+<div id="scope">
+ <div id="review" class="brief-card"></div>
+ <div id="reviewTimeDrivers" class="flow-panel" hidden><strong>What adds time here?</strong><span id="reviewTimeDriverText"></span></div>
+ <div id="budgetAwareBox" class="flow-panel" hidden><p id="budgetAwareText"></p><ul id="reviewOptions" hidden></ul><label>What matters most?<select id="budgetPriority"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select></label></div>
+ <div class="flow-panel review-approval"><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div>
+ <label><input id="scopeOK" type="checkbox"> I checked the location, side, size and design for one connected piece.</label></div>
+</div>
+<button id="draft">Prepare a draft without pricing</button>
+<p class="hint">Share this brief when you are ready. Entered prices and example estimates need confirmation from the artist.</p>
+</div>
 </div><div class="dock"><div><button id="prev" aria-label="Previous step">←</button><button class="primary" id="forward">Choose placement →</button>    <button class="primary" id="generate" disabled>See estimate</button>
 </div></div></section>
 
 <section class="card hide" id="packetCard">
   <h2 id="resultTitle">Estimate</h2><p class="hint">For artist review. This does not reserve an appointment.</p>
-  <div class="packet" id="packetText"></div>
+  <div class="packet brief-card" id="packetText"></div>
   <section id="resultPricing" aria-label="Pricing details">
+  <h3 id="pricePanelTitle" class="flow-title">Pricing details</h3>
 
   <div class="total" id="midEstimate">—</div>
   <div class="hint" id="rangeEstimate">—</div>
@@ -419,7 +519,7 @@ nav button{min-height:44px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-brief-r1";
+const APP_REVISION="2026-12-23-cohesive-r1";
 
 const BASE = {
   apprentice: {
@@ -556,7 +656,7 @@ function drawAreas(){
  el('addArea').textContent=adding?'Cancel extension':'+ Extend into another area'
  areas.forEach((a,i)=>{
  let box=document.createElement('article'),r=document.createElement('div'),h=document.createElement('b'),del=document.createElement('button')
- r.className='row';h.textContent=(i+1)+' / '+a.name;del.textContent='Remove';del.onclick=()=>{areas.splice(i,1);adding=false;drawAreas();invalidate()};r.append(h,del);box.append(r)
+ r.className='row';h.textContent=a.name+(areas.length>1?' · '+(i+1):'');del.textContent='Remove';del.onclick=()=>{areas.splice(i,1);adding=false;drawAreas();invalidate()};r.append(h,del);box.append(r)
  makeSelect(box,'Exact area',groups[a.name],a,'spot')
  makeSelect(box,'Your side',['Arm','Hand','Leg','Foot','Hip','Ribs'].includes(a.name)?['Left','Right']:['Left','Right','Center','Across both sides'],a,'side')
  if(needsFace(a))makeSelect(box,'Surface',['Front','Back','Inner','Outer','Wraps around'],a,'face')
@@ -806,13 +906,15 @@ function check(){
  $('warning').textContent=flags.join(' ')+' Check the selection or confirm your meaning.'
  if(flags.length&&!$('resolved').checked)gaps.push('Review the wording above.')
  const place=[...z,edge,adding?'Extension pending':''].filter(Boolean).join('\n')||'Placement pending'
- $('review').textContent=place+'\n'+measure+($('widthIn').value||$('heightIn').value?' · '+sizeRefs.find(r=>r[0]===$('size').value)[1]:'')+'\n'+['style','detail','colorMode','designSource','coverUp'].map(id=>$(id).selectedOptions[0].textContent).join(' / ')
  $('pending').textContent=gaps.join(' ')||(pricing.mode==='unknown'?'Your artist will confirm pricing. Your budget and scope will travel with this request.':pricing.mode==='example'&&(!key||!SIZE[$('size').value])?'Example pricing needs a supported placement and a size reference. Prepare an artist review.':'')
+ $('pending').classList.toggle('attention',!!gaps.length)
  $('scopeOK').disabled=!!gaps.length
  if(gaps.length)$('scopeOK').checked=false
  $('generate').disabled=!$('scopeOK').checked
  $('generate').textContent=pricing.mode!=='unknown'&&(pricing.mode!=='example'||(key&&SIZE[$('size').value]))?'See estimate':'Prepare artist review'
- return {key,place,measure,gaps,flags,resolved:$('resolved').checked,dateProblem,confirmed:$('scopeOK').checked}
+ const scope={key,place,measure,gaps,flags,resolved:$('resolved').checked,dateProblem,confirmed:$('scopeOK').checked}
+ if(pricingReady&&!$('review').closest('.page').hidden)renderReview(getRequest(scope))
+ return scope
 }
 $('requestCard').addEventListener('input',e=>{
  if(e.target.closest('#parts'))return
@@ -822,8 +924,7 @@ $('requestCard').addEventListener('input',e=>{
 })
 drawAreas();check()
 
-function getRequest(){
-  const scope=check();
+function getRequest(scope=check()){
   return {
     object:"TattooEstimateRequest",
     artistClass:$("artistClass").value, pricing:pricingData(),
@@ -966,9 +1067,9 @@ function buildPacket(brief){
  const snap=brief.snapshot
  return ['Ink Link · '+brief.title,...groups,'Artist review · '+brief.notice,snap?'Snapshot · '+snap.id+'\nCreated · '+snap.created+'\nRelease · '+snap.release:''].filter(Boolean).join('\n\n')
 }
-function renderBrief(brief){
- const box=$('packetText');box.replaceChildren()
- for(const group of brief.sections){
+function renderBriefSections(box,sections){
+ box.replaceChildren()
+ for(const group of sections){
   const fields=group.fields.filter(f=>f.value&&!f.exportOnly)
   if(!fields.length)continue
   const section=document.createElement('section');section.className='brief-section'
@@ -981,6 +1082,18 @@ function renderBrief(brief){
   }
   box.append(section)
  }
+}
+function renderReview(req){
+ const brief=buildBrief(req,null)
+ // The priority control and validation messages are shown next to the actual approval.
+ const primary=brief.sections.slice(0,3).map(group=>({...group,fields:group.fields.filter(f=>f.label!=='Client priority')}))
+ const notes=brief.sections[3].fields.find(f=>f.label==='Client notes')
+ if(notes?.value)primary.push({title:'Client notes',fields:[{...notes,label:''}]})
+ if(req.references)primary.push({title:'Reference images',fields:[{label:'',value:req.references,kind:'wide note'}]})
+ renderBriefSections($('review'),primary)
+}
+function renderBrief(brief){
+ const box=$('packetText');renderBriefSections(box,brief.sections)
  const footer=document.createElement('footer');footer.className='brief-footer'
  const notice=document.createElement('p');notice.textContent=brief.notice;footer.append(notice)
  if(brief.snapshot){
@@ -1004,7 +1117,8 @@ function generate(draft=false){
   const preview=plan&&!plan.coverage?money(plan.low)+' – '+money(plan.high):'';
   const brief=buildBrief(req,est);currentBriefText=buildPacket(brief);compare(req,est);
 
-  $('resultTitle').textContent=est?(req.pricing.mode==='example'?'Example estimate':'Your entered terms'):draft?'Project draft':preview?'Planning illustration':'Artist review'
+  $('resultTitle').textContent=est?(req.pricing.mode==='example'?'Example estimate':'Your entered terms'):draft?'Project draft':'Artist review'
+  $('pricePanelTitle').textContent=est?(req.pricing.mode==='example'?'Illustrative pricing':'Entered pricing'):preview?'Planning illustration':'Pricing details'
   $('midEstimate').textContent=est?money(est.mid):preview
   $('rangeEstimate').textContent=est?(est.low===est.high?'Total '+money(est.low):'Range '+money(est.low)+' – '+money(est.high))+' · '+req.currency:preview?'Example assumptions · USD · Artist quote pending':'Price and deposit pending artist review.'
   $('packetCard').querySelector('dl').classList.toggle('hide',!est)
@@ -1057,7 +1171,6 @@ function go(n){
  $('generate').hidden=n!==3
  $('forward').textContent=['Choose placement  →','Size & design  →','Review my piece  →',''][n]
  check()
- $('readout').textContent=[$('idea').value.trim()||'Idea pending',...['billing','urgency','currency'].map(id=>$(id).selectedOptions[0].textContent)].join(' · ')
  document.activeElement?.blur()
  const heading=screens[n].querySelector('h2,h3')
  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
