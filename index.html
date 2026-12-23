@@ -144,11 +144,21 @@ nav button{min-height:44px}
 #assistChoices{margin-top:10px}
 #resultReferences{display:flex;gap:8px;overflow:auto;padding-block:8px}
 @media print{.referenceActions,#referenceDialog,#resultReferences{display:none!important}}
+#draftTools{margin-top:12px;gap:8px;justify-content:flex-start;align-items:center}
+#draftTools button{min-height:44px;padding:8px 12px;font-size:14px}
+#storedDraftActions{display:flex;gap:6px;flex-wrap:wrap}
+#draftStatus{flex-basis:100%;font-size:12px;margin:1px 0 4px}
+@media print{#draftTools{display:none!important}}
 </style>
 </head>
 <body>
 
 <header><div class="row"><h1 class="brand">ink<i>link</i></h1><span class="eyebrow">tattoo planner</span></div>
+<div id="draftTools" class="row" aria-label="Draft recovery">
+<button id="saveLocalDraft" type="button">Save draft</button>
+<div id="storedDraftActions" hidden><button id="resumeLocalDraft" type="button">Resume</button><button id="removeLocalDraft" type="button">Remove saved draft</button></div>
+<p id="draftStatus" class="hint" role="status" aria-live="polite">Save your progress on this device, including photos. Do not save private photos on a shared device.</p>
+</div>
 <nav id="formSteps" aria-label="Plan your tattoo"><button>01 idea</button><button>02 place</button><button>03 design</button><button>04 review</button></nav></header><main class="wrap" id="mainContent">
 
 <section class="card" id="requestCard">
@@ -182,7 +192,7 @@ nav button{min-height:44px}
 <label class="fileAction">＋ Add inspiration<input id="referenceFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple></label>
 <label class="fileAction">Camera<input id="referenceCamera" type="file" accept="image/*" capture="environment"></label>
 </div>
-<p class="hint" id="referenceHint">Up to 4 images, 10 MB each. Originals stay in this tab until you share them. Refreshing clears the draft.</p>
+<p class="hint" id="referenceHint">Up to 4 images, 10 MB each. Originals stay in this tab unless you save your draft on this device or share them.</p>
 <p id="referenceStatus" role="status"></p><div id="referenceList"></div>
 </section>
 <dialog id="referenceDialog" aria-labelledby="referenceCaption"><button id="closeReference" type="button">Close ×</button><img id="referenceLarge" alt="Selected reference"><p id="referenceCaption"></p><a id="originalDownload" download>Download original</a></dialog>
@@ -366,7 +376,7 @@ nav button{min-height:44px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-17-audit-r1";
+const APP_REVISION="2026-12-23-draft-r1";
 
 const BASE = {
   apprentice: {
@@ -1312,9 +1322,7 @@ $('downloadBrief').onclick=()=>{
  a.href=URL.createObjectURL(new Blob([$('packetText').textContent],{type:'text/plain;charset=utf-8'}))
  a.download='Ink-Link-brief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
-window.addEventListener('beforeunload',event=>{
- if($('idea').value.trim()||areas.length||referenceState?.items.length){event.preventDefault();event.returnValue=''}
-})
+
 </script>
 <script>
 const currencyBudgets=new Map()
@@ -1334,6 +1342,176 @@ $('currency').addEventListener('change',()=>{
  previousBudgetCurrency=next
  $('termsOK').checked=false;renderTerms();invalidate()
 })
+</script>
+<script>
+// One explicitly saved draft per browser. No network request or automatic image persistence.
+const DRAFT_DB='ink-link-draft-v1',DRAFT_STORE='draft',DRAFT_KEY='current'
+const draftValueIds=['idea','edges','size','measureUnit','widthIn','heightIn','budgetAmount','style','detail','colorMode','coverUp','designSource','urgency','targetDate','currency','billing','hourRate','timeFrom','timeTo','minimum','designFee','piecePrice','sessionPrice','sessionCount','artistClass','depositPercent','notes','budgetPriority']
+const draftCheckIds=['hasBudget','hardBudget']
+const draftSuggestionFields=['areas',...helperFields]
+let storedDraftId=null,activeSavedId=null,lastSavedFingerprint=null,draftBusy=false
+function draftData(){
+ return {
+  version:1,step,
+  values:Object.fromEntries(draftValueIds.map(id=>[id,$(id).value])),
+  checks:Object.fromEntries(draftCheckIds.map(id=>[id,$(id).checked])),
+  areas:areas.map(a=>({...a})),adding,
+  references:referenceState.items.map(r=>({file:r.file,purpose:r.purpose,note:r.note})),
+  suggestions:{owned:JSON.parse(JSON.stringify(assistance.owned)),appliedText:assistance.appliedText,manual:[...manuallyEdited]},
+  budgets:[...currencyBudgets.entries()].map(([currency,b])=>[currency,{...b}])
+ }
+}
+function draftFingerprint(){
+ const d=draftData()
+ // Changes to reference identity, order, purpose or notes all advance revision.
+ return JSON.stringify({...d,step:0,references:undefined,referenceRevision:referenceState.revision})
+}
+const initialDraftFingerprint=draftFingerprint()
+function hasUnsavedDraft(){
+ const now=draftFingerprint()
+ return now!==initialDraftFingerprint&&now!==lastSavedFingerprint
+}
+function openDraftDB(){
+ return new Promise((resolve,reject)=>{
+  let req
+  try{req=indexedDB.open(DRAFT_DB,1)}catch(e){reject(e);return}
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DRAFT_STORE))req.result.createObjectStore(DRAFT_STORE)}
+  req.onerror=()=>reject(req.error||Error('Draft storage unavailable'))
+  let blocked=false
+  req.onblocked=()=>{blocked=true;reject(Error('Draft storage is busy in another tab'))}
+  req.onsuccess=()=>{const db=req.result;if(blocked){db.close();return}db.onversionchange=()=>db.close();resolve(db)}
+ })
+}
+async function draftTransaction(action,next,expected){
+ const db=await openDraftDB()
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction(DRAFT_STORE,action==='read'?'readonly':'readwrite'),store=tx.objectStore(DRAFT_STORE)
+  let result,problem
+  const req=store.get(DRAFT_KEY)
+  req.onsuccess=()=>{
+   result=req.result||null
+   if(action==='read')return
+   if((result?.id||null)!==expected){problem=Error('A different tab saved a newer draft. Resume it before replacing it.');tx.abort();return}
+   if(action==='save')store.put(next,DRAFT_KEY)
+   else if(action==='remove')store.delete(DRAFT_KEY)
+  }
+  tx.oncomplete=()=>resolve(action==='save'?next:result)
+  tx.onabort=()=>reject(problem||tx.error||Error('The draft change was not saved.'))
+  tx.onerror=()=>reject(tx.error||Error('Draft storage failed.'))
+ })}finally{db.close()}
+}
+function draftStatus(message){$('draftStatus').textContent=message}
+function draftActions(record){
+ storedDraftId=record?.id||null
+ $('storedDraftActions').hidden=!storedDraftId
+}
+function setDraftBusy(busy,restore=false){
+ draftBusy=busy
+ for(const id of ['saveLocalDraft','resumeLocalDraft','removeLocalDraft'])$(id).disabled=busy
+ if(restore)for(const id of ['requestCard','formSteps','packetCard'])$(id).inert=busy
+}
+function validDraftArea(a){
+ return a&&typeof a==='object'&&Object.hasOwn(groups,a.name)&&typeof a.spot==='string'&&(!a.spot||groups[a.name].includes(a.spot))&&['','Left','Right','Center','Across both sides'].includes(a.side)&&['','Inner','Outer','Front','Back','Wraps around'].includes(a.face)
+}
+function validateDraft(d){
+ const fail=()=>{throw Error('The saved draft is unreadable or uses an unsupported version. Your current work and saved draft were kept.')}
+ if(!d||d.version!==1||typeof d.id!=='string'||!d.id||!d.values||!d.checks||!Number.isInteger(d.step)||d.step<0||d.step>3||!Array.isArray(d.areas)||!d.areas.every(validDraftArea)||typeof d.adding!=='boolean')fail()
+ for(const id of draftValueIds){
+  if(typeof d.values[id]!=='string')fail()
+  if($(id).tagName==='SELECT'&&![...$(id).options].some(o=>o.value===d.values[id]))fail()
+ }
+ for(const id of draftCheckIds)if(typeof d.checks[id]!=='boolean')fail()
+ if(!Array.isArray(d.references)||d.references.length>4||!d.references.every(r=>r&&r.file instanceof Blob&&typeof r.file.name==='string'&&r.file.size>0&&r.file.size<=10*1024*1024&&['inspiration','placement','coverup'].includes(r.purpose)&&typeof r.note==='string'&&r.note.length<=300))fail()
+ const sg=d.suggestions
+ if(!sg||!sg.owned||typeof sg.owned!=='object'||typeof sg.appliedText!=='string'||!Array.isArray(sg.manual)||!sg.manual.every(k=>draftSuggestionFields.includes(k)))fail()
+ for(const [k,v] of Object.entries(sg.owned)){
+  if(!draftSuggestionFields.includes(k)||!v||typeof v.value!=='string'||typeof v.previous!=='string'||typeof v.evidence!=='string')fail()
+  if(k==='areas'){try{for(const json of [v.value,v.previous]){let a=JSON.parse(json);if(!Array.isArray(a)||!a.every(validDraftArea))fail()}}catch{fail()}}
+ }
+ if(!Array.isArray(d.budgets)||!d.budgets.every(entry=>Array.isArray(entry)&&entry.length===2&&[...$('currency').options].some(o=>o.value===entry[0])&&entry[1]&&typeof entry[1].enabled==='boolean'&&typeof entry[1].hard==='boolean'&&typeof entry[1].amount==='string'))fail()
+ return d
+}
+async function refreshDraftActions(){
+ try{
+  const d=await draftTransaction('read')
+  draftActions(d)
+  if(d)draftStatus('A draft is saved on this device. Resume it to continue, or remove it when you are finished.')
+  return d
+ }catch(e){draftStatus('Draft storage is unavailable. You can still prepare, share and download your brief.');return null}
+}
+$('saveLocalDraft').onclick=async()=>{
+ if(draftBusy||referenceState.loading){draftStatus('Wait until your images finish opening.');return}
+ if(storedDraftId&&activeSavedId!==storedDraftId&&!confirm('Replace the previously saved draft on this device?'))return
+ const data=draftData(),fingerprint=draftFingerprint()
+ data.id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
+ data.savedAt=new Date().toISOString()
+ setDraftBusy(true)
+ try{
+  await draftTransaction('save',data,storedDraftId)
+  draftActions(data);activeSavedId=data.id;lastSavedFingerprint=fingerprint
+  draftStatus('Draft saved on this device, including references. Save again after edits; remove it when you finish.')
+ }catch(e){
+  try{draftActions(await draftTransaction('read'))}catch{}
+  draftStatus('Draft not saved. '+e.message+' Your current work is still here; do not close this tab.')
+ }finally{setDraftBusy(false)}
+}
+$('resumeLocalDraft').onclick=async()=>{
+ if(draftBusy||referenceState.loading){draftStatus('Wait until your images finish opening.');return}
+ if(hasUnsavedDraft()&&!confirm('Resume the saved draft and replace the unsaved work in this tab?'))return
+ setDraftBusy(true,true);clearTimeout(briefTimer)
+ let staged=[]
+ try{
+  const raw=await draftTransaction('read')
+  if(!raw){draftActions(null);draftStatus('There is no saved draft on this device.');return}
+  const d=validateDraft(raw)
+  // Prepare every reference before touching the existing form, so a decode failure cannot wipe work.
+  for(const item of d.references){
+   const r=await loadReference(item.file);r.purpose=item.purpose;r.note=item.note;staged.push(r)
+  }
+  for(const [id,value] of Object.entries(d.values))if(draftValueIds.includes(id))$(id).value=value
+  for(const id of draftCheckIds)$(id).checked=d.checks[id]
+  areas=d.areas.map(a=>({...a}));adding=d.adding
+  assistance.owned=JSON.parse(JSON.stringify(d.suggestions.owned))
+  assistance.appliedText=d.suggestions.appliedText
+  assistance.before=null;assistance.pending=null;assistance.pendingText=''
+  manuallyEdited.clear();d.suggestions.manual.forEach(k=>manuallyEdited.add(k))
+  currencyBudgets.clear();d.budgets.forEach(([k,v])=>currencyBudgets.set(k,{...v}))
+  previousBudgetCurrency=$('currency').value
+  $('budgetSlider').max=String(Math.max(5000,Math.ceil(+$('budgetAmount').value/50)*50))
+  $('budgetSlider').step=+$('budgetAmount').value%50===0?'50':'.01'
+  $('budgetSlider').value=$('budgetAmount').value
+  $('budgetNotice').textContent=''
+  referenceState.items.forEach(r=>URL.revokeObjectURL(r.url))
+  referenceState.items=staged;staged=[];referenceState.revision++
+  $('measureDetails').open=!!($('widthIn').value||$('heightIn').value)
+  $('terms').open=$('billing').value!=='unknown'
+  displayMeasurements();drawAreas();renderReferences();renderTerms();previewBrief()
+  // Retain the entered terms but require a new check. A saved draft is not approval or booking.
+  $('termsOK').checked=false;$('scopeOK').checked=false;$('resolved').checked=false
+  $('packetCard').classList.add('hide');$('requestCard').classList.remove('hide');$('formSteps').hidden=false
+  setDraftBusy(false,true);invalidate();go(d.step)
+  draftActions(d);activeSavedId=d.id;lastSavedFingerprint=draftFingerprint()
+  draftStatus('Draft restored. Review the scope and any entered artist terms before creating a new brief.')
+ }catch(e){
+  staged.forEach(r=>URL.revokeObjectURL(r.url))
+  draftStatus('Could not restore: '+e.message)
+ }finally{setDraftBusy(false,true)}
+}
+$('removeLocalDraft').onclick=async()=>{
+ if(draftBusy||!confirm('Remove the draft and saved reference images from this browser? The open form will not change.'))return
+ setDraftBusy(true)
+ try{
+  await draftTransaction('remove',null,storedDraftId)
+  draftActions(null);activeSavedId=null;lastSavedFingerprint=null
+  draftStatus('Saved draft removed. Your open form is unchanged.')
+ }catch(e){try{draftActions(await draftTransaction('read'))}catch{}draftStatus('Draft not removed. '+e.message)}
+ finally{setDraftBusy(false)}
+}
+window.addEventListener('beforeunload',event=>{
+ if(hasUnsavedDraft()){event.preventDefault();event.returnValue=''}
+})
+setDraftBusy(true)
+refreshDraftActions().finally(()=>setDraftBusy(false))
 </script>
 </body>
 </html>
