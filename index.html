@@ -1445,7 +1445,7 @@ $('saveLocalDraft').onclick=async()=>{
  const data=draftData(),fingerprint=draftFingerprint()
  data.id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
  data.savedAt=new Date().toISOString()
- setDraftBusy(true)
+ setDraftBusy(true);draftStatus('Saving draft…')
  try{
   await draftTransaction('save',data,storedDraftId)
   draftActions(data);activeSavedId=data.id;lastSavedFingerprint=fingerprint
@@ -1458,7 +1458,7 @@ $('saveLocalDraft').onclick=async()=>{
 $('resumeLocalDraft').onclick=async()=>{
  if(draftBusy||referenceState.loading){draftStatus('Wait until your images finish opening.');return}
  if(hasUnsavedDraft()&&!confirm('Resume the saved draft and replace the unsaved work in this tab?'))return
- setDraftBusy(true,true);clearTimeout(briefTimer)
+ setDraftBusy(true,true);draftStatus('Restoring saved draft…');clearTimeout(briefTimer)
  let staged=[]
  try{
   const raw=await draftTransaction('read')
@@ -1499,7 +1499,7 @@ $('resumeLocalDraft').onclick=async()=>{
 }
 $('removeLocalDraft').onclick=async()=>{
  if(draftBusy||!confirm('Remove the draft and saved reference images from this browser? The open form will not change.'))return
- setDraftBusy(true)
+ setDraftBusy(true);draftStatus('Removing saved draft…')
  try{
   await draftTransaction('remove',null,storedDraftId)
   draftActions(null);activeSavedId=null;lastSavedFingerprint=null
