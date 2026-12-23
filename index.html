@@ -268,7 +268,9 @@ details.flow-panel[open]>summary{border-bottom:1px solid var(--surface-line);mar
 #review .brief-section:last-child{border-bottom:0}
 #review .brief-section h3{font:550 13px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--accent);letter-spacing:.015em;margin:0 0 14px}
 #review .brief-field.idea .brief-value{font-size:26px}
-#reviewTimeDrivers,#budgetAwareBox,.review-approval{margin:0;border-radius:var(--panel-radius)}
+#reviewTimeDrivers,#budgetAwareBox,#reviewPricingContext,.review-approval{margin:0;border-radius:var(--panel-radius)}
+#reviewPricingContext p:last-child{margin-bottom:0}
+#clearDimensions{width:100%;font-size:14px}
 #budgetAwareBox{background:var(--surface);border:1px solid var(--surface-line)}
 #budgetAwareBox p{margin:12px 0;color:var(--ink)}
 #budgetAwareBox label{font-weight:550}
@@ -354,19 +356,19 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 </svg>
 <div><small>Front view</small><p>Is it above the lower ribs, along their edge, or closer to your belly button?</p><p id="landmark"></p></div></div>
 <div id="parts"></div><button class="wide" id="addArea" hidden>+ Extend into another area</button>
-</section><section class="flow-panel"><label for="edges" class="flow-title">Describe the edges or wrap <span id="needEdges">(optional)</span><textarea id="edges" maxlength="350" placeholder="Starts two fingers below my sternum and ends just above my navel."></textarea></label></section>
+</section><section class="flow-panel"><label for="edges" class="flow-title">Where should the tattoo start and end? <span id="needEdges">(optional)</span><textarea id="edges" maxlength="350" placeholder="Starts two fingers below my sternum and ends just above my navel."></textarea></label></section>
 </section>
 
   <div class="page"><h2>shape the piece.</h2><p>Start with the space it covers. Add your budget or artist’s terms when you have them.</p>
 <section aria-label="Size" class="flow-panel"><h3 class="flow-title">Size</h3>
-<div id="sizeChoices" role="group" aria-label="Approximate footprint"></div>
-<p class="hint">Choose a starting size by its longest side, or type your own dimensions. Tapping a size replaces both dimensions.</p>
+<div id="sizeChoices" role="group" aria-label="Approximate size"></div>
+<p class="hint">Choose a rough size or enter your own measurements. The numbers on a size option are examples, not measurements of your body.</p>
 <div id="measureDetails">
 <label for="measureUnit">Units<select id="measureUnit"><option value="in">Inches</option><option value="cm">Centimetres</option></select></label>
 <div class="grid dims"><label>Width<input id="measureWidth" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label><label>Height<input id="measureHeight" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label></div>
-<p class="hint" id="measureHint">Width and height are approximate until your artist checks the fit. Choose Artist to advise if you are unsure.</p>
+<p class="hint" id="measureHint">Enter what you know. Your artist can check the fit and fill in anything missing.</p>
 </div>
-<p id="sizeStanding" role="status"></p>
+<p id="sizeStanding" role="status"></p><button type="button" id="clearDimensions" hidden>Clear dimensions and let the artist advise</button>
 <input type="hidden" id="widthIn"><input type="hidden" id="heightIn">
 </section>
 <select id="size" hidden aria-hidden="true">
@@ -378,7 +380,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
       <option value="unknown" selected>Artist to advise</option></select>
 <section id="budgetSection" class="flow-panel"><h3 class="flow-title">Your budget</h3><p id="budgetNotice" role="status"></p>
 <div id="budgetSuggestion" class="flow-panel" hidden><p id="budgetSuggestionText" role="status"></p><button type="button" id="useBudgetSuggestion">Use suggested budget</button><button type="button" id="keepBudgetChoice">Keep my budget choice</button></div>
-<label><input type="checkbox" id="hasBudget"> Explore a budget (optional)</label>
+<label><input type="checkbox" id="hasBudget"> Do you have a budget in mind? (optional)</label>
 <div id="budgetControls" hidden>
 <label for="budgetBasis">Budget applies to<select id="budgetBasis"><option value="project">Whole piece (all sessions)</option><option value="session">Each appointment / session</option></select></label>
 <label for="budgetSlider"><span id="budgetBasisLabel">Total project budget</span> <output id="budgetOut"></output></label>
@@ -412,9 +414,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
     </div>
 
     <div>
-      <label for="colorMode">Color mode</label><select id="colorMode">
+      <label for="colorMode">Color preference</label><select id="colorMode">
+        <option value="unknown" selected>Undecided · artist to advise</option>
         <option value="blackwork">Blackwork</option>
-        <option value="black_gray" selected>Black & grey</option>
+        <option value="black_gray">Black & grey</option>
         <option value="limited_color">Limited color</option>
         <option value="full_color">Full color</option>
       </select>
@@ -422,7 +425,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
     <div>
       <label for="coverUp">Cover-up?</label><select id="coverUp">
-        <option value="none" selected>No</option>
+        <option value="unknown" selected>Not sure / not specified</option>
+        <option value="none">No</option>
         <option value="light">Light cover-up</option>
         <option value="heavy">Heavy cover-up</option><option value="review">Yes · artist to assess</option>
       </select>
@@ -432,16 +436,17 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   </div>
 <div id="coverWarning" class="flow-panel" hidden><p id="coverWarningText" role="status"></p><button id="confirmNoCover" type="button">No cover-up is correct</button></div>
 <div id="timeDrivers" hidden><strong>What adds time here?</strong><span id="timeDriverText"></span></div></section>
-<details class="flow-panel"><summary>Design source, timing & currency</summary><div class="grid two select-grid">    <div>
-      <label for="designSource">Design source</label><select id="designSource">
-        <option value="flash">Flash / repeatable design</option>
+<details class="flow-panel"><summary>Design, timing & currency</summary><div class="grid two select-grid">    <div>
+      <label for="designSource">How will your design be created?</label><select id="designSource">
+        <option value="unknown" selected>Undecided · artist to advise</option>
+        <option value="flash">Flash — a ready-made design</option>
         <option value="modified_reference">Modified reference</option>
-        <option value="custom" selected>Custom design</option>
+        <option value="custom">Custom design</option>
       </select>
     </div>
 
     <div>
-      <label for="urgency">Booking context</label><select id="urgency">
+      <label for="urgency">When would you like it done?</label><select id="urgency">
         <option value="flexible" selected>Flexible</option>
         <option value="soon">Soon</option>
         <option value="specific_date">Specific date / event</option>
@@ -483,12 +488,12 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
  <div id="budgetAwareBox" class="flow-panel" hidden>
  <label for="budgetPriority">What matters most?</label><select id="budgetPriority" aria-describedby="budgetAwareText"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select>
  <p id="budgetAwareText" role="status"></p><p id="reviewEnteredFit" hidden></p><ul id="reviewOptions" hidden></ul>
- <div id="reviewPricingContext" class="pricing-context"><h3 class="flow-title">How tattoo pricing works</h3><p>Artists may price by the piece, hour or session. Even small tattoos can have a shop minimum because setup, supplies and stencil preparation take time. Detail, size and body placement can add work. Your artist will confirm the price for your design.</p></div>
  </div>
+ <div id="reviewPricingContext" class="flow-panel"><h3 class="flow-title">What goes into your tattoo?</h3><p>Custom drawing, fitting the design to your body, stencil preparation and sterile setup all take skill and time before tattooing begins.</p><p>Artists may price by the piece, hour or session. A shop minimum is the smallest charge for an appointment, even for a tiny tattoo, because setup and supplies are still needed. Detail, size and body placement can add work. Your artist confirms your price.</p></div>
  <div class="flow-panel review-approval"><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div>
- <label><input id="scopeOK" type="checkbox"> I checked the location, side, size and design for one connected piece.</label></div>
+ <label><input id="scopeOK" type="checkbox"> I checked my request. Anything undecided can be discussed with my artist.</label></div>
 </div>
-<button id="draft">Prepare a draft without pricing</button>
+<button id="draft">Create an unconfirmed draft</button>
 <p class="hint">Share this brief when you are ready. Entered prices and example estimates need confirmation from the artist.</p>
 </div>
 </div><div class="dock"><div><button id="prev" aria-label="Previous step">←</button><button class="primary" id="forward">Choose placement →</button>    <button class="primary" id="generate" disabled>See estimate</button>
@@ -528,7 +533,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-review-r1";
+const APP_REVISION="2026-12-23-comprehension-r1";
 
 const BASE = {
   apprentice: {
@@ -639,7 +644,7 @@ function chooseRegion(name){
 function makeSelect(box,title,values,a,key){
  let lab=document.createElement('label');lab.textContent=title
  let sel=document.createElement('select');sel.className=key
- for(let v of ['',...values])sel.add(new Option(v||'Choose…',v))
+ for(let v of ['',...values])sel.add(new Option(v||(key==='spot'?'Choose…':'Undecided · artist to advise'),v))
  sel.value=a[key];sel.onchange=()=>{
   a[key]=sel.value
   if(key==='spot'){
@@ -670,7 +675,7 @@ function syncSurfaceField(box,a){
  const surface=box.querySelector('.face')
  if(needsFace(a)){
   if(surface)surface.value=a.face
-  else makeSelect(box,'Surface',['Front','Back','Inner','Outer','Wraps around'],a,'face')
+  else makeSelect(box,'Which part of the area?',['Front','Back','Inner','Outer','Wraps around'],a,'face')
  }else if(surface)surface.closest('label').remove()
 }
 function drawAreas(){
@@ -700,7 +705,7 @@ function shadowCheck(){
  ['Back',/\b(lower back|upper back|spine)\b/],
  ['Ribs',/\b(ribs|ribcage)\b/],
  ['Hand',/\b(hand|fingers?|thumb|knuckles?)\b/],
- ['Arm',/\b(forearm|bicep|upper arm|elbow|wrist)\b/],
+ ['Arm',/\b(forearm|bicep|upper arm|elbow|wrist|(?:half|full)[ -]sleeve)\b/],
  ['Leg',/\b(thigh|calf|shin|knee|ankle)\b/],
  ['Foot',/\b(foot|toes?)\b/],
  ['Head & neck',/\b(neck|nape|scalp|ear)\b/]
@@ -711,7 +716,7 @@ function shadowCheck(){
  let hit=text.match(re)
  if(hit&&!areas.some(a=>a.name===region))flags.push('“'+hit[0]+'” may refer to '+region+'.')
  }
- for(let side of ['Left','Right'])if(new RegExp('\\b'+side+'\\b','i').test(text)&&!areas.some(a=>a.side===side||a.side==='Across both sides'))flags.push('Check the reference to '+side+'.')
+ for(let side of ['Left','Right'])if(new RegExp('\\b'+side+'\\b','i').test(text)&&!areas.some(a=>!a.side||a.side===side||a.side==='Across both sides'))flags.push('Check the reference to '+side+'.')
  if(/\bwrap(s|ping)?\b/.test(text)&&!el('edges').value.trim())flags.push('Check how far the piece wraps.')
  }
  return flags
@@ -725,6 +730,26 @@ const sizeRefs=[
  ['unknown','Artist to advise','We can decide together','<circle cx="35" cy="30" r="19"/><path d="M29 23Q29 16 36 17Q48 19 37 29L35 33M35 39V42"/>']
 ]
 let sizingReady=false
+const dimensionIds=['widthIn','heightIn']
+let measurementOrigins={widthIn:'',heightIn:''}
+function writtenSizeCue(){
+ const text=$('idea').value
+ return [...text.matchAll(/\b\d+(?:\.\d+)?(?:\s*(?:x|×|by)\s*\d+(?:\.\d+)?)?\s*[-–]?\s*(?:inches\b|inch\b|in\b|centimetres?\b|centimeters?\b|cm\b)/gi)].map(m=>m[0]).join('; ')
+}
+function retainSizeExamplesOnlyWhenUseful(){
+ if(!writtenSizeCue())return
+ let changed=false
+ for(const id of dimensionIds)if(measurementOrigins[id]==='example'){
+  $(id).value='';measurementOrigins[id]='';changed=true
+ }
+ if(changed)displayMeasurements()
+}
+function clearDimensions(){
+ for(const id of dimensionIds){$(id).value='';measurementOrigins[id]=''}
+ $('size').value='unknown';displayMeasurements()
+ if(helperState)for(const field of ['size',...dimensionIds]){manuallyEdited.add(field);delete helperState.owned[field]}
+ invalidate();if(helperState)previewBrief()
+}
 function bandFor(w,h){const n=Math.max(+w,+h);return n<=2?'tiny':n<=4?'small':n<=6?'medium':n<=10?'large':'extra_large'}
 function displayMeasurements(){
  if(!$('measureWidth'))return
@@ -732,28 +757,34 @@ function displayMeasurements(){
  for(let [raw,shown] of [['widthIn','measureWidth'],['heightIn','measureHeight']])$(shown).value=$(raw).value?String(Math.round(+$(raw).value*factor*100)/100):''
 }
 function syncSizing(){
+ retainSizeExamplesOnlyWhenUseful()
  const w=$('widthIn').value,h=$('heightIn').value,full=areas.some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))
  if(w&&h&&Number.isFinite(+w)&&Number.isFinite(+h)&&+w>0&&+h>0)$('size').value=bandFor(w,h)
  if(full&&!w&&!h)$('size').value='extra_large'
  document.querySelectorAll('#sizeChoices button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.size===$('size').value))
  if($('sizeStanding')){
   const ref=sizeRefs.find(r=>r[0]===$('size').value)
-  $('sizeStanding').textContent=(w||h?measurementLabel()+' · '+ref[1]:ref[1]+(full?'':' · '+ref[2]))+(full?' · Full coverage needs artist assessment.':'')
+  $('sizeStanding').textContent=(w||h?measurementLabel()+' · '+ref[1]:writtenSizeCue()?'Written size: '+writtenSizeCue()+' · artist to advise on dimensions.':ref[1]+(full?'':' · '+ref[2]))+(full?' · Full coverage needs artist assessment.':'')
+  $('clearDimensions').hidden=!w&&!h
  }
 }
 function measurementLabel(){
  const w=$('widthIn').value,h=$('heightIn').value
- if(!w&&!h)return 'Approximate size · '+sizeRefs.find(r=>r[0]===$('size').value)[1]
+ if(!w&&!h)return writtenSizeCue()?'Written size · '+writtenSizeCue()+' · artist to advise': 'Approximate size · '+sizeRefs.find(r=>r[0]===$('size').value)[1]
  const factor=$('measureUnit').value==='cm'?2.54:1
  const fmt=v=>v?String(Math.round(+v*factor*100)/100):'?'
- return 'Approximate dimensions · '+fmt(w)+' × '+fmt(h)+' '+($('measureUnit').value==='cm'?'cm':'in')
+ const example=dimensionIds.some(id=>$(id).value&&measurementOrigins[id]==='example')
+ const legacy=dimensionIds.some(id=>$(id).value&&measurementOrigins[id]==='legacy')
+ const sources=dimensionIds.map((id,i)=>$(id).value?(i?'height':'width')+' '+({example:'example',client:'entered',legacy:'saved (source unknown)'})[measurementOrigins[id]]:'').filter(Boolean).join(', ')
+ const standing=example?' · size-tier example ('+sources+'); artist to advise':legacy?' · saved dimensions, source not recorded; artist to advise':!w||!h?' · incomplete; artist to advise':''
+ return 'Approximate dimensions · '+fmt(w)+' × '+fmt(h)+' '+($('measureUnit').value==='cm'?'cm':'in')+standing
 }
 function measuredInput(event){
- const factor=$('measureUnit').value==='cm'?1/2.54:1
+ const divisor=$('measureUnit').value==='cm'?2.54:1
  for(let [raw,shown] of [['widthIn','measureWidth'],['heightIn','measureHeight']]){
   if(event?.target&&event.target!==$(shown))continue
   const n=$(shown).value
-  $(raw).value=n?String(Number(n)*factor):''
+  $(raw).value=n?String(Number(n)/divisor):'';measurementOrigins[raw]=n?'client':''
  }
  if(!$('widthIn').value&&!$('heightIn').value)$('size').value='unknown'
  syncSizing()
@@ -766,12 +797,19 @@ function setupSizing(){
   b.onclick=()=>{
    const full=areas.some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))
    // A full limb or back has no useful generic width/height. Retain the coverage tier.
-   const useStarter=w&&!(full&&value==='extra_large')
-   $('widthIn').value=useStarter?String(w):'';$('heightIn').value=useStarter?String(h):'';displayMeasurements();$('size').value=value
-   if(helperState){for(const field of ['size','widthIn','heightIn']){manuallyEdited.add(field);delete helperState.owned[field]}}
-   invalidate();if(helperState)previewBrief()
+   const protectedSize=dimensionIds.some(id=>$(id).value&&measurementOrigins[id]!=='example')
+   const useStarter=w&&!writtenSizeCue()&&!protectedSize&&!(full&&value==='extra_large')
+   // A tier is only an example; never replace entered, accepted or legacy dimensions.
+   if(!protectedSize){
+    for(const [id,n] of [['widthIn',w],['heightIn',h]]){$(id).value=useStarter?String(n):'';measurementOrigins[id]=useStarter?'example':''}
+    if(helperState)for(const id of dimensionIds){manuallyEdited.add(id);delete helperState.owned[id]}
+   }
+   displayMeasurements();$('size').value=value
+   if(helperState){manuallyEdited.add('size');delete helperState.owned.size}
+   invalidate();if(protectedSize)$('sizeStanding').textContent+=' · Your entered dimensions were kept. Edit or clear them to change size.';if(helperState)previewBrief()
   };$('sizeChoices').append(b)
  }
+ $('clearDimensions').onclick=clearDimensions
  $('measureUnit').onchange=()=>{displayMeasurements();invalidate()}
  $('measureWidth').oninput=$('measureHeight').oninput=measuredInput
  sizingReady=true;syncSizing()
@@ -805,7 +843,7 @@ function budgetKey(){return JSON.stringify([$('idea').value,$('hasBudget').check
 function budgetCurrencyMatches(cue,currency){return cue.currency?cue.currency===currency:['USD','CAD','AUD'].includes(currency)}
 function integrityState(p){
  const cue=coverCue([$('idea').value,$('edges').value,$('notes').value].join(' '))
- const cover=!!cue&&$('coverUp').value==='none'&&coverDecision!==coverKey()
+ const cover=!!cue&&['none','unknown'].includes($('coverUp').value)&&coverDecision!==coverKey()
  const b=budgetCue($('idea').value)
  const matches=b&&!b.ambiguous&&budgetCurrencyMatches(b,$('currency').value)&&p.hasBudget&&p.budget===b.amount&&p.basis===b.basis&&(!b.hard||p.hard===b.hard)
  const budget=!!b&&!matches&&budgetDecision!==budgetKey()
@@ -813,7 +851,7 @@ function integrityState(p){
 }
 function renderIntegrity(p){
  const state=integrityState(p),gaps=[]
- const coverMessage='Your description mentions an existing tattoo, rework, cover-up or scar, but Cover-up is set to No. Choose an assessment option or confirm that No is correct.'
+ const coverMessage='Your description mentions an existing tattoo, rework, cover-up or scar. Choose a cover-up assessment option, or confirm that no cover-up is needed.'
  const budgetMessage='Your written idea mentions money that is not matched by your budget choices. Review the suggestion or confirm your current choice.'
  $('coverWarning').hidden=!state.cover
  $('coverWarningText').textContent=coverMessage
@@ -827,7 +865,7 @@ function renderIntegrity(p){
  $('integrityReviewText').textContent=gaps.join(' ')
  return gaps
 }
-$('confirmNoCover').onclick=()=>{coverDecision=coverKey();invalidate()}
+$('confirmNoCover').onclick=()=>{$('coverUp').value='none';manuallyEdited.add('coverUp');delete assistance.owned.coverUp;coverDecision=coverKey();invalidate()}
 $('keepBudgetChoice').onclick=()=>{budgetDecision=budgetKey();invalidate()}
 $('useBudgetSuggestion').onclick=()=>{
  const p=pricingData(),s=integrityState(p)
@@ -868,10 +906,11 @@ function renderTerms(){
  $('budgetSlider').setAttribute('aria-valuetext',money(+$('budgetAmount').value)+' '+$('currency').value)
  $('pricingHint').textContent=mode==='unknown'?'The artist will confirm a price. You can send your scope and budget now.':mode==='example'?'Example pricing will be labelled in your brief.':pricingData().issues.join(' ')
 }
+function exampleReady(req){return !!(req.placement&&SIZE[req.size]&&STYLE[req.styleCategory]&&DETAIL[req.detailLevel]&&COLOR[req.colorMode]&&Object.hasOwn(DESIGN,req.designSource)&&COVER[req.coverUp])}
 function projectEstimate(req){
  const p=req.pricing
  if(!p||p.mode==='unknown'||p.issues.length)return null
- if(p.mode==='example'){if(!req.placement||!SIZE[req.size]||!STYLE[req.styleCategory]||!DETAIL[req.detailLevel]||req.coverUp==='review')return null;return {...exampleEstimate(req),confidence:'Example assumptions',basis:'Illustrative pricing · uncalibrated example rates',depositLow:null,depositHigh:null}}
+ if(p.mode==='example'){if(!exampleReady(req))return null;return {...exampleEstimate(req),confidence:'Example assumptions',basis:'Illustrative pricing · uncalibrated example rates',depositLow:null,depositHigh:null}}
  const cents=n=>Math.round(n*100)
  const roundRatio=(n,d)=>Number((n+d/2n)/d)
  let low,high,basis,session
@@ -911,7 +950,7 @@ $('budgetAmount').oninput=()=>{
 $('billing').onchange=()=>{$('termsOK').checked=false;renderTerms();invalidate()}
 let scopedSnapshot=''
 function invalidateTerms(){
- const fingerprint=JSON.stringify([$('idea').value,areas,referenceState?.revision||0,...['size','style','detail','colorMode','designSource','coverUp','widthIn','heightIn','edges','notes','urgency','targetDate','currency'].map(id=>$(id).value)])
+ const fingerprint=JSON.stringify([$('idea').value,areas,measurementOrigins,referenceState?.revision||0,...['size','style','detail','colorMode','designSource','coverUp','widthIn','heightIn','edges','notes','urgency','targetDate','currency'].map(id=>$(id).value)])
  if(scopedSnapshot&&scopedSnapshot!==fingerprint)$('termsOK').checked=false
  scopedSnapshot=fingerprint
  renderTerms()
@@ -924,7 +963,7 @@ function reviewScope(s,name,z){
  if(!areas.length||adding)questions.push('Choose a body area or finish adding the extension.')
  for(let a of areas){
  if(['Middle of chest / sternum','Spine'].includes(a.spot)&&['Left','Right'].includes(a.side))questions.push('For a midline location choose Center or Across both sides. Otherwise choose the adjacent area.')
- if(!a.spot||!a.side||(needsFace(a)&&!a.face))questions.push('Complete the placement for '+a.name+'.')
+ if(!a.spot)questions.push('Choose the approximate area for '+a.name+'. Side and surface may remain undecided.')
  }
  if(new Set(z).size!==z.length)questions.push('Remove the repeated placement or choose another location.')
  const need=areas.length>1||areas.some(a=>a.name==='Other'||a.face==='Wraps around'||['Multiple fingers','Toes'].includes(a.spot))
@@ -934,7 +973,7 @@ function reviewScope(s,name,z){
  if(areas.some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))&&$('size').value!=='extra_large')questions.push('Choose Extra large for a full limb or back, or narrow the placement.')
  const w=el('widthIn').value,h=el('heightIn').value
  if(w||h){
-  if(!w||!h||![w,h].every(v=>Number.isFinite(+v)&&+v>0&&+v<=150))questions.push('Enter two positive dimensions up to 150 inches (381 cm), or choose a starting size.')
+  if(![w,h].filter(Boolean).every(v=>Number.isFinite(+v)&&+v>0&&+v<=150))questions.push('Enter positive dimensions up to 150 inches (381 cm), or leave them for the artist.')
  }
 
  return questions
@@ -962,9 +1001,9 @@ function dateIssue(){
  input.required=specific
  $('sameDayLabel').hidden=!specific||input.value!==today
  if(!specific)return ''
- if(!input.value)return 'Add your preferred tattoo date under Design source, timing & currency, or choose flexible timing.'
+ if(!input.value)return 'Add your preferred tattoo date under Design, timing & currency, or choose flexible timing.'
  if(!input.validity.valid||input.value<today)return 'Choose today or a future preferred tattoo date.'
- if(input.value===today&&!$('sameDayOK').checked)return 'Confirm that you want to request today’s date under Design source, timing & currency.'
+ if(input.value===today&&!$('sameDayOK').checked)return 'Confirm that you want to request today’s date under Design, timing & currency.'
  return ''
 }
 for(const id of ['targetDate','urgency']){
@@ -975,11 +1014,13 @@ function check(){
  if(sizingReady){syncSizing();invalidateTerms()}
 
  const flags=shadowCheck()
- const z=areas.map(a=>[a.name,a.spot||'Area pending',a.side||'Side pending',a.face].filter(Boolean).join(' / '))
+ const z=areas.map(a=>[a.name,a.spot||'Area pending',a.side||'Side · artist to advise',needsFace(a)?a.face||'Surface · artist to advise':a.face].filter(Boolean).join(' / '))
+ const knownPlace=areas.map(a=>[a.name,a.spot,a.side,a.face].filter(Boolean).join(' / ')).join('; ')
+ const openPlace=areas.map(a=>{const missing=[!a.spot?'exact area':'',!a.side?'side':'',needsFace(a)&&!a.face?'surface':''].filter(Boolean);return missing.length?[a.name,a.spot].filter(Boolean).join(' / ')+': '+missing.join(' and '):''}).filter(Boolean).join('; ')
  const gaps=reviewScope($('size').selectedIndex,$('idea').value.trim(),z)
  const dateProblem=dateIssue();if(dateProblem)gaps.push(dateProblem)
  const pricing=pricingData();gaps.push(...pricing.issues,...renderIntegrity(pricing))
- if(referenceState?.items.some(r=>r.purpose==='coverup')&&$('coverUp').value==='none')gaps.push('A reference is marked as a cover-up. Select a cover-up option in Design or change the reference purpose.')
+ if(referenceState?.items.some(r=>r.purpose==='coverup')&&['unknown','none'].includes($('coverUp').value))gaps.push('A reference is marked as a cover-up. Select a cover-up option in Design or change the reference purpose.')
  if(referenceState?.loading)gaps.push('Wait for your reference images to finish opening.')
  if(pricingReady)refreshPlan()
  if(helperState&&helperState.appliedText&&helperState.appliedText!==$('idea').value.trim()&&Object.keys(helperState.owned).length)gaps.push('Your description changed. Update the suggested details in Idea before confirming.')
@@ -987,17 +1028,18 @@ function check(){
  const measurements=[$('widthIn').value,$('heightIn').value]
  const measure=measurementLabel()
  const key=areas.length===1?rateKey(areas[0]):null
+ const canExample=exampleReady({placement:key,size:$('size').value,styleCategory:$('style').value,detailLevel:$('detail').value,colorMode:$('colorMode').value,designSource:$('designSource').value,coverUp:$('coverUp').value})
  $('conflict').hidden=!flags.length
  $('warning').textContent=flags.join(' ')+' Check the selection or confirm your meaning.'
  if(flags.length&&!$('resolved').checked)gaps.push('Review the wording above.')
  const place=[...z,edge,adding?'Extension pending':''].filter(Boolean).join('\n')||'Placement pending'
- $('pending').textContent=gaps.join(' ')||(pricing.mode==='unknown'?'Your artist will use this brief to discuss scope and confirm pricing.':pricing.mode==='example'&&(!key||!SIZE[$('size').value]||!STYLE[$('style').value]||!DETAIL[$('detail').value])?'Example pricing needs a supported placement, size, style and detail. Prepare an artist review.':'')
+ $('pending').textContent=gaps.join(' ')||(pricing.mode==='unknown'?'Your artist will use this brief to discuss scope and confirm pricing.':pricing.mode==='example'&&!canExample?'Example pricing needs a known placement, size, style, detail, color, design and cover-up choice. You can still create a brief for your artist.':'')
  $('pending').classList.toggle('attention',!!gaps.length)
  $('scopeOK').disabled=!!gaps.length
  if(gaps.length)$('scopeOK').checked=false
  $('generate').disabled=!$('scopeOK').checked
- $('generate').textContent=pricing.mode!=='unknown'&&(pricing.mode!=='example'||(key&&SIZE[$('size').value]&&STYLE[$('style').value]&&DETAIL[$('detail').value]&&$('coverUp').value!=='review'))?'See estimate':'Prepare artist review'
- const scope={key,place,measure,gaps,flags,integrity:integrityState(pricing),resolved:$('resolved').checked,dateProblem,confirmed:$('scopeOK').checked}
+ $('generate').textContent=pricing.mode!=='unknown'&&(pricing.mode!=='example'||canExample)?'See estimate':'Create my tattoo brief'
+ const scope={key,place,knownPlace,openPlace,edge,measure,gaps,flags,integrity:integrityState(pricing),resolved:$('resolved').checked,dateProblem,confirmed:$('scopeOK').checked}
  if(pricingReady&&!$('review').closest('.page').hidden)renderReview(getRequest(scope))
  return scope
 }
@@ -1100,7 +1142,7 @@ function calendarDateText(value){
  return Number.isNaN(date.getTime())?'Date to discuss':new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(date)
 }
 function briefLabel(value){
- return ({fine_line:'Fine line',black_gray:'Black & grey',blackwork:'Blackwork',limited_color:'Limited color',full_color:'Full color',flash:'Flash / repeatable design',custom:'Custom design',modified_reference:'Modified reference',none:'No cover-up',light:'Light cover-up',heavy:'Heavy cover-up',review:'Artist to assess cover-up',unknown:'Artist to advise',hourly:'By the hour',piece:'By the piece',session:'By the session / day',example:'Illustrative example'})[value]||label(value)
+ return ({fine_line:'Fine line',black_gray:'Black & grey',blackwork:'Blackwork',limited_color:'Limited color',full_color:'Full color',flash:'Flash — a ready-made design',custom:'Custom design',modified_reference:'Modified reference',none:'No cover-up',light:'Light cover-up',heavy:'Heavy cover-up',review:'Artist to assess cover-up',unknown:'Undecided · artist to advise',hourly:'By the hour',piece:'By the piece',session:'By the session / day',example:'Illustrative example'})[value]||label(value)
 }
 function buildBrief(req,est){
  const p=req.pricing,fmt=n=>money(n,req.currency)
@@ -1115,7 +1157,7 @@ function buildBrief(req,est){
   {title:'Idea & placement',fields:[
     field('Idea',req.idea||'To discuss','wide idea'),
     field('Placement',req.scope.place,'wide'),
-    field('Size',req.size==='unknown'&&!req.scope.measure.startsWith('Approximate dimensions')?'Artist to advise':req.scope.measure,'wide')
+    field('Size',req.size==='unknown'&&req.scope.measure==='Approximate size · Artist to advise'?'Artist to advise':req.scope.measure,'wide')
   ]},
   {title:'Style & specifications',fields:[
     field('Style',req.styleCategory==='unknown'?'Undecided · artist to advise':briefLabel(req.styleCategory)),field('Detail',req.detailLevel==='unknown'?'Undecided · artist to advise':briefLabel(req.detailLevel)+' detail'),
@@ -1155,7 +1197,11 @@ function buildPacket(brief){
 function buildMessage(req,brief,est){
  const groups=brief.sections,first=groups[0].fields,spec=groups[1].fields,budget=groups[2].fields
  const confirmed=[],open=[]
- for(const f of [...first.slice(1),...spec]){
+ if(req.scope.knownPlace)confirmed.push('Placement · '+req.scope.knownPlace)
+ else open.push('Placement · Artist to advise')
+ if(req.scope.openPlace)open.push('Placement details · '+req.scope.openPlace+' — artist to advise')
+ if(req.scope.edge)confirmed.push('Placement notes · '+req.scope.edge)
+ for(const f of [...first.slice(2),...spec]){
   const line=f.label+' · '+f.value
   if(/artist to advise|undecided|needs review|artist to assess|pending/i.test(f.value))open.push(line)
   else confirmed.push(line)
@@ -1165,10 +1211,11 @@ function buildMessage(req,brief,est){
  else if(req.pricing.hasBudget&&validBudget(req.pricing))confirmed.push('Budget · '+budgetLine)
  else open.push('Budget · Open for discussion')
  if(req.pricing.basis==='session'&&validBudget(req.pricing))open.push('Total project budget · Not established')
- confirmed.push('Timing · '+budget[1].value)
+ if(req.urgency==='flexible')open.push('Timing · No specific date requested')
+ else confirmed.push('Timing · '+budget[1].value)
  const quote=est?groups[2].fields.filter(f=>['Pricing','Total','Calculation','Deposit credited toward total','Balance after deposit'].includes(f.label)&&f.value).map(f=>f.label+' · '+f.value):['Pricing · To be confirmed by artist']
- const details=[...quote,...open,req.scope.integrity?.coverChecked?'Client confirmed no cover-up despite wording.':'',req.scope.integrity?.budgetChecked?'Client confirmed the selected budget takes precedence over wording.':'',req.scope.resolved&&req.scope.flags.length?'Placement wording checked by client: '+req.scope.flags.join(' '):'',validBudget(req.pricing)?'Priority · '+req.scopePriority:'',req.scope.gaps.length?'Check · '+req.scope.gaps.join(' '):'',req.notes?'Notes · '+req.notes:'',req.references?'References · '+req.references+' (attach images separately)':'',req.coverUp!=='none'?'Artist assessment · Review existing ink and coverage.':''].filter(Boolean)
- return ['Ink Link · '+brief.title,'Idea · '+(req.idea||'To discuss'),(req.scope.confirmed?'Client request':'Draft · selections not confirmed')+'\n'+confirmed.join('\n'),'Needs discussion / artist review\n'+details.join('\n'),'Not a booking. Artist confirms scope, price and sessions.'].join('\n\n')
+ const details=[...quote,...open,req.scope.integrity?.coverChecked?'Client confirmed no cover-up despite wording.':'',req.scope.integrity?.budgetChecked?'Client confirmed the selected budget takes precedence over wording.':'',req.scope.resolved&&req.scope.flags.length?'Placement wording checked by client: '+req.scope.flags.join(' '):'',validBudget(req.pricing)?'Priority · '+req.scopePriority:'',req.scope.gaps.length?'Check · '+req.scope.gaps.join(' '):'',req.notes?'Notes · '+req.notes:'',req.references?'References · '+req.references+' (attach images separately)':'',['light','heavy','review'].includes(req.coverUp)?'Artist assessment · Review existing ink and coverage.':''].filter(Boolean)
+ return ['Ink Link · '+brief.title,'Idea · '+(req.idea||'To discuss'),(req.scope.confirmed?'Confirmed by client':'Draft · selections not confirmed')+'\n'+confirmed.join('\n'),'Needs discussion / artist review\n'+details.join('\n'),'Not a booking. Artist confirms scope, price and sessions.'].join('\n\n')
 }
 function renderBriefSections(box,sections){
  box.replaceChildren()
@@ -1377,7 +1424,7 @@ function readBrief(text){
   add('areas',[{name:a.name,spot:a.spot,side,face}],a.evidence+(side?' · '+side:'')+(face?' · '+face:''),[a.name,a.spot,side,face].filter(Boolean).join(' / '))
   if(!side)questions.push({text:'Which side of your body?',step:1})
   if(sides.length>1)questions.push({text:'Your description mentions both sides. Check which side belongs to this piece.',step:1})
-  if(['Arm','Leg'].includes(a.name)&&!face)questions.push({text:'Which surface — inner, outer, front or back?',step:1})
+  if(['Arm','Leg'].includes(a.name)&&!face)questions.push({text:'Which part of the area — inner, outer, front or back?',step:1})
  }else questions.push({text:distinct.length>1?'You mentioned several areas. Choose the areas for one connected piece and describe where it starts and ends.':'Where exactly will this piece sit?',step:1})
  function single(field,options){
   let values=options.flatMap(([value,re])=>hits(re).map(m=>({value,evidence:m[0]})))
@@ -1417,7 +1464,7 @@ function fieldValue(field){return field==='areas'?JSON.stringify(areas):$(field)
 function setField(field,value){
  if(field==='areas'){areas=JSON.parse(JSON.stringify(value));adding=false;drawAreas()}
  else $(field).value=value
- if(['widthIn','heightIn'].includes(field))displayMeasurements()
+ if(dimensionIds.includes(field)){measurementOrigins[field]=value?'client':'';displayMeasurements()}
 }
 function fieldLabel(field){return ({areas:'Placement',style:'Style',detail:'Detail',colorMode:'Palette',designSource:'Design',coverUp:'Cover-up',widthIn:'Width',heightIn:'Height',size:'Size'})[field]}
 const initialBrief=Object.fromEntries(['areas',...helperFields].map(k=>[k,fieldValue(k)]))
@@ -1450,7 +1497,7 @@ function previewBrief(){
  const questions=$('assistQuestions');questions.replaceChildren()
  const remaining=result.questions.filter(q=>{
   if(q.text==='Which side of your body?')return !areas.length||areas.some(a=>!a.side)
-  if(q.text.startsWith('Which surface'))return areas.some(a=>needsFace(a)&&!a.face)
+  if(q.text.startsWith('Which part of the area'))return areas.some(a=>needsFace(a)&&!a.face)
   if(q.text.startsWith('What is the approximate width'))return !$('widthIn').value||!$('heightIn').value
   if(q.text.startsWith('Which style'))return !(manuallyEdited.has('style')||assistance.owned.style)
   if(q.text.startsWith('Black and grey'))return !(manuallyEdited.has('colorMode')||assistance.owned.colorMode)
@@ -1463,7 +1510,7 @@ function previewBrief(){
  $('undoBrief').hidden=!assistance.before
  $('applyBrief').textContent=assistance.appliedText?'Update selected details':'Fill selected details'
 }
-function captureBrief(){return {areas:JSON.parse(JSON.stringify(areas)),values:Object.fromEntries(helperFields.map(k=>[k,$(k).value]))}}
+function captureBrief(){return {areas:JSON.parse(JSON.stringify(areas)),values:Object.fromEntries(helperFields.map(k=>[k,$(k).value])),measurementOrigins:{...measurementOrigins}}}
 $('applyBrief').onclick=()=>{
  if(assistance.pendingText!==$('idea').value.trim()){
   previewBrief();$('assistStatus').textContent='Your description changed. Review the refreshed suggestions, then apply them.';return
@@ -1474,13 +1521,14 @@ $('applyBrief').onclick=()=>{
 
  for(const [field,old] of Object.entries(assistance.owned)){
   if(!result.suggestions.some(s=>s.field===field)&&fieldValue(field)===old.value){
-   setField(field,field==='areas'?JSON.parse(old.previous):old.previous);delete assistance.owned[field]
+   setField(field,field==='areas'?JSON.parse(old.previous):old.previous);if(dimensionIds.includes(field))measurementOrigins[field]=old.previous?(old.previousOrigin||'legacy'):'';delete assistance.owned[field]
   }
  }
  for(const s of chosen){
   let old=assistance.owned[s.field],previous=old&&fieldValue(s.field)===old.value?old.previous:fieldValue(s.field)
+  const previousOrigin=dimensionIds.includes(s.field)?(old&&fieldValue(s.field)===old.value?old.previousOrigin:measurementOrigins[s.field]):undefined
   setField(s.field,s.value)
-  assistance.owned[s.field]={previous,value:fieldValue(s.field),evidence:s.evidence}
+  assistance.owned[s.field]={previous,value:fieldValue(s.field),evidence:s.evidence,...(previousOrigin!==undefined?{previousOrigin}:{})}
   manuallyEdited.delete(s.field)
  }
  assistance.appliedText=$('idea').value.trim()
@@ -1496,6 +1544,7 @@ $('undoBrief').onclick=()=>{
   if(before===after)continue
   if(fieldValue(field)===after){
    setField(field,field==='areas'?undo.state.areas:before)
+   if(dimensionIds.includes(field))measurementOrigins[field]=undo.state.measurementOrigins[field]
    if(undo.owned[field])assistance.owned[field]=undo.owned[field];else delete assistance.owned[field]
   }else skipped++
  }
@@ -1604,13 +1653,13 @@ function extendedCoverage(req){
  return req.size==='extra_large'||(req.areas||[]).some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))
 }
 function scopeGuidance(req){
- if(req.coverUp&&req.coverUp!=='none')return {title:'Cover-up consultation',effort:'The old ink, workable coverage and new design affect time. Include a clear reference photo so the artist can assess the scope before estimating sessions.'}
+ if(['light','heavy','review'].includes(req.coverUp))return {title:'Cover-up consultation',effort:'The old ink, workable coverage and new design affect time. Include a clear reference photo so the artist can assess the scope before estimating sessions.'}
  if(extendedCoverage(req))return {title:'Plan the sessions',effort:'Full-limb, full-back or extended coverage may need multiple appointments. Discuss a finished section at a time; the artist determines the number and length of sessions.'}
- if(!SIZE[req.size])return {title:'Start with the scope',effort:'Choose an approximate size or leave it for the artist. The artist needs a footprint and design to judge the session effort.'}
- if(req.size==='large')return {title:'Discuss session length',effort:'A larger footprint may require a longer appointment or more than one session, depending on the design and placement.'}
+ if(!SIZE[req.size])return {title:'Start with the scope',effort:'Choose an approximate size or leave it for the artist. The artist needs an approximate size and design to judge the session effort.'}
+ if(req.size==='large')return {title:'Discuss session length',effort:'A larger tattoo may require a longer appointment or more than one session, depending on the design and placement.'}
  if(req.detailLevel==='complex'||req.styleCategory==='realism')return {title:'Allow time for detailed work',effort:'A single session may be possible, but detailed lines or shading can lengthen it. The actual design, skin and placement determine the time.'}
  if(['tiny','small'].includes(req.size)&&req.detailLevel==='simple')return {title:'A shorter session may be possible',effort:'A compact, simple piece may need less tattooing time; setup, positioning and the artist’s minimum still matter.'}
- return {title:'One session may be possible',effort:'The footprint is a starting point. Detail, coverage and placement determine whether one appointment is enough.'}
+ return {title:'One session may be possible',effort:'The size is a starting point. Detail, coverage and placement determine whether one appointment is enough.'}
 }
 function budgetPriorityMessage(req){
  const p=req.pricing
@@ -1636,11 +1685,11 @@ function scopeOptions(req,est){
  if(p.basis!=='session'&&range&&Number.isFinite(range.high)&&p.budget>=range.high)return []
  const options=[],add=(title,body)=>options.push({title,body})
  const coverage=extendedCoverage(req)
- const coverup=req.coverUp&&req.coverUp!=='none'
+ const coverup=['light','heavy','review'].includes(req.coverUp)
  if(coverup)add('Cover-up first','Coverage depends on the old tattoo. A smaller design may not hide it; send a photo and let the artist assess what is workable.')
  if(coverage||p.basis==='session')add('Plan in stages','Keep the overall idea and discuss one finished section first. Multiple sessions spread the appointments, not necessarily the total cost.')
- else if(['medium','large'].includes(req.size)&&!coverup)add('Adjust the footprint','A smaller piece may use less tattooing time. Keep the main subject readable rather than shrinking every detail.')
- else if(!SIZE[req.size])add('Choose a starting size','Decide on a rough footprint and the key subject, or leave the size for the artist. Avoid assuming an unknown size fits a budget.')
+ else if(['medium','large'].includes(req.size)&&!coverup)add('Adjust the size','A smaller piece may use less tattooing time. Keep the main subject readable rather than shrinking every detail.')
+ else if(!SIZE[req.size])add('Choose a starting size','Decide on a rough size and the key subject, or leave the size for the artist. Avoid assuming an unknown size fits a budget.')
  if(['moderate','complex'].includes(req.detailLevel))add('Simplify detail','Keep the main subject and reduce tiny elements or dense shading. Less work may change the estimate without abandoning the concept.')
  else if(!coverage&&!coverup)add('Keep it readable','A simpler design may take less time. Very small designs still need enough space for readable lines and an artist’s minimum may apply.')
  if(PLACEMENT[req.placement]>1)add('Reconsider placement only if flexible','Some curves and harder-to-reach surfaces can require more positioning time. Keep the chosen location if it matters; adjust the design instead.')
@@ -1658,7 +1707,7 @@ function renderScopeOptions(listId,options){
 }
 function timeDrivers(req){
  const parts=req.areas||[],drivers=[]
- if(req.coverUp&&req.coverUp!=='none')drivers.push('Cover-up: the artist needs to assess the old ink and plan coverage before estimating time.')
+ if(['light','heavy','review'].includes(req.coverUp))drivers.push('Cover-up: the artist needs to assess the old ink and plan coverage before estimating time.')
  if(parts.length>1||parts.some(a=>a.face==='Wraps around'||['Whole arm','Whole leg','Full back'].includes(a.spot)))drivers.push('Wrap or extended coverage: fitting and aligning the stencil across the body can take extra setup.')
  if(parts.some(a=>a.name==='Ribs'||['Elbow','Inner elbow','Knee','Behind knee','Shoulder cap','Neck','Nape','Knuckles','Wrist','Ankle'].includes(a.spot)))drivers.push('Curved or moving areas: positioning and keeping the skin steady can take extra time.')
  else if(parts.some(a=>['Hand','Foot','Head & neck'].includes(a.name)))drivers.push('Small or hard-to-reach surfaces can need more careful positioning.')
@@ -1692,7 +1741,7 @@ function renderPlanning(req){
  $('budgetAwareText').textContent=budget?budgetPriorityMessage(req):''
  $('reviewEnteredFit').hidden=!budget||unknown
  $('reviewEnteredFit').textContent=budget&&!unknown?budgetFit(req,est):''
- $('reviewPricingContext').hidden=!unknown
+ $('reviewPricingContext').hidden=false
  // The unknown-price options already appear in the design step. For entered terms, show options at review.
  renderScopeOptions('reviewOptions',budget&&req.pricing.mode!=='unknown'?options:[])
 }
@@ -1758,7 +1807,7 @@ const draftSuggestionFields=['areas',...helperFields]
 let storedDraftId=null,activeSavedId=null,lastSavedFingerprint=null,draftBusy=false
 function draftData(){
  return {
-  version:1,step,
+  version:1,step,measurementOrigins:{...measurementOrigins},
   values:Object.fromEntries(draftValueIds.map(id=>[id,$(id).value])),
   checks:Object.fromEntries(draftCheckIds.map(id=>[id,$(id).checked])),
   areas:areas.map(a=>({...a})),adding,
@@ -1849,6 +1898,7 @@ function validateDraft(d){
   if(typeof d.values[id]!=='string')fail()
   if($(id).tagName==='SELECT'&&![...$(id).options].some(o=>o.value===d.values[id]))fail()
  }
+ if(d.measurementOrigins!==undefined&&(!d.measurementOrigins||!dimensionIds.every(id=>['','client','example','legacy'].includes(d.measurementOrigins[id]))))fail()
  for(const id of draftCheckIds)if(typeof d.checks[id]!=='boolean')fail()
  if(!Array.isArray(d.references)||d.references.length>4||!d.references.every(r=>validStoredReference(r,d.version)))fail()
  const sg=d.suggestions
@@ -1905,6 +1955,12 @@ $('resumeLocalDraft').onclick=async()=>{
     if(d.values[field]===oldDefault&&!d.suggestions.manual.includes(field)&&!d.suggestions.owned[field])$(field).value='unknown'
    }
   }
+  // Old drafts did not distinguish untouched defaults or size examples.
+  // Keep the original stored record until the client explicitly saves again.
+  for(const [field,oldDefault] of [['colorMode','black_gray'],['designSource','custom'],['coverUp','none']]){
+   if(d.values[field]===oldDefault&&!d.suggestions.manual.includes(field)&&!d.suggestions.owned[field])$(field).value='unknown'
+  }
+  measurementOrigins=Object.fromEntries(dimensionIds.map(id=>[id,$(id).value?(d.measurementOrigins?.[id]||'legacy'):'']))
   coverDecision='';budgetDecision=''
   for(const id of draftCheckIds)$(id).checked=d.checks[id]
   areas=d.areas.map(a=>({...a}));adding=d.adding

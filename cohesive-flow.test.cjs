@@ -16,7 +16,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),AxeB
   const widths=await p.locator('#sizeChoices button').evaluateAll(bs=>bs.map(b=>b.getBoundingClientRect().width))
   assert(widths.every(w=>Math.abs(w-widths[0])<1))
   await p.check('#hasBudget');await p.fill('#budgetAmount','300')
-  await p.getByText('Design source, timing & currency',{exact:true}).click();await p.selectOption('#urgency','specific_date')
+  await p.getByText('Design, timing & currency',{exact:true}).click();await p.selectOption('#urgency','specific_date')
   const date=await p.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+3);return localDateISO(d)})
   await p.fill('#targetDate',date);await p.fill('#notes','Keep the center open.')
   await tab(4)

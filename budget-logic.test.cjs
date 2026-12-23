@@ -4,11 +4,11 @@ const text=fs.readFileSync(__dirname+'/index.html','utf8')
 const extract=(a,b)=>text.slice(text.indexOf(a),text.indexOf(b,text.indexOf(a)))
 const ctx=vm.createContext({console})
 vm.runInContext("let globalCurrency='USD',areas=[]; const $=id=>({value:globalCurrency});",ctx)
-for(const [a,b] of [['const BASE =','const el=$;'],['function budgetText','function renderTerms'],['function projectEstimate','setupSizing();renderTerms()'],['function classify','function calendarDateText'],['function extendedCoverage','function renderScopeOptions']])vm.runInContext(extract(a,b),ctx)
+for(const [a,b] of [['const BASE =','const el=$;'],['function budgetText','function renderTerms'],['function exampleReady','setupSizing();renderTerms()'],['function classify','function calendarDateText'],['function extendedCoverage','function renderScopeOptions']])vm.runInContext(extract(a,b),ctx)
 const q={currency:'USD',size:'large',placement:'rib',areas:[{name:'Ribs',spot:'Upper side ribs',side:'Left',face:''}],styleCategory:'realism',detailLevel:'complex',colorMode:'black_gray',coverUp:'none',designSource:'custom',artistClass:'working_artist',pricing:{mode:'unknown',hasBudget:true,budget:100,hard:true,issues:[]}}
 const options=ctx.scopeOptions(q,null)
 assert.equal(options.length,3)
-assert.deepEqual(Array.from(options,o=>o.title),['Adjust the footprint','Simplify detail','Reconsider placement only if flexible'])
+assert.deepEqual(Array.from(options,o=>o.title),['Adjust the size','Simplify detail','Reconsider placement only if flexible'])
 const checkGuidance=(req,amount)=>{
  const msg=ctx.planningMessage(req)
  assert.match(msg,/Your artist will confirm what fits/)
@@ -47,7 +47,7 @@ assert(!ctx.planningMessage(noBudget).includes('$'))
 const cover={...q,coverUp:'review'}
 assert.equal(ctx.scopeGuidance(cover).title,'Cover-up consultation')
 assert.equal(ctx.scopeOptions(cover,null)[0].title,'Cover-up first')
-assert(!ctx.scopeOptions(cover,null).some(o=>o.title==='Adjust the footprint'))
+assert(!ctx.scopeOptions(cover,null).some(o=>o.title==='Adjust the size'))
 const sleeve={...q,size:'extra_large',areas:[{name:'Arm',spot:'Whole arm'}]}
 assert.equal(ctx.scopeGuidance(sleeve).title,'Plan the sessions')
 assert.equal(ctx.scopeOptions(sleeve,null)[0].title,'Plan in stages')

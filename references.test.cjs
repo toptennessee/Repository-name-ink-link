@@ -13,7 +13,7 @@ await p.click('nav button:nth-child(3)');await p.selectOption('#coverUp','review
 await p.locator('#referenceList select').selectOption('inspiration')
 await p.click('nav button:nth-child(3)');await p.selectOption('#coverUp','none');await p.click('nav button:first-child')
 assert.equal((await p.evaluate(()=>readBrief('Full sleeve on my left arm').suggestions.find(s=>s.field==='areas'))).value[0].spot,'Whole arm')
-assert.equal(await p.inputValue('#colorMode'),'black_gray')
+assert.equal(await p.inputValue('#colorMode'),'unknown')
 await add('bad.png',Buffer.from('%PDF-1.2'));assert.equal(await p.locator('#referenceList article').count(),1);assert((await p.innerText('#referenceStatus')).includes('Earlier references are still here'))
 await p.getByRole('button',{name:'Open reference 1',exact:true}).click();assert(await p.isVisible('#referenceDialog'));assert.equal(await p.locator('#originalDownload').getAttribute('download'),'idea.png');await p.click('#closeReference')
 await p.fill('#idea','Moon');await p.click('nav button:nth-child(2)');await p.getByRole('button',{name:'Arm',exact:true}).click();await p.locator('.spot').selectOption('Whole arm');await p.locator('.side').selectOption('Left');await p.locator('.face').selectOption('Wraps around');await p.fill('#edges','From wrist to shoulder all around')
