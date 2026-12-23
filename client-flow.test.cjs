@@ -22,7 +22,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   assert.deepEqual(await dims(),['3','5','medium'])
   await p.fill('#measureHeight','20.32');const converted=await dims();assert.equal(converted[0],'3');assert(Math.abs(+converted[1]-8)<1e-12);assert.equal(converted[2],'large')
   await p.selectOption('#measureUnit','in');assert.equal(await p.inputValue('#measureHeight'),'8')
-  await preset('unknown');assert.deepEqual(await dims(),['','','unknown'])
+  await preset('unknown');assert.deepEqual(await dims(),['3',converted[1],'large']);await p.click('#clearDimensions');assert.deepEqual(await dims(),['','','unknown'])
   await preset('medium');await p.fill('#measureWidth','');await p.fill('#measureHeight','');assert.deepEqual(await dims(),['','','unknown'])
   await tab(1);await p.fill('#idea','Moon on left ribs')
   await tab(2);await p.getByRole('button',{name:'Ribs',exact:true}).click()
@@ -49,7 +49,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   assert.equal(await p.inputValue('#piecePrice'),'600');assert.equal(await p.isChecked('#termsOK'),false)
   // Whole-limb coverage is never assigned a generic rectangle.
   await p.evaluate(()=>{areas=[{name:'Arm',spot:'Whole arm',side:'Left',face:'Wraps around'}];drawAreas();invalidate()})
-  await tab(3);await preset('extra_large');assert.deepEqual(await dims(),['','','extra_large'])
+  await tab(3);await p.click('#clearDimensions');await preset('extra_large');assert.deepEqual(await dims(),['','','extra_large'])
   assert.match(await p.innerText('#timeDriverText'),/Wrap or extended coverage/)
   for(const w of [320,375,390,430]){await p.setViewportSize({width:w,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w)}
   assert.deepEqual(errors,[])
