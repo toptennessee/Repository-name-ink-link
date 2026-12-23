@@ -151,6 +151,45 @@ nav button{min-height:44px}
 #storedDraftActions{display:flex;gap:6px;flex-wrap:wrap}
 #draftStatus{flex-basis:100%;font-size:12px;margin:1px 0 4px}
 @media print{#draftTools{display:none!important}}
+
+/* A readable client brief, independent from the plain-text export. */
+#packetText{padding:0;white-space:normal;border:1px solid #40463c;background:#1a1d17;overflow:hidden;border-radius:22px;margin:22px 0 18px}
+.brief-section{padding:20px 19px 22px;border-bottom:1px solid #373d32}
+.brief-section h3{font:550 13px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--accent);margin:0 0 14px;letter-spacing:.015em}
+.brief-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+.brief-field{min-width:0}
+.brief-field.wide{grid-column:1/-1}
+.brief-label{display:block;color:#babbb1;font-size:12px;line-height:1.3;margin-bottom:4px}
+.brief-value{display:block;color:#f8f4e9;font-size:15px;font-weight:540;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.brief-field.idea .brief-value{font:normal 30px/1.12 Georgia,serif;letter-spacing:-.035em}
+.brief-field.budget .brief-value{font:normal 26px/1.22 Georgia,serif;color:var(--accent);letter-spacing:-.02em}
+.brief-field.note .brief-value{font-size:14px;font-weight:400;color:#d4d7cf}
+.brief-footer{padding:13px 19px 16px;color:#a9afa3;font-size:12px;line-height:1.5}
+.brief-footer p{color:inherit;margin:0;font-size:12px}
+.brief-footer details{border:0;padding:0;margin-top:4px;border-radius:0;background:none;font-size:12px}
+.brief-footer summary{min-height:32px;padding:8px 0 4px}
+.brief-footer .technical{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace}
+#resultPricing{padding:16px 18px;margin-bottom:14px;border-radius:16px;border:1px solid #373d32;background:#171a14}
+#packetCard #resultPricing .total{font:normal clamp(32px,9vw,46px)/1.12 Georgia,serif;letter-spacing:-.025em;overflow-wrap:anywhere}
+#midEstimate:empty{display:none}
+#resultPricing #rangeEstimate{margin-top:5px}
+#resultPricing .divider{margin-block:12px}
+#resultPricing dl dd{font-weight:600}
+#resultReferences:empty,#shareStatus:empty{display:none}
+#packetCard .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#packetCard .row button{width:100%;min-width:0}
+#targetDateLabel{min-width:0}#targetDate{min-width:0;max-width:100%}
+#dateHelp{margin:6px 0 10px}#sameDayLabel{padding:5px 0;margin:4px 0 0}
+@media(max-width:365px){.brief-section{padding-inline:15px}.brief-fields{gap:14px 12px}.brief-footer{padding-inline:15px}}
+@media print{
+ #packetText,#resultPricing{color:#171a14!important;background:#fff!important;border:1px solid #bbb!important;margin:12px 0;overflow:visible}
+ #packetText .brief-section{border-color:#ddd;break-inside:auto}
+ #packetText .brief-field{break-inside:avoid}
+ #packetText .brief-section h3,#packetText .brief-label,#packetText .brief-value,#packetText .brief-footer,#resultPricing p,#resultPricing dd,#resultPricing #rangeEstimate,#resultPricing .hint{color:#20231c!important}
+ #packetText .brief-footer details{display:none}
+ #packetCard .hint,#packetCard h2{color:#20231c!important}
+ #originalPrivacy,#shareStatus{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -312,7 +351,7 @@ nav button{min-height:44px}
       </select>
     </div>
 
-<label id="targetDateLabel" hidden>Preferred tattoo date<input id="targetDate" type="date"></label>    <div>
+<div id="targetDateLabel" hidden><label for="targetDate">Preferred tattoo date</label><input id="targetDate" type="date" aria-describedby="dateHelp"><p id="dateHelp" class="hint">A requested date, not a reservation.</p><label id="sameDayLabel" hidden><input id="sameDayOK" type="checkbox"> I want to request today’s date.</label></div>    <div>
       <label for="currency">Currency</label><select id="currency">
         <option value="USD" selected>USD</option>
         <option value="CAD">CAD</option>
@@ -349,6 +388,8 @@ nav button{min-height:44px}
 
 <section class="card hide" id="packetCard">
   <h2 id="resultTitle">Estimate</h2><p class="hint">For artist review. This does not reserve an appointment.</p>
+  <div class="packet" id="packetText"></div>
+  <section id="resultPricing" aria-label="Pricing details">
 
   <div class="total" id="midEstimate">—</div>
   <div class="hint" id="rangeEstimate">—</div>
@@ -356,15 +397,14 @@ nav button{min-height:44px}
   <p id="priceBasis"></p><p id="budgetFit" role="status"></p><div class="divider"></div>
 
   <dl>
-    <dt>Deposit suggestion</dt><dd id="deposit">—</dd>
+    <dt>Deposit toward total</dt><dd id="deposit">—</dd>
     <dt>Session expectation</dt><dd id="session">—</dd>
     <dt>Pricing basis</dt><dd id="confidence">—</dd><dt>Balance after deposit</dt><dd id="balance">—</dd>
     
   </dl>
 
-  <div class="divider"></div>
-
-  <details id="compare"></details><button class="primary" id="share">Share with artist ↗</button><p id="shareStatus" role="status"></p><p class="hint" id="originalPrivacy" hidden>Sharing attaches the original files. They may include camera metadata such as location. Check your photo sharing settings before sending.</p><div id="resultReferences"></div><div class="packet" id="packetText"></div>
+  </section>
+  <details id="compare"></details><div id="resultReferences" role="group" aria-label="Reference photos"></div><button class="primary" id="share">Share with artist ↗</button><p id="shareStatus" role="status"></p><p class="hint" id="originalPrivacy" hidden>Sharing attaches the original files. They may include camera metadata such as location. Check your photo sharing settings before sending.</p>
 
   <div class="divider"></div>
 
@@ -379,7 +419,7 @@ nav button{min-height:44px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-flow-r1";
+const APP_REVISION="2026-12-23-brief-r1";
 
 const BASE = {
   apprentice: {
@@ -727,14 +767,32 @@ function invalidate(){
  $('scopeOK').checked=false
  check()
 }
+function localDateISO(date=new Date()){
+ return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
+}
+function dateIssue(){
+ const specific=$('urgency').value==='specific_date',input=$('targetDate'),today=localDateISO()
+ input.min=today
+ $('targetDateLabel').hidden=!specific
+ input.required=specific
+ $('sameDayLabel').hidden=!specific||input.value!==today
+ if(!specific)return ''
+ if(!input.value)return 'Add your preferred tattoo date under Design source, timing & currency, or choose flexible timing.'
+ if(!input.validity.valid||input.value<today)return 'Choose today or a future preferred tattoo date.'
+ if(input.value===today&&!$('sameDayOK').checked)return 'Confirm that you want to request today’s date under Design source, timing & currency.'
+ return ''
+}
+for(const id of ['targetDate','urgency']){
+ $(id).addEventListener('input',()=>{$('sameDayOK').checked=false})
+ $(id).addEventListener('change',()=>{$('sameDayOK').checked=false;invalidate()})
+}
 function check(){
  if(sizingReady){syncSizing();invalidateTerms()}
 
  const flags=shadowCheck()
  const z=areas.map(a=>[a.name,a.spot||'Area pending',a.side||'Side pending',a.face].filter(Boolean).join(' / '))
  const gaps=reviewScope($('size').selectedIndex,$('idea').value.trim(),z)
- $('targetDateLabel').hidden=$('urgency').value!=='specific_date'
- if($('urgency').value==='specific_date'&&!$('targetDate').value)gaps.push('Add your preferred tattoo date under Design source, timing & currency, or choose flexible timing.')
+ const dateProblem=dateIssue();if(dateProblem)gaps.push(dateProblem)
  const pricing=pricingData();gaps.push(...pricing.issues)
  if(referenceState?.items.some(r=>r.purpose==='coverup')&&$('coverUp').value==='none')gaps.push('A reference is marked as a cover-up. Select a cover-up option in Design or change the reference purpose.')
  if(referenceState?.loading)gaps.push('Wait for your reference images to finish opening.')
@@ -754,7 +812,7 @@ function check(){
  if(gaps.length)$('scopeOK').checked=false
  $('generate').disabled=!$('scopeOK').checked
  $('generate').textContent=pricing.mode!=='unknown'&&(pricing.mode!=='example'||(key&&SIZE[$('size').value]))?'See estimate':'Prepare artist review'
- return {key,place,measure,gaps,flags,confirmed:$('scopeOK').checked}
+ return {key,place,measure,gaps,flags,resolved:$('resolved').checked,dateProblem,confirmed:$('scopeOK').checked}
 }
 $('requestCard').addEventListener('input',e=>{
  if(e.target.closest('#parts'))return
@@ -850,40 +908,91 @@ function exampleEstimate(req){
   };
 }
 
-function buildPacket(req,est){
- const p=req.pricing,planning=p.mode==='unknown'&&pricingReady?planEstimate(req):null
- const range=est?(est.low===est.high?money(est.low):money(est.low)+' – '+money(est.high)):'Pending artist review'
- const dep=est&&est.depositLow!==null?(est.depositLow===est.depositHigh?money(est.depositLow):money(est.depositLow)+' – '+money(est.depositHigh)):'Ask the artist'
- const balance=est&&est.balanceLow!=null?(est.balanceLow===est.balanceHigh?money(est.balanceLow):money(est.balanceLow)+' – '+money(est.balanceHigh)):'Ask the artist'
- return [
- 'Ink Link · '+(est?(p.mode==='example'?'Illustrative estimate':'Entered artist terms'):req.scope.confirmed?'Artist review':'Draft · confirmation pending'),
- req.snapshot?'Snapshot · '+req.snapshot.id+'\nCreated · '+req.snapshot.created+'\nRelease · '+req.snapshot.release:'',
- 'Idea · '+(req.idea||'To discuss'),
- 'Placement · '+req.scope.place,
- 'Size · '+req.scope.measure,
- 'Style · '+label(req.styleCategory)+' / '+label(req.detailLevel)+' / '+label(req.colorMode),
- 'Design · '+label(req.designSource)+' / Cover-up '+label(req.coverUp),
- 'Booking · '+label(req.urgency)+(req.urgency==='specific_date'?' · '+req.targetDate+' (requested, not reserved)':''),
- req.scope.flags.length?($('resolved').checked?'Checked wording · ':'Please check · ')+req.scope.flags.join(' '):'',
- req.scope.gaps.join(' '),
- 'Billing · '+label(p.mode),
- 'Currency · '+req.currency,
- budgetText(p),
- 'Total · '+range,
- est?'Calculation · '+est.basis:'',
- 'Deposit credited toward total · '+dep,
- 'Balance after deposit · '+balance,
- budgetFit(req,est),
- req.suggestions.length?'Suggested fields checked by client\n'+req.suggestions.join('\n'):'',
- req.references?'Image references\n'+req.references:'',
- req.references?'Images remain separate attachments. Use Share to include them when supported. Otherwise attach the originals separately.':'',
- planning&&!planning.coverage?'Planning illustration · '+money(planning.low,req.currency)+' – '+money(planning.high,req.currency)+' USD. Uncalibrated example model, not a quote.':'',
- req.pricing.mode==='unknown'&&pricingReady?'Planning guidance · '+planningMessage(req,planning):'',
- validBudget(req.pricing)?'Client priority · '+req.scopePriority+' · Original requested scope is unchanged; any changes need artist and client agreement.':'',
- 'Client notes · '+(req.notes||'None'),
- 'Artist review · Confirm dimensions, fit, design scope, time, pricing and deposit policy. Entered terms were supplied in this form and have not been verified with an artist. This request does not reserve an appointment.'
- ].filter(Boolean).join('\n\n')
+function calendarDateText(value){
+ if(!value)return 'Date to discuss'
+ const date=new Date(value+'T00:00:00Z')
+ return Number.isNaN(date.getTime())?'Date to discuss':new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(date)
 }
+function briefLabel(value){
+ return ({fine_line:'Fine line',black_gray:'Black & grey',blackwork:'Blackwork',limited_color:'Limited color',full_color:'Full color',flash:'Flash / repeatable design',custom:'Custom design',modified_reference:'Modified reference',none:'No cover-up',light:'Light cover-up',heavy:'Heavy cover-up',review:'Artist to assess cover-up',unknown:'Artist to advise',hourly:'By the hour',piece:'By the piece',session:'By the session / day',example:'Illustrative example'})[value]||label(value)
+}
+function buildBrief(req,est){
+ const p=req.pricing,planning=p.mode==='unknown'&&pricingReady?planEstimate(req):null,fmt=n=>money(n,req.currency)
+ const total=est?(est.low===est.high?fmt(est.low):fmt(est.low)+' – '+fmt(est.high)):'Pending artist review'
+ const dep=est&&est.depositLow!==null?(est.depositLow===est.depositHigh?fmt(est.depositLow):fmt(est.depositLow)+' – '+fmt(est.depositHigh)):'Ask the artist'
+ const balance=est&&est.balanceLow!=null?(est.balanceLow===est.balanceHigh?fmt(est.balanceLow):fmt(est.balanceLow)+' – '+fmt(est.balanceHigh)):'Ask the artist'
+ const field=(label,value,kind='',exportOnly=false)=>({label,value,kind,exportOnly})
+ const timing=req.urgency==='specific_date'?(req.targetDate?calendarDateText(req.targetDate)+(req.scope.dateProblem?' (needs confirmation, not reserved)':' (requested, not reserved)'):'Date to discuss (not reserved)'):req.urgency==='soon'?'Soon · flexible with artist availability':'Flexible'
+ const price=p.mode==='unknown'?'To be confirmed by artist':briefLabel(p.mode)+(est&&p.mode!=='example'?' · entered terms, artist confirmation pending':'')
+ const title=est?(p.mode==='example'?'Illustrative estimate':'Entered artist terms'):req.scope.confirmed?'Artist review':'Draft · confirmation pending'
+ const sections=[
+  {title:'Idea & placement',fields:[
+    field('Idea',req.idea||'To discuss','wide idea'),
+    field('Placement',req.scope.place,'wide'),
+    field('Size',req.size==='unknown'&&!req.scope.measure.startsWith('Approximate dimensions')?'Artist to advise':req.scope.measure,'wide')
+  ]},
+  {title:'Style & specifications',fields:[
+    field('Style',briefLabel(req.styleCategory)),field('Detail',briefLabel(req.detailLevel)+' detail'),
+    field('Palette',briefLabel(req.colorMode)),field('Design',briefLabel(req.designSource)),field('Existing tattoo',briefLabel(req.coverUp),'wide')
+  ]},
+  {title:'Budget & timing',fields:[
+    field('Budget',validBudget(p)?fmt(p.budget)+' '+req.currency+(p.hard?' · maximum':' · preferred'):p.hasBudget?'Budget needs checking':'Open for discussion','wide budget'),
+    field('Requested timing',timing,'wide'),field('Pricing',price,'wide'),field('Currency',req.currency,'',validBudget(p)),
+    field('Total',total,'',!est),field('Calculation',est?.basis||'','wide note',true),
+    field('Deposit credited toward total',dep,'',true),field('Balance after deposit',balance,'',true),
+    field('',budgetFit(req,est),'wide note',true),
+    field('Planning illustration',planning&&!planning.coverage?fmt(planning.low)+' – '+fmt(planning.high)+' USD. Uncalibrated example model, not a quote.':'','wide note',true),
+    field('Planning guidance',p.mode==='unknown'&&pricingReady?planningMessage(req,planning):'','wide note',true),
+    field('Client priority',validBudget(p)?req.scopePriority+' · Original requested scope is unchanged; any changes need artist and client agreement.':'','wide note')
+  ]},
+  {title:'Consultation notes',fields:[
+    field(req.scope.resolved?'Checked wording':'Please check',req.scope.flags.join(' '),'wide note'),
+    field('To review',req.scope.gaps.join(' '),'wide note'),
+    field('Suggested fields checked by client',req.suggestions.join('\n'),'wide note'),
+    field('Client notes',req.notes,'wide note')
+  ]},
+  {title:'Reference images',fields:[
+    field('',req.references,'wide note'),
+    field('',req.references?'Images remain separate attachments. Use Share to include them when supported. Otherwise attach the originals separately.':'','wide note')
+  ]}
+ ]
+ return {title,sections,snapshot:req.snapshot,notice:'Confirm dimensions, fit, design scope, time, pricing and deposit policy with the artist. Entered terms have not been verified with an artist. This request does not reserve an appointment.'}
+}
+function buildPacket(brief){
+ const groups=brief.sections.map(section=>{
+  const lines=section.fields.filter(f=>f.value).map(f=>(f.label?f.label+' · ':'')+f.value)
+  return lines.length?[section.title,...lines].join('\n'):''
+ })
+ const snap=brief.snapshot
+ return ['Ink Link · '+brief.title,...groups,'Artist review · '+brief.notice,snap?'Snapshot · '+snap.id+'\nCreated · '+snap.created+'\nRelease · '+snap.release:''].filter(Boolean).join('\n\n')
+}
+function renderBrief(brief){
+ const box=$('packetText');box.replaceChildren()
+ for(const group of brief.sections){
+  const fields=group.fields.filter(f=>f.value&&!f.exportOnly)
+  if(!fields.length)continue
+  const section=document.createElement('section');section.className='brief-section'
+  const title=document.createElement('h3');title.textContent=group.title;section.append(title)
+  const container=document.createElement('div');container.className='brief-fields';section.append(container)
+  for(const entry of fields){
+   const tile=document.createElement('div');tile.className='brief-field '+entry.kind
+   if(entry.label){const label=document.createElement('span');label.className='brief-label';label.textContent=entry.label;tile.append(label)}
+   const value=document.createElement('span');value.className='brief-value';value.textContent=entry.value;tile.append(value);container.append(tile)
+  }
+  box.append(section)
+ }
+ const footer=document.createElement('footer');footer.className='brief-footer'
+ const notice=document.createElement('p');notice.textContent=brief.notice;footer.append(notice)
+ if(brief.snapshot){
+  const info=document.createElement('details'),summary=document.createElement('summary'),meta=document.createElement('div')
+  const date=new Date(brief.snapshot.created)
+  summary.textContent='Prepared '+new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}).format(date)+' · Technical details'
+  meta.className='technical';meta.textContent='Snapshot · '+brief.snapshot.id+'\nCreated · '+brief.snapshot.created+'\nRelease · '+brief.snapshot.release
+  info.append(summary,meta);footer.append(info)
+ }
+ box.append(footer)
+}
+let currentBriefText=''
 
 function generate(draft=false){
   const req = getRequest();
@@ -893,19 +1002,22 @@ function generate(draft=false){
   const est = !draft?projectEstimate(req):null;
   const plan=!draft&&req.pricing.mode==='unknown'?planEstimate(req):null;
   const preview=plan&&!plan.coverage?money(plan.low)+' – '+money(plan.high):'';
-  const packet = buildPacket(req, est);compare(req,est);
+  const brief=buildBrief(req,est);currentBriefText=buildPacket(brief);compare(req,est);
 
   $('resultTitle').textContent=est?(req.pricing.mode==='example'?'Example estimate':'Your entered terms'):draft?'Project draft':preview?'Planning illustration':'Artist review'
   $('midEstimate').textContent=est?money(est.mid):preview
   $('rangeEstimate').textContent=est?(est.low===est.high?'Total '+money(est.low):'Range '+money(est.low)+' – '+money(est.high))+' · '+req.currency:preview?'Example assumptions · USD · Artist quote pending':'Price and deposit pending artist review.'
   $('packetCard').querySelector('dl').classList.toggle('hide',!est)
+  $('resultPricing').querySelector('.divider').hidden=!est
   $('deposit').textContent=est?(est.depositLow===null?'Ask the artist':est.depositLow===est.depositHigh?money(est.depositLow):money(est.depositLow)+' – '+money(est.depositHigh)):''
   $('session').textContent=est?est.session:''
   $('confidence').textContent=est?est.confidence:''
   $('priceBasis').textContent=est?est.basis:preview?plan.timeLow+'–'+plan.timeHigh+' assumed hours × $180–$250/hour + '+money(plan.fee)+' example design fee. This model is uncalibrated.':'Price pending artist review.'
   $('budgetFit').textContent=plan?planningMessage(req,plan):budgetFit(req,est)
+  $('priceBasis').hidden=!est&&!preview
+  $('resultPricing').hidden=!est&&!preview&&!validBudget(req.pricing)&&!plan?.coverage
   $('balance').textContent=est&&est.balanceLow!=null?(est.balanceLow===est.balanceHigh?money(est.balanceLow):money(est.balanceLow)+' – '+money(est.balanceHigh)):'Ask the artist'
-  $('packetText').textContent = packet;
+  renderBrief(brief);
   renderResultReferences();$('originalPrivacy').hidden=!referenceState.items.length;
   $('shareStatus').textContent='';
 
@@ -921,11 +1033,11 @@ $("back").addEventListener("click",()=>{
   $("packetCard").classList.add("hide");
   $("requestCard").classList.remove("hide");
   for(let id of ['midEstimate','rangeEstimate','packetText','deposit','session','confidence'])$(id).textContent=''
-  $('scopeOK').checked=false;check();window.scrollTo(0,0);
+  currentBriefText='';$('scopeOK').checked=false;check();window.scrollTo(0,0);
 });
 
 $("copy").addEventListener("click", async ()=>{
-  const text = $("packetText").textContent;
+  const text = currentBriefText;
   try{
     await navigator.clipboard.writeText(text);
     $("copy").textContent = "Copied";
@@ -956,7 +1068,7 @@ $('prev').onclick=()=>go(step-1)
 $('forward').onclick=()=>go(step+1)
 $('back').addEventListener('click',()=>{$('formSteps').hidden=false;go(3)})
 $('share').onclick=async()=>{
- try{await navigator.share({title:'Ink Link · Tattoo brief',text:$('packetText').textContent})}
+ try{await navigator.share({title:'Ink Link · Tattoo brief',text:currentBriefText})}
  catch(e){if(e.name!=='AbortError')$('copy').click()}
 }
 $('share').hidden=!navigator.share
@@ -1361,7 +1473,7 @@ function previewPlanRequest(){
 }
 function refreshPlan(){if(pricingReady)renderPlanning(previewPlanRequest())}
 $('share').onclick=async()=>{
- const files=referenceState.items.map(r=>r.file),text=$('packetText').textContent
+ const files=referenceState.items.map(r=>r.file),text=currentBriefText
  try{
   if(files.length&&navigator.canShare?.({files})){
    await navigator.share({title:'Ink Link · Tattoo brief',text,files});return
@@ -1384,7 +1496,7 @@ function renderResultReferences(){
 <script>
 $('downloadBrief').onclick=()=>{
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([$('packetText').textContent],{type:'text/plain;charset=utf-8'}))
+ a.href=URL.createObjectURL(new Blob([currentBriefText],{type:'text/plain;charset=utf-8'}))
  a.download='Ink-Link-brief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
 
@@ -1551,7 +1663,7 @@ $('resumeLocalDraft').onclick=async()=>{
   $('terms').open=$('billing').value!=='unknown'
   displayMeasurements();drawAreas();renderReferences();renderTerms();previewBrief()
   // Retain the entered terms but require a new check. A saved draft is not approval or booking.
-  $('termsOK').checked=false;$('scopeOK').checked=false;$('resolved').checked=false
+  $('termsOK').checked=false;$('scopeOK').checked=false;$('resolved').checked=false;$('sameDayOK').checked=false
   $('packetCard').classList.add('hide');$('requestCard').classList.remove('hide');$('formSteps').hidden=false
   setDraftBusy(false,true);invalidate();go(d.step)
   draftActions(d);activeSavedId=d.id;lastSavedFingerprint=draftFingerprint()
