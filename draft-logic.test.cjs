@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const src=fs.readFileSync(__dirname+'/index.html','utf8')
 const script=src.slice(src.indexOf("const DRAFT_DB="),src.indexOf("$('saveLocalDraft').onclick=async()=>"))
-const context=vm.createContext({Blob,File,console})
+const context=vm.createContext({Blob,File,ArrayBuffer,Uint8Array,console})
 vm.runInContext(`
  const nodes=Object.create(null),$=id=>nodes[id]||(nodes[id]={value:'',checked:false,tagName:'INPUT'})
  let step=0,areas=[],adding=false
@@ -59,4 +59,16 @@ for(const expression of [
  '{...saved,references:[{file:new File([""],"bad.png"),purpose:"placement",note:""}]}',
  '{...saved,suggestions:{...saved.suggestions,manual:["foo"]}}'
 ])assert.throws(()=>run('validateDraft('+expression+')'),/unreadable/)
-console.log('Draft data passed: canonical measurement precision, original File, budget, provenance, no approval, edit fingerprint, nav independence and malformed-record rejection.')
+;(async()=>{
+ const encoded=await run('encodeDraft(saved)')
+ assert.equal(encoded.version,2)
+ assert.equal(encoded.references[0].bytes.byteLength,2)
+ assert.equal(encoded.references[0].name,'moon.png')
+ assert.equal(encoded.references[0].type,'image/png')
+ context.encoded=encoded
+ run('validateDraft(encoded)')
+ assert.equal(await run('restoreDraftFile(encoded.references[0],2).text()'),'hi')
+ assert.equal(await run('restoreDraftFile(saved.references[0],1).text()'),'hi')
+ assert.throws(()=>run('validateDraft({...encoded,references:[{...encoded.references[0],bytes:new ArrayBuffer(0)}]})'),/unreadable/)
+ console.log('Draft data passed: canonical measurement precision, lossless ArrayBuffer record, legacy File compatibility, budget, provenance, no approval, edit fingerprint, nav independence and malformed-record rejection.')
+})().catch(e=>{console.error(e);process.exitCode=1})

@@ -514,7 +514,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-integrity-r1";
+const APP_REVISION="2026-12-23-integrity-r2";
 
 const BASE = {
   apprentice: {
@@ -1735,6 +1735,26 @@ function draftData(){
   budgets:[...currencyBudgets.entries()].map(([currency,b])=>[currency,{...b}])
  }
 }
+// Convert the captured Files before opening the write transaction. Some WebKit
+// storage environments reject File/Blob structured clones. ArrayBuffers retain
+// the original bytes, and metadata lets us reconstruct the exact attachment.
+async function encodeDraft(data){
+ const references=[]
+ for(const r of data.references){
+  const file=r.file
+  const bytes=await file.arrayBuffer()
+  references.push({bytes,name:file.name,type:file.type,lastModified:file.lastModified,purpose:r.purpose,note:r.note})
+ }
+ return {...data,version:2,references}
+}
+function validStoredReference(r,version){
+ if(!r||!['inspiration','placement','coverup'].includes(r.purpose)||typeof r.note!=='string'||r.note.length>300)return false
+ if(version===1)return r.file instanceof Blob&&typeof r.file.name==='string'&&r.file.size>0&&r.file.size<=10*1024*1024
+ return r.bytes instanceof ArrayBuffer&&r.bytes.byteLength>0&&r.bytes.byteLength<=10*1024*1024&&typeof r.name==='string'&&r.name.length>0&&typeof r.type==='string'&&Number.isFinite(r.lastModified)
+}
+function restoreDraftFile(r,version){
+ return version===1?r.file:new File([r.bytes],r.name,{type:r.type,lastModified:r.lastModified})
+}
 function draftFingerprint(){
  const d=draftData()
  // Changes to reference identity, order, purpose or notes all advance revision.
@@ -1766,12 +1786,14 @@ async function draftTransaction(action,next,expected){
    result=req.result||null
    if(action==='read')return
    if((result?.id||null)!==expected){problem=Error('A different tab saved a newer draft. Resume it before replacing it.');tx.abort();return}
-   if(action==='save')store.put(next,DRAFT_KEY)
-   else if(action==='remove')store.delete(DRAFT_KEY)
+   try{
+    const write=action==='save'?store.put(next,DRAFT_KEY):store.delete(DRAFT_KEY)
+    write.onerror=()=>{problem=write.error||Error('Draft write failed.')}
+   }catch(e){problem=e;tx.abort()}
   }
   tx.oncomplete=()=>resolve(action==='save'?next:result)
   tx.onabort=()=>reject(problem||tx.error||Error('The draft change was not saved.'))
-  tx.onerror=()=>reject(tx.error||Error('Draft storage failed.'))
+  tx.onerror=event=>reject(problem||event.target.error||tx.error||Error('Draft storage failed.'))
  })}finally{db.close()}
 }
 function draftStatus(message){$('draftStatus').textContent=message}
@@ -1789,14 +1811,14 @@ function validDraftArea(a){
 }
 function validateDraft(d){
  const fail=()=>{throw Error('The saved draft is unreadable or uses an unsupported version. Your current work and saved draft were kept.')}
- if(!d||d.version!==1||typeof d.id!=='string'||!d.id||!d.values||!d.checks||!Number.isInteger(d.step)||d.step<0||d.step>3||!Array.isArray(d.areas)||!d.areas.every(validDraftArea)||typeof d.adding!=='boolean')fail()
+ if(!d||![1,2].includes(d.version)||typeof d.id!=='string'||!d.id||!d.values||!d.checks||!Number.isInteger(d.step)||d.step<0||d.step>3||!Array.isArray(d.areas)||!d.areas.every(validDraftArea)||typeof d.adding!=='boolean')fail()
  for(const id of draftValueIds){
   if(id==='budgetBasis'&&d.values[id]===undefined)continue
   if(typeof d.values[id]!=='string')fail()
   if($(id).tagName==='SELECT'&&![...$(id).options].some(o=>o.value===d.values[id]))fail()
  }
  for(const id of draftCheckIds)if(typeof d.checks[id]!=='boolean')fail()
- if(!Array.isArray(d.references)||d.references.length>4||!d.references.every(r=>r&&r.file instanceof Blob&&typeof r.file.name==='string'&&r.file.size>0&&r.file.size<=10*1024*1024&&['inspiration','placement','coverup'].includes(r.purpose)&&typeof r.note==='string'&&r.note.length<=300))fail()
+ if(!Array.isArray(d.references)||d.references.length>4||!d.references.every(r=>validStoredReference(r,d.version)))fail()
  const sg=d.suggestions
  if(!sg||!sg.owned||typeof sg.owned!=='object'||typeof sg.appliedText!=='string'||!Array.isArray(sg.manual)||!sg.manual.every(k=>draftSuggestionFields.includes(k)))fail()
  for(const [k,v] of Object.entries(sg.owned)){
@@ -1822,7 +1844,8 @@ $('saveLocalDraft').onclick=async()=>{
  data.savedAt=new Date().toISOString()
  setDraftBusy(true);draftStatus('Saving draft…')
  try{
-  await draftTransaction('save',data,storedDraftId)
+  const encoded=await encodeDraft(data)
+  await draftTransaction('save',encoded,storedDraftId)
   draftActions(data);activeSavedId=data.id;lastSavedFingerprint=fingerprint
   draftStatus('Draft saved on this device, including references. Save again after edits; remove it when you finish.')
  }catch(e){
@@ -1841,7 +1864,7 @@ $('resumeLocalDraft').onclick=async()=>{
   const d=validateDraft(raw)
   // Prepare every reference before touching the existing form, so a decode failure cannot wipe work.
   for(const item of d.references){
-   const r=await loadReference(item.file);r.purpose=item.purpose;r.note=item.note;staged.push(r)
+   const r=await loadReference(restoreDraftFile(item,d.version));r.purpose=item.purpose;r.note=item.note;staged.push(r)
   }
   for(const [id,value] of Object.entries(d.values))if(draftValueIds.includes(id))$(id).value=value
   if(!Object.hasOwn(d.values,'budgetBasis')){
