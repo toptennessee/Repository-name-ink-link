@@ -1,5 +1,5 @@
 const {chromium,webkit,devices}=require('playwright'),assert=require('node:assert/strict')
-const url=process.env.INK_LINK_TEST_URL||require('node:url').pathToFileURL(__dirname+'/index.html').href
+const http=require('node:http'),fs=require('node:fs');let url=process.env.INK_LINK_TEST_URL
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=','base64')
 async function exercise(engine,options){
  const browser=await engine.launch()
@@ -89,4 +89,9 @@ async function exercise(engine,options){
   console.log(engine.name()+' six integrity scenarios passed, including cue ambiguity, explicit overrides, invalidation and draft recovery.')
  }finally{await browser.close()}
 }
-;(async()=>{await exercise(chromium,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});await exercise(webkit,devices['iPhone 13'])})().catch(e=>{console.error(e);process.exitCode=1})
+;(async()=>{
+ const server=url?null:http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(__dirname+'/index.html'))})
+ if(server){await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));url='http://127.0.0.1:'+server.address().port}
+ try{await exercise(chromium,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});await exercise(webkit,devices['iPhone 13'])}
+ finally{if(server)await new Promise(resolve=>server.close(resolve))}
+})().catch(e=>{console.error(e);process.exitCode=1})
