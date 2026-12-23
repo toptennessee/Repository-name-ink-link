@@ -24,7 +24,7 @@ await p.selectOption('#billing','piece');await p.fill('#piecePrice','750');await
 await click('#back');await tab(3);await p.selectOption('#billing','session');await p.fill('#sessionPrice','500');await p.fill('#sessionCount','3');await p.fill('#depositPercent','0');await p.check('#termsOK');await tab(4);await p.check('#scopeOK');await click('#generate')
 assert.equal(await p.innerText('#midEstimate'),'$1,500');assert.equal(await p.innerText('#deposit'),'$0')
 await click('#back');await tab(3);await p.fill('#sessionCount','2.5');await tab(4);assert(await p.isDisabled('#scopeOK'));await tab(3)
-await p.fill('#sessionCount','3');await p.selectOption('#billing','example');await tab(4);await p.check('#scopeOK');await click('#generate');assert((await p.innerText('#resultTitle')).includes('Example'))
+await p.fill('#sessionCount','3');await p.selectOption('#billing','example');await p.selectOption('#detail','moderate');await tab(4);await p.check('#scopeOK');await click('#generate');assert((await p.innerText('#resultTitle')).includes('Example'))
 assert((await p.evaluate(()=>currentBriefText)).includes('uncalibrated'))
 await click('#back');await tab(3)
 await p.selectOption('#billing','hourly');await p.fill('#timeFrom','5');await p.fill('#timeTo','2');await p.check('#termsOK');await tab(4);assert(await p.isDisabled('#scopeOK'))
