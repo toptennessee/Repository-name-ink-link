@@ -30,6 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   assert.equal(await p.isVisible('#storedDraftActions'),false)
   await p.click('#saveLocalDraft');await waitStatus(p,'Draft saved')
   assert.equal(await p.evaluate(()=>hasUnsavedDraft()),false)
+  assert.deepEqual(await p.evaluate(()=>measurementOrigins),{widthIn:'client',heightIn:'client'})
   // Verify what the new adapter actually persisted, not just the open form.
   assert.deepEqual(await p.evaluate(async()=>{const d=await draftTransaction('read');return [d.version,d.references[0].name,d.references[0].bytes.byteLength]}),[2,'moon.png',png.length])
   await p.reload();await waitStatus(p,'A draft is saved')
@@ -47,9 +48,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   assert((await p.evaluate(()=>helperState.appliedText)).includes('forearm'))
   // Seed the old record format in Chromium, where File structured clone worked.
   // The new application must still restore it intact before rewriting on save.
-  await p.evaluate(async()=>{const current=await draftTransaction('read');const legacy={...draftData(),id:current.id,savedAt:current.savedAt};await draftTransaction('save',legacy,current.id)})
+  await p.evaluate(async()=>{const current=await draftTransaction('read');const legacy={...draftData(),id:current.id,savedAt:current.savedAt};delete legacy.measurementOrigins;legacy.values.designSource='custom';legacy.values.coverUp='none';await draftTransaction('save',legacy,current.id)})
   await p.reload();await waitStatus(p,'A draft is saved');await p.click('#resumeLocalDraft');await waitStatus(p,'Draft restored')
   assert.deepEqual(await p.evaluate(async()=>Array.from(new Uint8Array(await referenceState.items[0].file.arrayBuffer()))),Array.from(png))
+  assert.deepEqual(await p.evaluate(()=>measurementOrigins),{widthIn:'legacy',heightIn:'legacy'});assert.equal(await p.inputValue('#designSource'),'unknown');assert.equal(await p.inputValue('#coverUp'),'unknown')
   await tab(1);await p.fill('#idea','A changed, unsaved idea')
   assert.equal(await p.evaluate(()=>hasUnsavedDraft()),true)
   p.once('dialog',d=>d.dismiss());await p.click('#resumeLocalDraft')
