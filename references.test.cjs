@@ -4,7 +4,7 @@ const pw=require('playwright'),assert=require('node:assert/strict')
 const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});p.setDefaultTimeout(2500);let errors=[];p.on('pageerror',e=>errors.push(e.message))
 await p.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:async data=>window.shared={text:data.text,files:(data.files||[]).map(f=>f.name)}});Object.defineProperty(navigator,'canShare',{value:({files})=>!!files.length})})
 await p.goto(require('node:url').pathToFileURL(__dirname+'/index.html').href)
-const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=','base64')
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQklEQVR4nGPQ0NAwMDCwsLBwcHDw8PAICAiIiIhISEjIyMgoKCioqKhoaGjo6OiYMGHCjBkzFixYwDCqYVTD8NUAAIObLBDDNKseAAAAAElFTkSuQmCC','base64')
 const add=async(name,buffer=png)=>{await p.locator('#referenceFiles').setInputFiles({name,mimeType:'image/png',buffer});await p.waitForFunction(()=>!referenceState.loading)}
 await add('idea.png');assert.equal(await p.locator('#referenceList article').count(),1)
 await p.locator('#referenceList input').fill('Keep the moon shape, not the background');await p.locator('#referenceList select').selectOption('coverup')
