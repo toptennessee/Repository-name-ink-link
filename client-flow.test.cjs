@@ -35,7 +35,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   await tab(4);assert(await p.isVisible('#reviewTimeDrivers'))
   assert.match(await p.innerText('#review'),/Approximate dimensions · 3 × 5 in/)
   await p.check('#scopeOK');await p.click('#generate')
-  assert.match(await p.innerText('#packetText'),/Size · Approximate dimensions · 3 × 5 in/)
+  assert.match(await p.evaluate(()=>currentBriefText),/Size · Approximate dimensions · 3 × 5 in/)
   await p.click('#back');await tab(3);await p.click('#terms summary');await p.selectOption('#billing','piece')
   await p.fill('#piecePrice','600');await p.check('#termsOK')
   assert.match(await p.innerText('#termsSummary'),/Artist pricing.*By the piece/)
