@@ -1,7 +1,7 @@
 name: Ink Link regression
 on:
   push:
-    branches: [main, ink-link/draft-recovery]
+    branches: [main, ink-link/draft-recovery, ink-link/budget-clarity]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -19,7 +19,9 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.62.1 @axe-core/playwright
       - run: npx playwright install --with-deps chromium
       - name: Validate draft data
-        run: node draft-logic.test.cjs
+        run: |
+          node draft-logic.test.cjs
+          node budget-logic.test.cjs
       - name: Browser regressions
         run: |
           node brief-assist.test.cjs
@@ -27,3 +29,4 @@ jobs:
           node references.test.cjs
           node gap-audit.test.cjs
           node draft-recovery.test.cjs
+          node budget-scope.test.cjs
