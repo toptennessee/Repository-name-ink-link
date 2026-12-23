@@ -443,14 +443,14 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
       </select>
     </div></div></details>
   <div class="grid" style="margin-top:10px">
-<section id="planningCard"><span class="eyebrow">a starting point</span><h3 id="planningTotal">Start with the scope</h3><p id="planningNote" role="status"></p><div id="scopeOptionsBox" hidden><p id="scopeOptionsTitle"><strong>Ways to approach your budget</strong></p><ul id="scopeOptions"></ul></div><details><summary>How this planning range works</summary><p id="planningAssumptions"></p><p>This illustration helps compare scope and budget. It is not an artist’s quote or an average market price.</p></details></section>
+<section id="planningCard"><h3 id="planningTotal">Start with the scope</h3><p id="planningNote" role="status"></p><div id="scopeOptionsBox" hidden><p id="scopeOptionsTitle"><strong>If the scope needs adjusting</strong></p><ul id="scopeOptions"></ul></div><details><summary>How effort guidance works</summary><p id="planningAssumptions">Size, detail, placement and coverage help explain the work involved. They cannot establish a reliable number of hours or sessions without the artist assessing the actual design.</p></details></section>
 <details id="terms" class="flow-panel"><summary id="termsSummary">Have your artist’s pricing? (optional)</summary>
 <p>Only enter rates or prices your artist gave you. Otherwise, leave pricing for your consultation.</p>
 <label for="billing">Pricing method<select id="billing"><option value="unknown">Ask the artist</option><option value="hourly">By the hour</option><option value="piece">By the piece</option><option value="session">By the session / day</option><option value="example">Use an illustrative example instead</option></select></label>
 <div id="hourlyTerms" hidden><label>Rate per hour<input id="hourRate" type="number" inputmode="decimal" min=".01" max="1000000" step=".01"></label><div class="grid dims"><label>Estimated hours, from<input id="timeFrom" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label><label>Up to<input id="timeTo" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label></div><p class="hint">Use the artist’s time range. Their estimate should already include detail, palette and placement.</p><label>Project minimum (optional)<input id="minimum" type="number" inputmode="decimal" min="0" max="1000000" step=".01"></label><label>Additional design fee (optional)<input id="designFee" type="number" inputmode="decimal" min="0" max="1000000" step=".01"></label></div>
 <div id="pieceTerms" hidden><label>Total piece price<input id="piecePrice" type="number" inputmode="decimal" min=".01" max="10000000" step=".01"></label><p class="hint">Use the total quoted for this scope. Size, detail and color are already part of that price.</p></div>
 <div id="sessionTerms" hidden><label>Price per session / day<input id="sessionPrice" type="number" inputmode="decimal" min=".01" max="1000000" step=".01"></label><label>Number of sessions<input id="sessionCount" type="number" inputmode="numeric" min="1" max="1000" step="1"></label><p class="hint">Count every session needed to finish this piece. If the total is unknown, request an artist review.</p></div>
-<div id="exampleTerms" hidden><p>Illustrative rates and multipliers only. They have not been calibrated to your artist. Figures use the selected currency without exchange conversion. The result can help explore choices.</p><label>Example artist tier<select id="artistClass"><option value="apprentice">Apprentice example</option><option value="working_artist" selected>Working artist example</option></select></label></div>
+<div id="exampleTerms" hidden><p>Uncalibrated example rates and multipliers, not typical prices or an artist quote. Real prices may be very different. Figures use the selected currency without exchange conversion.</p><label>Example artist tier<select id="artistClass"><option value="apprentice">Apprentice example</option><option value="working_artist" selected>Working artist example</option></select></label></div>
 <div id="depositTerms" hidden><label>Deposit percentage (optional)<input id="depositPercent" type="number" inputmode="decimal" min="0" max="100" step=".01"></label><p class="hint">Credited against the total. Leave blank if the policy is unknown.</p>
 <label><input id="termsOK" type="checkbox"> I checked these entered terms in <span class="termCurrency">USD</span> for this version of the design.</label></div>
 <p id="pricingHint" role="status"></p>
@@ -508,7 +508,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-studio-ios-r1";
+const APP_REVISION="2026-12-23-scope-first-r1";
 
 const BASE = {
   apprentice: {
@@ -1022,7 +1022,7 @@ function briefLabel(value){
  return ({fine_line:'Fine line',black_gray:'Black & grey',blackwork:'Blackwork',limited_color:'Limited color',full_color:'Full color',flash:'Flash / repeatable design',custom:'Custom design',modified_reference:'Modified reference',none:'No cover-up',light:'Light cover-up',heavy:'Heavy cover-up',review:'Artist to assess cover-up',unknown:'Artist to advise',hourly:'By the hour',piece:'By the piece',session:'By the session / day',example:'Illustrative example'})[value]||label(value)
 }
 function buildBrief(req,est){
- const p=req.pricing,planning=p.mode==='unknown'&&pricingReady?planEstimate(req):null,fmt=n=>money(n,req.currency)
+ const p=req.pricing,fmt=n=>money(n,req.currency)
  const total=est?(est.low===est.high?fmt(est.low):fmt(est.low)+' – '+fmt(est.high)):'Pending artist review'
  const dep=est&&est.depositLow!==null?(est.depositLow===est.depositHigh?fmt(est.depositLow):fmt(est.depositLow)+' – '+fmt(est.depositHigh)):'Ask the artist'
  const balance=est&&est.balanceLow!=null?(est.balanceLow===est.balanceHigh?fmt(est.balanceLow):fmt(est.balanceLow)+' – '+fmt(est.balanceHigh)):'Ask the artist'
@@ -1046,8 +1046,7 @@ function buildBrief(req,est){
     field('Total',total,'',!est),field('Calculation',est?.basis||'','wide note',true),
     field('Deposit credited toward total',dep,'',true),field('Balance after deposit',balance,'',true),
     field('',budgetFit(req,est),'wide note',true),
-    field('Planning illustration',planning&&!planning.coverage?fmt(planning.low)+' – '+fmt(planning.high)+' USD. Uncalibrated example model, not a quote.':'','wide note',true),
-    field('Planning guidance',p.mode==='unknown'&&pricingReady?planningMessage(req,planning):'','wide note',true),
+    field('Effort & scope',p.mode==='unknown'&&pricingReady?planningMessage(req):'','wide note',true),
     field('Client priority',validBudget(p)?req.scopePriority+' · Original requested scope is unchanged; any changes need artist and client agreement.':'','wide note')
   ]},
   {title:'Consultation notes',fields:[
@@ -1117,23 +1116,22 @@ function generate(draft=false){
   if(draft)req.scope.confirmed=false
   req.snapshot={id:crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),created:new Date().toISOString(),release:APP_REVISION}
   const est = !draft?projectEstimate(req):null;
-  const plan=!draft&&req.pricing.mode==='unknown'?planEstimate(req):null;
-  const preview=plan&&!plan.coverage?money(plan.low)+' – '+money(plan.high):'';
+  const guidance=req.pricing.mode==='unknown'?scopeGuidance(req):null;
   const brief=buildBrief(req,est);currentBriefText=buildPacket(brief);compare(req,est);
 
   $('resultTitle').textContent=est?(req.pricing.mode==='example'?'Example estimate':'Your entered terms'):draft?'Project draft':'Artist review'
-  $('pricePanelTitle').textContent=est?(req.pricing.mode==='example'?'Illustrative pricing':'Entered pricing'):preview?'Planning illustration':'Pricing details'
-  $('midEstimate').textContent=est?money(est.mid):preview
-  $('rangeEstimate').textContent=est?(est.low===est.high?'Total '+money(est.low):'Range '+money(est.low)+' – '+money(est.high))+' · '+req.currency:preview?'Example assumptions · USD · Artist quote pending':'Price and deposit pending artist review.'
+  $('pricePanelTitle').textContent=est?(req.pricing.mode==='example'?'Illustrative pricing':'Entered pricing'):guidance?'Scope & session planning':'Pricing details'
+  $('midEstimate').textContent=est?money(est.mid):''
+  $('rangeEstimate').textContent=est?(est.low===est.high?'Total '+money(est.low):'Range '+money(est.low)+' – '+money(est.high))+' · '+req.currency:guidance?guidance.title:'Price and deposit pending artist review.'
   $('packetCard').querySelector('dl').classList.toggle('hide',!est)
   $('resultPricing').querySelector('.divider').hidden=!est
   $('deposit').textContent=est?(est.depositLow===null?'Ask the artist':est.depositLow===est.depositHigh?money(est.depositLow):money(est.depositLow)+' – '+money(est.depositHigh)):''
   $('session').textContent=est?est.session:''
   $('confidence').textContent=est?est.confidence:''
-  $('priceBasis').textContent=est?est.basis:preview?plan.timeLow+'–'+plan.timeHigh+' assumed hours × $180–$250/hour + '+money(plan.fee)+' example design fee. This model is uncalibrated.':'Price pending artist review.'
-  $('budgetFit').textContent=plan?planningMessage(req,plan):budgetFit(req,est)
-  $('priceBasis').hidden=!est&&!preview
-  $('resultPricing').hidden=!est&&!preview&&!validBudget(req.pricing)&&!plan?.coverage
+  $('priceBasis').textContent=est?est.basis:''
+  $('budgetFit').textContent=guidance?planningMessage(req):budgetFit(req,est)
+  $('priceBasis').hidden=!est
+  $('resultPricing').hidden=!est&&!guidance&&!validBudget(req.pricing)
   $('balance').textContent=est&&est.balanceLow!=null?(est.balanceLow===est.balanceHigh?money(est.balanceLow):money(est.balanceLow)+' – '+money(est.balanceHigh)):'Ask the artist'
   renderBrief(brief);
   renderResultReferences();$('originalPrivacy').hidden=!referenceState.items.length;
@@ -1494,37 +1492,34 @@ $('referenceFiles').onchange=e=>addReferences([...e.target.files])
 $('referenceCamera').onchange=e=>addReferences([...e.target.files])
 $('closeReference').onclick=()=>{$('referenceDialog').close();$('referenceLarge').removeAttribute('src')}
 $('referenceDialog').addEventListener('click',e=>{if(e.target===$('referenceDialog'))$('closeReference').click()})
-function planEstimate(req){
- if(req.currency!=='USD'||!SIZE[req.size])return null
- const coverage=req.size==='extra_large'||(req.areas||[]).some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))
- if(req.coverUp==='review')return {coverage:true,review:true,low:null,high:null}
- if(coverage)return {coverage:true,low:null,high:null}
- const rateLow=180,rateHigh=250,placement=PLACEMENT[req.placement]||1.25
- const hours=SIZE[req.size]*DETAIL[req.detailLevel]*STYLE[req.styleCategory]*COLOR[req.colorMode]*placement*COVER[req.coverUp]
- const timeLow=Math.max(.5,Math.floor(hours*.8*4)/4),timeHigh=Math.ceil(hours*1.3*4)/4,fee=DESIGN[req.designSource]
- const low=Math.round((timeLow*rateLow+fee)/10)*10,high=Math.round((timeHigh*rateHigh+fee)/10)*10
- return {coverage:false,low,high,timeLow,timeHigh,rateLow,rateHigh,fee,placementKnown:!!req.placement}
+// Qualitative guidance is deliberately independent of the illustrative price
+// calculator. Neither dollar fit nor hours are known without artist assessment.
+function extendedCoverage(req){
+ return req.size==='extra_large'||(req.areas||[]).some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))
 }
-function planningMessage(req,plan){
- const p=req.pricing,budget=validBudget(p),cash=budget?money(p.budget,req.currency):''
- if(!plan)return req.currency!=='USD'?'This example model uses USD only. Share your budget in '+req.currency+' and ask for your artist’s terms.':'Choose a size reference to explore an example range, or leave the size for artist review.'
- if(plan.review)return 'A cover-up depends on the existing tattoo and the new design. No useful example price is available; include a clear reference photo.'
- if(plan.coverage){
-  const time=budget?' At example rates of $180–$250/hour, '+cash+' covers roughly '+(p.budget/250).toFixed(1)+'–'+(p.budget/180).toFixed(1)+' tattoo hours before fees.':''
-  return 'Large coverage needs an individual time and session estimate. A full limb or back cannot be priced from a small-tattoo size band.'+time+' This is not a prediction of session count or total cost.'
- }
- if(!budget)return 'Add your budget to see how it compares with this illustrative range. Your artist confirms the actual scope and price.'
- if(p.budget<plan.low)return cash+' is below this example range. '+(p.hard?'Keep your maximum firm and discuss a different scope.':'Consider what can change while keeping the core idea.')+' No artist price has been quoted.'
- if(p.budget<plan.high)return cash+' overlaps part of this example range. The scope might need adjusting, or the artist may quote a different price. '+(p.hard?'Keep your maximum firm.':'Confirm the upper end before committing.')
- return cash+' covers this illustrative range, but it does not guarantee the final price. Confirm the scope with the artist.'
+function scopeGuidance(req){
+ if(req.coverUp&&req.coverUp!=='none')return {title:'Cover-up consultation',effort:'The old ink, workable coverage and new design affect time. Include a clear reference photo so the artist can assess the scope before estimating sessions.'}
+ if(extendedCoverage(req))return {title:'Plan the sessions',effort:'Full-limb, full-back or extended coverage may need multiple appointments. Discuss a finished section at a time; the artist determines the number and length of sessions.'}
+ if(!SIZE[req.size])return {title:'Start with the scope',effort:'Choose an approximate size or leave it for the artist. The artist needs a footprint and design to judge the session effort.'}
+ if(req.size==='large')return {title:'Discuss session length',effort:'A larger footprint may require a longer appointment or more than one session, depending on the design and placement.'}
+ if(req.detailLevel==='complex'||req.styleCategory==='realism')return {title:'Allow time for detailed work',effort:'A single session may be possible, but detailed lines or shading can lengthen it. The actual design, skin and placement determine the time.'}
+ if(['tiny','small'].includes(req.size)&&req.detailLevel==='simple')return {title:'A shorter session may be possible',effort:'A compact, simple piece may need less tattooing time; setup, positioning and the artist’s minimum still matter.'}
+ return {title:'One session may be possible',effort:'The footprint is a starting point. Detail, coverage and placement determine whether one appointment is enough.'}
 }
-function scopeOptions(req,plan,est){
+function planningMessage(req){
+ const {effort}=scopeGuidance(req),p=req.pricing
+ if(!p.hasBudget)return effort+' Add a budget if you want to discuss scope with your artist. No price has been quoted.'
+ if(!validBudget(p))return effort+' Budget needs checking. No price has been quoted.'
+ const amount=money(p.budget,req.currency)+' '+req.currency
+ return effort+' '+(p.hard?'Keep your '+amount+' maximum firm and ask what scope can fit it.':'Share your '+amount+' preferred budget and ask what scope can fit it.')+' Budget fit is not known until the artist assesses the piece; this is not a quote.'
+}
+function scopeOptions(req,est){
  const p=req.pricing
  if(!validBudget(p))return []
- const range=est||plan
+ const range=est
  if(range&&Number.isFinite(range.high)&&p.budget>=range.high)return []
  const options=[],add=(title,body)=>options.push({title,body})
- const coverage=!!plan?.coverage&&!plan?.review||req.size==='extra_large'||(req.areas||[]).some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))
+ const coverage=extendedCoverage(req)
  const coverup=req.coverUp&&req.coverUp!=='none'
  if(coverup)add('Cover-up first','Coverage depends on the old tattoo. A smaller design may not hide it; send a photo and let the artist assess what is workable.')
  if(coverage)add('Plan in stages','Keep the overall idea and discuss one finished section first. Multiple sessions spread the appointments, not necessarily the total cost.')
@@ -1566,22 +1561,19 @@ function renderTimeDrivers(req){
 function renderPlanning(req){
  if(!pricingReady||!$('planningCard'))return
  renderTimeDrivers(req)
- const plan=req.pricing.mode==='unknown'?planEstimate(req):null
- const est=req.pricing.mode==='unknown'?null:projectEstimate(req)
- $('planningCard').hidden=req.pricing.mode!=='unknown'
+ const unknown=req.pricing.mode==='unknown'
+ const est=unknown?null:projectEstimate(req)
+ $('planningCard').hidden=!unknown
  const budget=validBudget(req.pricing)
- const options=scopeOptions(req,plan,est)
- $('scopeOptionsBox').hidden=!options.length||req.pricing.mode!=='unknown'
- renderScopeOptions('scopeOptions',req.pricing.mode==='unknown'?options:[])
- if(req.pricing.mode==='unknown'){
-  $('planningTotal').textContent=plan&&!plan.coverage?money(plan.low,req.currency)+' – '+money(plan.high,req.currency):plan?.review?'Cover-up consultation':plan?.coverage?'Plan the sessions':'Start with the scope'
-  $('planningNote').textContent=planningMessage(req,plan)
-  $('planningAssumptions').textContent=plan&&!plan.coverage?
-   'Example calculation in USD · '+plan.timeLow+'–'+plan.timeHigh+' assumed hours × $180–$250/hour + '+money(plan.fee,req.currency)+' example design fee. Assumed hours come from this app’s size, placement, style, palette, detail and cover-up multipliers. The time notes explain possible work, not extra charges. This model is uncalibrated. '+(!plan.placementKnown?'Placement uses an extra assumption. ':'')+'Images do not change the price.':
-   'For context, one hypothetical four-hour session at $180–$250/hour is $720–$1,000 before fees. This does not predict the number of sessions your piece requires. Use an artist’s estimate when available.'
+ const options=scopeOptions(req,est)
+ $('scopeOptionsBox').hidden=!options.length||!unknown
+ renderScopeOptions('scopeOptions',unknown?options:[])
+ if(unknown){
+  $('planningTotal').textContent=scopeGuidance(req).title
+  $('planningNote').textContent=planningMessage(req)
  }
  $('budgetAwareBox').hidden=!budget
- $('budgetAwareText').textContent=budget?(req.pricing.mode==='unknown'?planningMessage(req,plan):budgetFit(req,est)):''
+ $('budgetAwareText').textContent=budget?(unknown?planningMessage(req):budgetFit(req,est)):''
  // The unknown-price options already appear in the design step. For entered terms, show options at review.
  renderScopeOptions('reviewOptions',budget&&req.pricing.mode!=='unknown'?options:[])
 }

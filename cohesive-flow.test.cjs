@@ -41,7 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),AxeB
   const reviewed=await readFields('#review')
   await p.check('#scopeOK');await p.click('#generate')
   assert.equal(await p.innerText('#resultTitle'),'Artist review')
-  assert.equal(await p.innerText('#pricePanelTitle'),'Planning illustration')
+  assert.equal(await p.innerText('#pricePanelTitle'),'Scope & session planning')
   const final=await readFields('#packetText')
   assert.deepEqual(final.filter(([label])=>label!=='Client priority'),reviewed)
   assert.deepEqual(await p.locator('#packetText').evaluate(el=>({background:getComputedStyle(el).backgroundColor,radius:getComputedStyle(el).borderRadius})),surface)
