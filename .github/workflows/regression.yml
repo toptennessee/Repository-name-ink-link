@@ -1,7 +1,7 @@
 name: Ink Link regression
 on:
   push:
-    branches: [main, ink-link/draft-recovery, ink-link/budget-clarity, ink-link/client-flow, ink-link/brief-polish, ink-link/cohesive-flow, ink-link/studio-ios]
+    branches: [main, ink-link/draft-recovery, ink-link/budget-clarity, ink-link/client-flow, ink-link/brief-polish, ink-link/cohesive-flow, ink-link/studio-ios, ink-link/scope-first]
   pull_request:
     branches: [main]
   workflow_dispatch:
