@@ -6,6 +6,7 @@ const context=vm.createContext({Blob,File,ArrayBuffer,Uint8Array,console})
 vm.runInContext(`
  const nodes=Object.create(null),$=id=>nodes[id]||(nodes[id]={value:'',checked:false,tagName:'INPUT'})
  let step=0,areas=[],adding=false
+ const dimensionIds=['widthIn','heightIn'];let measurementOrigins={widthIn:'client',heightIn:'client'}
  const helperFields=['style','detail','colorMode','designSource','coverUp','widthIn','heightIn','size']
  const groups={Arm:['Forearm','Whole arm'],Ribs:['Upper side ribs']}
  const referenceState={items:[],revision:0}
