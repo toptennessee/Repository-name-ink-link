@@ -53,7 +53,7 @@ for(let i=1;i<=4;i++){
  assert.equal(await p.evaluate(()=>document.activeElement.tagName),'H2')
 }
 assert.deepEqual(violations,[])
-await tab(3);await p.getByText('Design source, timing & currency',{exact:true}).click();await p.selectOption('#urgency','specific_date');assert(await p.isVisible('#targetDate'))
+await tab(3);await p.getByText('Design, timing & currency',{exact:true}).click();await p.selectOption('#urgency','specific_date');assert(await p.isVisible('#targetDate'))
 await tab(4);assert((await p.innerText('#pending')).includes('preferred tattoo date'))
 await tab(3);await p.selectOption('#urgency','flexible');await p.check('#hasBudget');await p.fill('#budgetAmount','300')
 await p.selectOption('#currency','EUR');assert(!(await p.isChecked('#hasBudget')))
