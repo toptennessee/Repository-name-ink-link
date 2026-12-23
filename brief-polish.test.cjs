@@ -2,7 +2,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),AxeB
 ;(async()=>{
  const browser=await chromium.launch({})
  try{
-  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'America/Los_Angeles',reducedMotion:'reduce'})
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'America/Los_Angeles',reducedMotion:'reduce'})
+  const p=await context.newPage()
   p.setDefaultTimeout(4000)
   const errors=[];p.on('pageerror',e=>errors.push(e.message))
   await p.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:async data=>window.shared=data});Object.defineProperty(navigator,'canShare',{value:()=>false})})
