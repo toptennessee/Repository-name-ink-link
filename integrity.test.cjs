@@ -72,6 +72,7 @@ async function exercise(engine,options){
   assert.equal(await p.inputValue('#budgetAmount'),'125.5');assert.equal(await p.inputValue('#budgetBasis'),'session')
   await p.click('#saveLocalDraft');await p.waitForFunction(()=>!draftBusy)
   assert.match(await p.innerText('#draftStatus'),/^Draft saved/)
+  assert.deepEqual(await p.evaluate(async()=>{const d=await draftTransaction('read');return [d.version,d.references[0].name,d.references[0].type,d.references[0].bytes.byteLength]}),[2,'moon.png','image/png',png.length])
   await p.close();p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url)
   await p.click('#resumeLocalDraft');await p.waitForFunction(()=>!draftBusy)
   assert.match(await p.innerText('#draftStatus'),/^Draft restored/)
