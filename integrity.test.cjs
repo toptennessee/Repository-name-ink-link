@@ -1,6 +1,6 @@
 const {chromium,webkit,devices}=require('playwright'),assert=require('node:assert/strict')
 const http=require('node:http'),fs=require('node:fs');let url=process.env.INK_LINK_TEST_URL
-const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=','base64')
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQklEQVR4nGPQ0NAwMDCwsLBwcHDw8PAICAiIiIhISEjIyMgoKCioqKhoaGjo6OiYMGHCjBkzFixYwDCqYVTD8NUAAIObLBDDNKseAAAAAElFTkSuQmCC','base64')
 async function exercise(engine,options){
  const browser=await engine.launch()
  try{
@@ -66,16 +66,20 @@ async function exercise(engine,options){
   // 6. Local draft interruption and actual byte-for-byte image preservation.
   await fresh('Moon on my inner left forearm. $125.50/session is my budget.')
   await p.locator('#referenceFiles').setInputFiles({name:'moon.png',mimeType:'image/png',buffer:png})
-  await p.waitForFunction(()=>!referenceState.loading&&referenceState.items.length===1)
+  await p.waitForFunction(()=>!referenceState.loading)
+  assert.equal(await p.evaluate(()=>referenceState.items.length),1,await p.innerText('#referenceStatus'))
   await place('Arm','Forearm','Left','Inner');await p.click('#useBudgetSuggestion')
   assert.equal(await p.inputValue('#budgetAmount'),'125.5');assert.equal(await p.inputValue('#budgetBasis'),'session')
-  await p.click('#saveLocalDraft');await p.waitForFunction(()=>$('draftStatus').textContent.startsWith('Draft saved'))
+  await p.click('#saveLocalDraft');await p.waitForFunction(()=>!draftBusy)
+  assert.match(await p.innerText('#draftStatus'),/^Draft saved/)
   await p.close();p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url)
-  await p.click('#resumeLocalDraft');await p.waitForFunction(()=>$('draftStatus').textContent.startsWith('Draft restored'))
+  await p.click('#resumeLocalDraft');await p.waitForFunction(()=>!draftBusy)
+  assert.match(await p.innerText('#draftStatus'),/^Draft restored/)
   assert.equal(await p.inputValue('#budgetBasis'),'session');assert.equal(await p.inputValue('#budgetAmount'),'125.5')
   assert.equal(await p.inputValue('#style'),'unknown')
   const restored=await p.evaluate(async()=>Array.from(new Uint8Array(await referenceState.items[0].file.arrayBuffer())))
   assert.deepEqual(Buffer.from(restored),png)
+  console.log(engine.name()+' original image bytes restored after closing and reopening tab.')
   r=await approve();assert(r.message.includes('moon.png')&&r.message.includes('$125.50 USD per appointment'))
   // Additional cue precision and explicit reconciliation.
   const cues=await p.evaluate(()=>[
