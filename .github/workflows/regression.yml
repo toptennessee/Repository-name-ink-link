@@ -1,7 +1,7 @@
 name: Ink Link regression
 on:
   push:
-    branches: [main, ink-link/draft-recovery, ink-link/budget-clarity, ink-link/client-flow, ink-link/brief-polish, ink-link/cohesive-flow]
+    branches: [main, ink-link/draft-recovery, ink-link/budget-clarity, ink-link/client-flow, ink-link/brief-polish, ink-link/cohesive-flow, ink-link/studio-ios]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.62.1 @axe-core/playwright
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - name: Validate draft data
         run: |
           node draft-logic.test.cjs
@@ -33,3 +33,4 @@ jobs:
           node client-flow.test.cjs
           node brief-polish.test.cjs
           node cohesive-flow.test.cjs
+          node studio-mobile.test.cjs

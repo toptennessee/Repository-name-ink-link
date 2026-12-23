@@ -6,12 +6,12 @@
 <title>Ink Link</title>
 <style>
 :root{
-  --bg:#0f1115;--panel:#171a21;--ink:#e8eaee;--muted:#9aa3b2;
-  --border:#232733;--accent:#86efac;--accent-ink:#06210d
+  --bg:#0b0b0c;--panel:#151516;--ink:#f5f4f0;--muted:#b8b5b0;
+  --border:#343435;--accent:#f5f4f0;--accent-ink:#0b0b0c
 }
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-header{position:sticky;top:0;background:rgba(15,17,21,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:14px 16px;z-index:10}
+header{position:sticky;top:0;background:rgba(11,11,12,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:14px 16px;z-index:10}
 h1{margin:0;font-size:1.15rem}
 h2{margin-top:0}
 .wrap{max-width:940px;margin:10px auto 80px;padding:0 12px;display:grid;gap:12px}
@@ -21,10 +21,10 @@ h2{margin-top:0}
 @media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
 label{font-weight:800;display:block;margin-bottom:4px}
 .hint{font-size:.88rem;color:var(--muted)}
-select,input,textarea{width:100%;padding:10px 12px;background:#0d1016;color:var(--ink);border:1px solid var(--border);border-radius:10px}
+select,input,textarea{width:100%;padding:10px 12px;background:#0f0f10;color:var(--ink);border:1px solid var(--border);border-radius:10px}
 textarea{min-height:82px}
-button{border:1px solid var(--border);background:#0d1016;color:var(--ink);padding:10px 12px;border-radius:10px;font-weight:900}
-button.primary{background:var(--accent);color:var(--accent-ink);border-color:#1f9d5f}
+button{border:1px solid var(--border);background:#0f0f10;color:var(--ink);padding:10px 12px;border-radius:10px;font-weight:900}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:#f5f4f0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .total{font-size:2.4rem;font-weight:950}
 .divider{height:1px;background:var(--border);margin:12px 0}
@@ -33,56 +33,56 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:#1f
 .hide{display:none!important}
 dl{display:grid;grid-template-columns:1fr auto;gap:7px 10px;margin:0}
 dt{color:var(--muted)}dd{margin:0;font-weight:850;text-align:right}
-.packet{white-space:pre-wrap;background:#0d1016;border:1px solid var(--border);border-radius:12px;padding:12px;line-height:1.45}
+.packet{white-space:pre-wrap;background:#0f0f10;border:1px solid var(--border);border-radius:12px;padding:12px;line-height:1.45}
 
 .wrap,.grid>*,.card,article,select{min-width:0;max-width:100%}
 body{line-height:1.45}input,select,textarea,button{font:inherit}button{cursor:pointer;font-weight:650}button:disabled{opacity:.5;cursor:default}
 button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 #zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:7px;margin:16px 0}
 #zones button{padding:10px 4px;font-size:14px}
-#guide:not([hidden]){display:grid;grid-template-columns:minmax(108px,36%) 1fr;align-items:center;gap:14px;padding:12px;background:#10141b;border-radius:13px;font-size:14px}
+#guide:not([hidden]){display:grid;grid-template-columns:minmax(108px,36%) 1fr;align-items:center;gap:14px;padding:12px;background:#151516;border-radius:13px;font-size:14px}
 #guide svg{width:100%;max-height:220px}#guide small,h3{color:var(--accent)}
 #parts article{display:grid;gap:9px;padding:14px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
 #parts .row{grid-column:1/-1;justify-content:space-between}
 #parts select{margin-top:5px}#addArea{margin-bottom:16px}
 #pending,#warning{color:#ffd89d}#review{white-space:pre-line}
 .packet,#review,dd{overflow-wrap:anywhere}input[type=checkbox]{width:auto;accent-color:var(--accent)}
-#scope,#conflict{padding:14px;border-radius:12px;background:#10141b}
+#scope,#conflict{padding:14px;border-radius:12px;background:#151516}
 #scope label,#conflict label{font-weight:500}
 #requestCard>section{margin:22px 0;border-block:1px solid var(--border);padding:8px 0 16px}
 @media print{header,.row,button,#requestCard{display:none!important}.packet,.card,body{background:white;color:black;border:none}.wrap{margin:0;display:block}.hint,dt{color:#333}}
-:root{--bg:#111210;--panel:#181a16;--ink:#f8f4e9;--muted:#babbb1;--border:#41433c;--accent:#c7edae;--accent-ink:#13230e;color-scheme:dark}
+:root{--bg:#0b0b0c;--panel:#151516;--ink:#f5f4f0;--muted:#b8b5b0;--border:#343435;--accent:#f5f4f0;--accent-ink:#0b0b0c;color-scheme:dark}
 body{font:16px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
 header{position:static;background:none;padding:calc(10px + env(safe-area-inset-top)) 0 0;border:0}
 .wrap,header{width:min(680px,100%);margin:auto;padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
 .wrap{display:block;margin-bottom:calc(120px + env(safe-area-inset-bottom))}
 .card{border:0;background:none;padding:0}
-.brand{font:bold 32px/1 Georgia;letter-spacing:-2px}.brand i{color:var(--accent)}
+.brand{font:750 30px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-1.7px}.brand i{font-style:normal;font-weight:400;color:var(--muted)}
 .row{justify-content:space-between}.eyebrow,nav button{font:11px/1.35 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 .eyebrow{color:var(--muted)}
 nav{display:flex;gap:6px;margin:14px 0 24px}
-nav button{flex:1;padding:10px 0;border:0;border-top:2px solid var(--border);color:#adada3;border-radius:0;background:none;text-align:left}
+nav button{flex:1;padding:10px 0;border:0;border-top:2px solid var(--border);color:#b8b5b0;border-radius:0;background:none;text-align:left}
 nav button[aria-current=step]{border-color:var(--accent);color:var(--accent)}
-h2,#requestCard h3{font:normal clamp(38px,10vw,62px)/1.02 Georgia,serif;color:var(--ink);letter-spacing:-.045em;margin:0 0 13px;text-wrap:balance}
+h2,#requestCard h3{font:700 clamp(36px,9vw,56px)/1.06 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--ink);letter-spacing:-.045em;margin:0 0 13px;text-wrap:balance}
 p{margin:10px 0 17px;color:var(--muted);font-size:15px}
 label{font-weight:550;font-size:15px;margin-bottom:7px}
-select,input,textarea,button{font:inherit;font-size:16px;min-height:48px;touch-action:manipulation;border-radius:12px;background:#1c1e19}
+select,input,textarea,button{font:inherit;font-size:16px;min-height:48px;touch-action:manipulation;border-radius:12px;background:#151516}
 input,textarea,select{padding:13px;max-width:100%;accent-color:var(--accent)}
 textarea{min-height:105px;display:block;resize:vertical}#idea{min-height:116px}
 input[type=checkbox]{min-height:0;width:21px;height:21px;vertical-align:middle;margin:0 6px 3px 0}
-button{font-weight:550}button.primary{border:0;background:var(--accent);border-radius:30px;min-height:53px}
+button{font-weight:550}button.primary{border:1px solid var(--accent);background:var(--accent);border-radius:14px;min-height:53px;font-weight:650}
 button:active{transform:scale(.985)}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:disabled{opacity:.55}
 #zones{grid-template-columns:repeat(3,1fr)}#zones button{font-size:15px}
 .grid{gap:16px}.dims{grid-template-columns:1fr 1fr}
-#guide:not([hidden]),#scope,#conflict,.packet,details{background:#1a1c18;border:1px solid #373931;border-radius:16px;padding:15px}
+#guide:not([hidden]),#scope,#conflict,.packet,details{background:#151516;border:1px solid #343435;border-radius:16px;padding:15px}
 #parts article{display:grid;grid-template-columns:1fr 1fr}#parts label:first-of-type{grid-column:1/-1}#parts label{min-width:0}
 #parts select{padding:11px 7px}
 #addArea,#draft{width:100%;color:var(--accent);background:none}
 #scope p{color:var(--ink)}#scope #pending{color:#f3c088}
 #requestCard>section{margin:0;padding:0;border:none}
-#illustration{width:100%;height:clamp(125px,23svh,235px);display:block;margin:0 auto 20px;color:var(--accent)}
-.dock{position:fixed;bottom:0;left:0;right:0;z-index:5;background:rgba(17,18,16,.96);padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #34352f}
+
+.dock{position:fixed;bottom:0;left:0;right:0;z-index:5;background:rgba(11,11,12,.96);padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #343435}
 .dock>div{display:flex;max-width:640px;margin:auto;gap:10px}
 #prev{width:55px;border-radius:50px;font-size:22px}
 .dock .primary{flex:1}
@@ -90,7 +90,7 @@ button:disabled{opacity:.55}
 summary{cursor:pointer;padding:6px 0}
 #share{width:100%;margin:14px 0}#packetCard{padding-top:25px}
 #packetCard .row button{flex:1;padding-inline:8px;font-size:14px}
-#packetCard .total{color:var(--accent);font:normal 54px Georgia}
+#packetCard .total{color:var(--accent);font:650 54px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
 #packetCard dl{grid-template-columns:1.1fr 1fr;font-size:15px}
 .packet{margin-top:18px;font-size:15px}
 #compare button{padding:12px;margin-top:8px;width:100%;text-align:left}
@@ -104,7 +104,7 @@ html{scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}#parts,sele
 #review{font-size:16px}
 nav button{min-height:44px}
 @media(max-width:480px){#parts label{grid-column:1/-1}#parts select{padding-inline:12px}}
-@media(max-height:540px){#illustration{height:105px}.dock{padding-block:6px}.dock .primary{min-height:46px}}
+@media(max-height:540px){.dock{padding-block:6px}.dock .primary{min-height:46px}}
 
 #assist{margin-top:16px}#assistChoices{display:grid;gap:8px}#assistChoices label{display:flex;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;align-items:flex-start;font-size:14px}
 #assistChoices input{flex-shrink:0;margin-top:2px}#assistChoices small{display:block;color:var(--muted);font-size:12px;margin-top:5px}
@@ -117,7 +117,7 @@ nav button{min-height:44px}
 #sizeChoices button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 #measureDetails{margin-top:12px}#sizeStanding{font-size:14px}
 #timeDrivers,#reviewTimeDrivers{font-size:14px;margin:12px 0;line-height:1.5}#timeDrivers strong,#reviewTimeDrivers strong{display:block;margin-bottom:4px;color:var(--ink)}
-#budgetSection{margin-top:20px}#budgetSection h3{font:normal 30px Georgia;letter-spacing:-.03em;margin:12px 0}
+#budgetSection{margin-top:20px}#budgetSection h3{font:650 30px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.03em;margin:12px 0}
 #budgetSlider{padding-inline:0;min-height:44px;accent-color:var(--accent)}#budgetOut{display:inline;color:var(--accent)}
 #terms{margin:15px 0}#terms label{margin-top:13px}#terms p{font-size:14px}
 #pricingHint{color:#f3c088}#priceBasis,#budgetFit{font-size:15px;overflow-wrap:anywhere}
@@ -126,20 +126,20 @@ nav button{min-height:44px}
 
 #references{margin:18px 0}#referenceList{display:grid;gap:10px;margin-top:12px}
 .referenceActions{display:flex;gap:8px;margin-top:8px}.fileAction{position:relative;overflow:hidden;display:flex;min-height:48px;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:28px;padding:10px 14px;font-size:14px;cursor:pointer;margin:0}.fileAction:first-child{flex:1}.fileAction input{position:absolute;inset:0;opacity:0;cursor:pointer}
-#referenceList article{margin:0;padding:14px;background:#1b1d18;border:1px solid #36392f;border-radius:15px}
+#referenceList article{margin:0;padding:14px;background:#151516;border:1px solid #343435;border-radius:15px}
 .refHeader{display:flex;align-items:center;gap:12px}.refHeader>span{flex:1;font-size:14px}.refHeader>button:last-child{font-size:13px;border:0;background:none;padding:8px}
 .referenceThumb{padding:0;border-radius:9px;overflow:hidden;min-height:60px;width:60px;height:60px;flex-shrink:0}.referenceThumb img{height:100%;width:100%;object-fit:cover}
 #referenceList label{display:block;margin-top:12px;font-size:14px}#referenceList select,#referenceList input{margin-top:5px}
 #referenceList details{margin-top:12px;border:0;background:none;padding:0;font-size:13px}#referenceList details p{font-size:12px}
 .swatches{display:flex;gap:8px}.swatches span{width:24px;height:24px;border:1px solid #aaa;border-radius:50%}
 #referenceStatus,#shareStatus{font-size:13px;color:#e7c18c}
-#referenceDialog{background:#141610;color:var(--ink);border:1px solid #525644;border-radius:18px;padding:16px;width:min(650px,94vw);max-height:92dvh;overflow:auto}
+#referenceDialog{background:#151516;color:var(--ink);border:1px solid #4a4947;border-radius:18px;padding:16px;width:min(650px,94vw);max-height:92dvh;overflow:auto}
 #referenceDialog::backdrop{background:#000c}#referenceLarge{display:block;max-width:100%;max-height:65dvh;margin:12px auto;object-fit:contain}#originalDownload{color:var(--accent);display:block;min-height:44px}
 #closeReference{display:block;margin-left:auto}
-#planningCard{border:1px solid #4e5f40;background:linear-gradient(130deg,#242b1d,#181c16);padding:20px;border-radius:18px;margin:18px 0}
-#planningCard h3{font:normal 32px Georgia;margin:8px 0;color:var(--accent)}#planningCard p{font-size:14px}#planningCard details{border:0;padding:0;background:none}#planningCard summary{font-size:13px}
-#scopeOptions,#reviewOptions{margin:10px 0 16px;padding-left:20px;font-size:14px;color:#e7e6da}#scopeOptions li,#reviewOptions li{margin:8px 0;line-height:1.45}#scopeOptionsTitle{font-size:15px;margin:14px 0 4px;color:var(--ink)}@media print{#scopeOptions,#reviewOptions{color:black}}
-#budgetAwareBox{background:#33291c;border-radius:14px;padding:15px}#budgetAwareBox p{font-size:14px}
+#planningCard{border:1px solid #4a4947;background:linear-gradient(130deg,#151516,#151516);padding:20px;border-radius:18px;margin:18px 0}
+#planningCard h3{font:650 32px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;margin:8px 0;color:var(--accent)}#planningCard p{font-size:14px}#planningCard details{border:0;padding:0;background:none}#planningCard summary{font-size:13px}
+#scopeOptions,#reviewOptions{margin:10px 0 16px;padding-left:20px;font-size:14px;color:#e4e1dc}#scopeOptions li,#reviewOptions li{margin:8px 0;line-height:1.45}#scopeOptionsTitle{font-size:15px;margin:14px 0 4px;color:var(--ink)}@media print{#scopeOptions,#reviewOptions{color:black}}
+#budgetAwareBox{background:#211d17;border-radius:14px;padding:15px}#budgetAwareBox p{font-size:14px}
 #assistDetails{padding:8px 12px;margin-bottom:8px}#assistDetails summary{font-size:14px}
 #assistChoices{margin-top:10px}
 #resultReferences{display:flex;gap:8px;overflow:auto;padding-block:8px}
@@ -151,24 +151,24 @@ nav button{min-height:44px}
 @media print{#draftTools{display:none!important}}
 
 /* A readable client brief, independent from the plain-text export. */
-#packetText{padding:0;white-space:normal;border:1px solid #40463c;background:#1a1d17;overflow:hidden;border-radius:22px;margin:22px 0 18px}
-.brief-section{padding:20px 19px 22px;border-bottom:1px solid #373d32}
+#packetText{padding:0;white-space:normal;border:1px solid #343435;background:#151516;overflow:hidden;border-radius:22px;margin:22px 0 18px}
+.brief-section{padding:20px 19px 22px;border-bottom:1px solid #343435}
 .brief-section h3{font:550 13px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--accent);margin:0 0 14px;letter-spacing:.015em}
 .brief-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
 .brief-field{min-width:0}
 .brief-field.wide{grid-column:1/-1}
-.brief-label{display:block;color:#babbb1;font-size:12px;line-height:1.3;margin-bottom:4px}
-.brief-value{display:block;color:#f8f4e9;font-size:15px;font-weight:540;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.brief-field.idea .brief-value{font:normal 30px/1.12 Georgia,serif;letter-spacing:-.035em}
-.brief-field.budget .brief-value{font:normal 26px/1.22 Georgia,serif;color:var(--accent);letter-spacing:-.02em}
-.brief-field.note .brief-value{font-size:14px;font-weight:400;color:#d4d7cf}
-.brief-footer{padding:13px 19px 16px;color:#a9afa3;font-size:12px;line-height:1.5}
+.brief-label{display:block;color:#b8b5b0;font-size:12px;line-height:1.3;margin-bottom:4px}
+.brief-value{display:block;color:#f5f4f0;font-size:15px;font-weight:540;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.brief-field.idea .brief-value{font:650 26px/1.15 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.035em}
+.brief-field.budget .brief-value{font:650 24px/1.22 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--accent);letter-spacing:-.02em}
+.brief-field.note .brief-value{font-size:14px;font-weight:400;color:#d7d4cf}
+.brief-footer{padding:13px 19px 16px;color:#b8b5b0;font-size:12px;line-height:1.5}
 .brief-footer p{color:inherit;margin:0;font-size:12px}
 .brief-footer details{border:0;padding:0;margin-top:4px;border-radius:0;background:none;font-size:12px}
 .brief-footer summary{min-height:32px;padding:8px 0 4px}
 .brief-footer .technical{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace}
-#resultPricing{padding:16px 18px;margin-bottom:14px;border-radius:16px;border:1px solid #373d32;background:#171a14}
-#packetCard #resultPricing .total{font:normal clamp(32px,9vw,46px)/1.12 Georgia,serif;letter-spacing:-.025em;overflow-wrap:anywhere}
+#resultPricing{padding:16px 18px;margin-bottom:14px;border-radius:16px;border:1px solid #343435;background:#151516}
+#packetCard #resultPricing .total{font:650 clamp(32px,9vw,46px)/1.12 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.025em;overflow-wrap:anywhere}
 #midEstimate:empty{display:none}
 #resultPricing #rangeEstimate{margin-top:5px}
 #resultPricing .divider{margin-block:12px}
@@ -176,21 +176,21 @@ nav button{min-height:44px}
 #resultReferences:empty,#shareStatus:empty{display:none}
 #packetCard .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #packetCard .row button{width:100%;min-width:0}
-#targetDateLabel{min-width:0}#targetDate{min-width:0;max-width:100%}
+#targetDateLabel{min-width:0}#targetDate{display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
 #dateHelp{margin:6px 0 10px}#sameDayLabel{padding:5px 0;margin:4px 0 0}
 @media(max-width:365px){.brief-section{padding-inline:15px}.brief-fields{gap:14px 12px}.brief-footer{padding-inline:15px}}
 @media print{
- #packetText,#resultPricing{color:#171a14!important;background:#fff!important;border:1px solid #bbb!important;margin:12px 0;overflow:visible}
+ #packetText,#resultPricing{color:#151516!important;background:#fff!important;border:1px solid #bbb!important;margin:12px 0;overflow:visible}
  #packetText .brief-section{border-color:#ddd;break-inside:auto}
  #packetText .brief-field{break-inside:avoid}
- #packetText .brief-section h3,#packetText .brief-label,#packetText .brief-value,#packetText .brief-footer,#resultPricing p,#resultPricing dd,#resultPricing #rangeEstimate,#resultPricing .hint{color:#20231c!important}
+ #packetText .brief-section h3,#packetText .brief-label,#packetText .brief-value,#packetText .brief-footer,#resultPricing p,#resultPricing dd,#resultPricing #rangeEstimate,#resultPricing .hint{color:#1b1b1c!important}
  #packetText .brief-footer details{display:none}
- #packetCard .hint,#packetCard h2{color:#20231c!important}
+ #packetCard .hint,#packetCard h2{color:#1b1b1c!important}
  #originalPrivacy,#shareStatus{display:none!important}
 }
 
 /* Shared studio surfaces and reading hierarchy across the intake and result. */
-:root{--surface:#1a1d17;--surface-line:#40463c;--field:#141712;--panel-radius:20px;--panel-pad:18px;--panel-gap:16px}
+:root{--surface:#151516;--surface-line:#343435;--field:#0f0f10;--panel-radius:20px;--panel-pad:18px;--panel-gap:16px}
 header,.wrap{padding-inline:max(18px,env(safe-area-inset-left),env(safe-area-inset-right))}
 header{padding-top:calc(12px + env(safe-area-inset-top))}
 #draftTools{margin-top:12px;column-gap:8px;row-gap:5px}
@@ -199,7 +199,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top))}
 #formSteps{margin:16px 0 18px}
 nav button{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:11px;letter-spacing:.035em;font-weight:650}
 nav button[aria-current=step]{border-top-color:var(--accent)}
-#illustration{height:clamp(92px,18svh,155px);margin-bottom:14px}
+
 .page>h2,#packetCard>h2{font-size:clamp(36px,9vw,56px);line-height:1.05;letter-spacing:-.045em}
 .page>p{margin-top:9px;margin-bottom:18px;max-width:58ch}
 .flow-panel,.brief-card,#packetText,#resultPricing{min-width:0;background:var(--surface);border:1px solid var(--surface-line);border-radius:var(--panel-radius)}
@@ -207,7 +207,7 @@ nav button[aria-current=step]{border-top-color:var(--accent)}
 .flow-panel .flow-title,#requestCard .flow-title,#packetCard .flow-title{font:650 14px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:0;color:var(--accent);margin:0 0 12px;text-wrap:initial}
 .flow-title #needEdges{font-size:12px;font-weight:400;color:var(--muted)}
 .flow-panel label:not(.fileAction){line-height:1.4}
-.flow-panel input:not([type=checkbox]):not([type=file]):not([type=range]),.flow-panel select,.flow-panel textarea{background:var(--field);border-color:#4a5044;border-radius:12px;color:var(--ink)}
+.flow-panel input:not([type=checkbox]):not([type=file]):not([type=range]),.flow-panel select,.flow-panel textarea{background:var(--field);border-color:#4a4947;border-radius:12px;color:var(--ink)}
 .flow-panel textarea{margin-top:2px}
 .flow-panel .hint{font-size:13px;line-height:1.5;margin:10px 0 0}
 .flow-panel .hint:last-child,.flow-panel p:last-child{margin-bottom:0}
@@ -224,8 +224,8 @@ nav button[aria-current=step]{border-top-color:var(--accent)}
 #assistDetails{background:var(--field);border-color:var(--surface-line)}
 #applyBrief{color:var(--accent-ink);background:var(--accent)}
 #zones{gap:8px;margin:0 0 12px}
-#zones button,#sizeChoices button{border-color:#4a5044;background:var(--field);border-radius:12px;font-weight:600;min-width:0}
-#zones button[aria-pressed=true],#sizeChoices button[aria-pressed=true]{background:#2c3e26;border-color:var(--accent);color:var(--ink)}
+#zones button,#sizeChoices button{border-color:#4a4947;background:var(--field);border-radius:12px;font-weight:600;min-width:0}
+#zones button[aria-pressed=true],#sizeChoices button[aria-pressed=true]{background:#2b2a29;border-color:var(--accent);color:var(--ink)}
 #zones button[aria-pressed=true]{color:var(--accent)}
 #sizeChoices button[aria-pressed=true] svg{color:var(--accent)}
 #sizeChoices button{min-height:74px;padding:10px 8px;font-size:14px}
@@ -237,7 +237,7 @@ nav button[aria-current=step]{border-top-color:var(--accent)}
 #measureDetails label{font-size:13px}
 #budgetSection{margin:0 0 var(--panel-gap)}
 #budgetSection .flow-title{margin-bottom:12px}
-#budgetSection #budgetOut{font:normal 24px/1.2 Georgia,serif;display:block;margin-top:4px}
+#budgetSection #budgetOut{font:650 24px/1.2 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;display:block;margin-top:4px}
 #budgetControls{padding-top:12px;border-top:1px solid var(--surface-line)}
 #budgetControls label{margin-bottom:9px}
 #parts article{padding:14px;border:1px solid var(--surface-line);background:var(--field);border-radius:14px;margin:10px 0}
@@ -251,9 +251,9 @@ details.flow-panel{margin:0 0 var(--panel-gap);background:var(--surface);border-
 details.flow-panel summary{font-weight:600;min-height:44px;display:list-item;line-height:1.45;padding:10px 0}
 details.flow-panel[open]>summary{border-bottom:1px solid var(--surface-line);margin-bottom:14px}
 #terms{margin:0}
-#planningCard{margin:0;background:var(--surface);border:1px solid #53684a;border-radius:var(--panel-radius);padding:var(--panel-pad)}
+#planningCard{margin:0;background:var(--surface);border:1px solid #4a4947;border-radius:var(--panel-radius);padding:var(--panel-pad)}
 #planningCard .eyebrow{font:600 13px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:0;text-transform:none;color:var(--accent)}
-#requestCard #planningTotal{font:normal clamp(28px,7.2vw,38px)/1.12 Georgia,serif;letter-spacing:-.025em;color:var(--accent);overflow-wrap:anywhere}
+#requestCard #planningTotal{font:650 clamp(28px,7.2vw,38px)/1.12 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.025em;color:var(--accent);overflow-wrap:anywhere}
 #timeDrivers{padding-top:14px;border-top:1px solid var(--surface-line);margin:16px 0 0}
 #timeDrivers strong,#reviewTimeDrivers strong{color:var(--accent);font-size:13px}
 #timeDrivers span,#reviewTimeDrivers span{color:var(--ink);font-size:14px}
@@ -263,7 +263,7 @@ details.flow-panel[open]>summary{border-bottom:1px solid var(--surface-line);mar
 #review .brief-section h3{font:550 13px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--accent);letter-spacing:.015em;margin:0 0 14px}
 #review .brief-field.idea .brief-value{font-size:26px}
 #reviewTimeDrivers,#budgetAwareBox,.review-approval{margin:0;border-radius:var(--panel-radius)}
-#budgetAwareBox{background:#28261c;border:1px solid #554b31}
+#budgetAwareBox{background:#211d17;border:1px solid #61503a}
 #budgetAwareBox p{margin-top:0;color:var(--ink)}
 #reviewTimeDrivers{background:var(--surface);border:1px solid var(--surface-line)}
 #scope #pending{font-size:14px;color:var(--muted);margin:0 0 14px}#scope #pending.attention{color:#f3c088}
@@ -271,7 +271,7 @@ details.flow-panel[open]>summary{border-bottom:1px solid var(--surface-line);mar
 .review-approval .row button{width:100%;padding-inline:6px;font-size:14px}
 .review-approval label{margin:0;display:flex;align-items:flex-start;gap:8px}
 .review-approval label input{flex-shrink:0;margin-top:2px}
-#conflict{border-color:#655132;border-radius:var(--panel-radius);background:#2b251b}
+#conflict{border-color:#655132;border-radius:var(--panel-radius);background:#211d17}
 #pricePanelTitle{margin-bottom:10px;text-wrap:balance}
 input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dock{padding-inline:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));border-color:var(--surface-line)}
@@ -283,6 +283,16 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
  #zones button{font-size:13px}
 }
 @media print{.brief-card,#resultPricing{background:white!important;color:black!important}}
+
+/* Keep mobile selects full-width, including touch devices in landscape.
+   Preserve native select/date appearance and keyboard focus on real controls. */
+.select-grid{grid-template-columns:minmax(0,1fr)}
+.select-grid>div{min-width:0}
+.select-grid label{overflow-wrap:anywhere}
+@media(min-width:800px) and (hover:hover) and (pointer:fine){
+ .select-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.page>h2[tabindex="-1"]:focus,#resultTitle[tabindex="-1"]:focus{outline:none}
 </style>
 </head>
 <body>
@@ -296,28 +306,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 <nav id="formSteps" aria-label="Plan your tattoo"><button>01 idea</button><button>02 place</button><button>03 design</button><button>04 review</button></nav></header><main class="wrap" id="mainContent">
 
 <section class="card" id="requestCard">
-  <div class="page"><svg id="illustration" viewBox="0 0 350 180" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true">
-<defs>
-<path id="star" d="M0-12Q1-1 8 0Q1 1 0 12Q-1 1-8 0Q-1-1 0-12Z" fill="currentColor"/>
-<g id="wing">
-<path d="M-3 84C-32 47-92 38-149 24Q-140 47-129 53Q-127 65-111 70Q-110 78-95 82C-60 91-31 80-3 99Z" stroke-width="2"/>
-<path d="M-6 90C-34 74-85 96-91 113Q-107 132-87 133Q-86 147-71 141Q-64 149-47 137Q-31 128-20 159Q-22 126-6 107Z" stroke-width="2"/>
-<path d="M-7 86Q-42 60-128 37M-9 90Q-58 65-125 54M-11 93Q-53 77-110 70M-20 72Q-60 61-94 80M-138 31Q-107 68-65 82M-11 100Q-55 90-86 129M-11 102Q-46 117-68 138M-8 103Q-34 123-24 144M-88 114Q-63 134-42 125"/>
-<path d="M-141 30Q-82 39-35 65Q-78 51-92 51L-112 60Z M-102 74L-59 79L-77 82Z M-84 131Q-52 117-25 132Q-46 128-73 138Z" fill="currentColor"/>
-<ellipse cx="-69" cy="64" rx="16" ry="9" transform="rotate(18 -69 64)" fill="#111210"/>
-<circle cx="-69" cy="64" r="6" fill="currentColor"/><circle cx="-67" cy="62" r="4" fill="#111210"/>
-<circle cx="-48" cy="111" r="12" fill="#111210"/><circle cx="-48" cy="111" r="8" stroke-dasharray="1 2"/><use href="#star" transform="translate(-48 111) scale(.55)"/>
-<path d="M-3 76Q-9 52-37 43M-4 77Q-25 51-32 52M-8 101Q-41 151-21 170" />
-<use href="#star" transform="translate(-115 108) scale(.7)"/><use href="#star" transform="translate(-57 27) scale(.45)"/>
-</g></defs>
-<circle cx="175" cy="88" r="78" opacity=".42" stroke-dasharray="1 4"/>
-<path d="M175 0V14M175 148V180M0 89H40M310 89H350" opacity=".7"/>
-<use href="#wing" x="175"/><use href="#wing" transform="translate(175) scale(-1 1)"/>
-<path d="M158 27A18 18 0 0 0 192 27A17 17 0 1 1 158 27" fill="currentColor"/>
-<use href="#star" transform="translate(175 27) scale(.68)"/>
-<path d="M175 68Q157 79 175 136Q193 79 175 68Z" fill="currentColor"/><path d="M168 86H182M168 91H182M168 97H182M168 104H182M168 111H182" stroke="#111210" stroke-width="2"/>
-</svg>
-<h2>your next tattoo.</h2><p>Describe your idea. We’ll help you pin down the placement, explore the cost and share a brief with your artist.</p>
+  <div class="page"><h2>your next tattoo.</h2><p>Describe your idea. We’ll help you pin down the placement, explore the cost and share a brief with your artist.</p>
   <section class="flow-panel"><label for="idea" class="flow-title">What do you have in mind?</label>
   <textarea id="idea" maxlength="1500" placeholder="A fine-line moon on my inner left forearm, 4 × 6 inches, black and grey…"></textarea></section>
 <section id="references" class="flow-panel">
@@ -342,7 +331,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 <div id="guide" hidden>
 <svg viewBox="0 0 200 236" role="img" aria-label="Front torso guide with chest above the lower ribs and abdomen surrounding the navel">
 <defs><clipPath id="shape"><path d="M81 3 L76 20 Q70 25 42 30 Q9 34 7 62 L1 109 L25 116 L39 75 Q41 102 48 125 Q54 152 38 187 L33 222 L167 222 L162 187 Q146 152 152 125 Q159 102 161 75 L175 116 L199 109 L193 62 Q191 34 158 30 Q130 25 124 20 L119 3Z"/></clipPath></defs>
-<g clip-path="url(#shape)" stroke="#70869a" stroke-width="1" fill="#202938">
+<g clip-path="url(#shape)" stroke="#77736c" stroke-width="1" fill="#242424">
 <rect width="200" height="230"/>
 <path id="ch" d="M36 30 Q100 54 164 30 L161 87 Q132 102 100 85 Q68 102 39 87Z"/>
 <path id="edge" d="M39 87 Q68 102 100 85 Q132 102 161 87 L156 111 Q126 120 100 103 Q74 120 44 111Z"/>
@@ -386,7 +375,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 <label><input type="checkbox" id="hardBudget"> This is my maximum</label>
 <p class="hint">For the whole piece across all sessions. Your artist can suggest a scope that fits. Moving this slider changes your budget preference.</p>
 </div></section>
-<section class="flow-panel" aria-label="Style and specifications"><h3 class="flow-title">Style &amp; specifications</h3><div class="grid two">
+<section class="flow-panel" aria-label="Style and specifications"><h3 class="flow-title">Style &amp; specifications</h3><div class="grid two select-grid">
     <div>
       <label for="style">Style category</label><select id="style">
         <option value="fine_line">Fine line</option>
@@ -428,7 +417,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
   </div>
 <div id="timeDrivers" hidden><strong>What adds time here?</strong><span id="timeDriverText"></span></div></section>
-<details class="flow-panel"><summary>Design source, timing & currency</summary><div class="grid two">    <div>
+<details class="flow-panel"><summary>Design source, timing & currency</summary><div class="grid two select-grid">    <div>
       <label for="designSource">Design source</label><select id="designSource">
         <option value="flash">Flash / repeatable design</option>
         <option value="modified_reference">Modified reference</option>
@@ -519,7 +508,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-cohesive-r1";
+const APP_REVISION="2026-12-23-studio-ios-r1";
 
 const BASE = {
   apprentice: {
@@ -631,7 +620,15 @@ function makeSelect(box,title,values,a,key){
  let lab=document.createElement('label');lab.textContent=title
  let sel=document.createElement('select');sel.className=key
  for(let v of ['',...values])sel.add(new Option(v||'Choose…',v))
- sel.value=a[key];sel.onchange=()=>{a[key]=sel.value;if(key==='spot')a.face='';if(key==='spot'){drawAreas();el('parts').querySelectorAll('.spot')[areas.indexOf(a)].focus()}else highlight();invalidate()}
+ sel.value=a[key];sel.onchange=()=>{
+  a[key]=sel.value
+  if(key==='spot'){
+   a.face=''
+   // Keep the active native picker in the DOM; only update its dependent surface.
+   syncSurfaceField(box,a)
+  }
+  highlight();invalidate()
+ }
  lab.append(sel);box.append(lab)
 }
 function highlight(){
@@ -645,10 +642,17 @@ function highlight(){
  }
  }
  el('guide').hidden=!selected.size
- for(let id of ['ch','edge','up','navel','low'])el(id).setAttribute('fill',selected.has(id)?'#166746':'#202938')
+ for(let id of ['ch','edge','up','navel','low'])el(id).setAttribute('fill',selected.has(id)?'#68645e':'#242424')
  el('landmark').textContent=selected.size?'Highlighted bands show approximate height only. Use your own left and right.':''
 }
 function needsFace(a){return ['Arm','Leg'].includes(a.name)||/finger|Thumb|Toes|Neck/.test(a.spot)}
+function syncSurfaceField(box,a){
+ const surface=box.querySelector('.face')
+ if(needsFace(a)){
+  if(surface)surface.value=a.face
+  else makeSelect(box,'Surface',['Front','Back','Inner','Outer','Wraps around'],a,'face')
+ }else if(surface)surface.closest('label').remove()
+}
 function drawAreas(){
  let parts=el('parts');parts.replaceChildren()
  for(let b of el('zones').children)b.setAttribute('aria-pressed',!adding&&areas.at(-1)?.name===b.textContent)
@@ -659,7 +663,7 @@ function drawAreas(){
  r.className='row';h.textContent=a.name+(areas.length>1?' · '+(i+1):'');del.textContent='Remove';del.onclick=()=>{areas.splice(i,1);adding=false;drawAreas();invalidate()};r.append(h,del);box.append(r)
  makeSelect(box,'Exact area',groups[a.name],a,'spot')
  makeSelect(box,'Your side',['Arm','Hand','Leg','Foot','Hip','Ribs'].includes(a.name)?['Left','Right']:['Left','Right','Center','Across both sides'],a,'side')
- if(needsFace(a))makeSelect(box,'Surface',['Front','Back','Inner','Outer','Wraps around'],a,'face')
+ syncSurfaceField(box,a)
  parts.append(box)
  })
  highlight()
@@ -1163,7 +1167,7 @@ $("copy").addEventListener("click", async ()=>{
 let step=0
 const screens=[...document.querySelectorAll('.page')]
 const tabs=[...document.querySelectorAll('nav button')]
-function go(n){
+function go(n,{focusHeading=true}={}){
  step=n
  screens.forEach((x,i)=>{x.hidden=i!==n;tabs[i].setAttribute('aria-current',i===n?'step':'false')})
  $('prev').hidden=!n
@@ -1173,7 +1177,7 @@ function go(n){
  check()
  document.activeElement?.blur()
  const heading=screens[n].querySelector('h2,h3')
- if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
+ if(heading&&focusHeading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
  window.scrollTo(0,0)
 }
 tabs.forEach((b,i)=>b.onclick=()=>go(i))
@@ -1203,7 +1207,7 @@ function compare(req,est){
   }
  }
 }
-go(0)
+go(0,{focusHeading:false})
 $('zones').addEventListener('click',e=>{
  if(e.target.tagName!=='BUTTON')return
  let box=$('parts').lastElementChild
