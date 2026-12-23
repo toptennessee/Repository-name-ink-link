@@ -780,11 +780,11 @@ function measurementLabel(){
  return 'Approximate dimensions · '+fmt(w)+' × '+fmt(h)+' '+($('measureUnit').value==='cm'?'cm':'in')+standing
 }
 function measuredInput(event){
- const factor=$('measureUnit').value==='cm'?1/2.54:1
+ const divisor=$('measureUnit').value==='cm'?2.54:1
  for(let [raw,shown] of [['widthIn','measureWidth'],['heightIn','measureHeight']]){
   if(event?.target&&event.target!==$(shown))continue
   const n=$(shown).value
-  $(raw).value=n?String(Number(n)*factor):'';measurementOrigins[raw]=n?'client':''
+  $(raw).value=n?String(Number(n)/divisor):'';measurementOrigins[raw]=n?'client':''
  }
  if(!$('widthIn').value&&!$('heightIn').value)$('size').value='unknown'
  syncSizing()
