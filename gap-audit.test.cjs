@@ -64,7 +64,7 @@ assert.equal(await p.evaluate(()=>document.activeElement.id),'resultTitle')
 const resultScan=await new AxeBuilder({page:p}).analyze();assert.deepEqual(resultScan.violations.map(v=>v.id),[])
 const download=p.waitForEvent('download');await p.click('#downloadBrief');const file=await download
 const output=require('node:fs').readFileSync(await file.path(),'utf8')
-assert(output.includes('Snapshot ·')&&output.includes('Release · 2026-12-17-audit-r1'))
+assert(output.includes('Snapshot ·')&&output.includes('Release · '+await p.evaluate(()=>APP_REVISION)))
 assert.deepEqual(errors,[])
 console.log('Audit passed: cents, monetary boundary oracle, no orphan size, stale-term invalidation, measurement preservation, rapid-edit consent, tentative language, date capture, focus and four-step axe scan.')
 }finally{await b.close()}
