@@ -11,16 +11,33 @@ assert.equal(options.length,3)
 assert.deepEqual(Array.from(options,o=>o.title),['Adjust the footprint','Simplify detail','Reconsider placement only if flexible'])
 const checkGuidance=(req,amount)=>{
  const msg=ctx.planningMessage(req)
- assert.match(msg,/Budget fit is not known/)
+ assert.match(msg,/Your artist will confirm what fits/)
  assert.match(msg,/not a quote/)
  assert.deepEqual(msg.match(/\$[\d,]+(?:\.\d+)?/g),[amount])
  assert(!/covers this|below this|above that|overlaps part|\d+–\d+ hours|\/hour/.test(msg))
  assert.equal(ctx.projectEstimate(req),null)
  return msg
 }
-assert.match(checkGuidance(q,'$100'),/maximum firm/)
+assert.match(checkGuidance(q,'$100'),/within your .* maximum/)
+// The client's selected priority guides the conversation without changing the
+// actual amount, currency, budget basis, firmness or requested scope.
+for(const [scopePriority,copy] of [
+ ['Help me balance scope and budget',/Explore size and detail options/],
+ ['Stay within my budget',/what size or detail could fit/],
+ ['Keep the design and discuss the total',/Keep your design as requested/]
+]){
+ for(const hard of [false,true])for(const basis of ['project','session']){
+  const req={...q,scopePriority,pricing:{...q.pricing,hard,basis}}
+  const before=JSON.stringify(req),msg=checkGuidance(req,'$100')
+  assert.match(msg,copy)
+  assert.match(msg,hard?/maximum/:/target/)
+  assert(!msg.includes(hard?' target.':' maximum'))
+  assert.equal(msg.includes('per appointment'),basis==='session')
+  assert.equal(JSON.stringify(req),before)
+ }
+}
 const high={...q,pricing:{...q.pricing,budget:50000}}
-assert.match(checkGuidance(high,'$50,000'),/maximum firm/)
+assert.match(checkGuidance(high,'$50,000'),/within your .* maximum/)
 assert.deepEqual(ctx.scopeOptions(high,null),options)
 assert.deepEqual(ctx.scopeGuidance(high),ctx.scopeGuidance(q))
 const noBudget={...q,pricing:{...q.pricing,hasBudget:false}}
@@ -40,7 +57,7 @@ const eur={...q,currency:'EUR'}
 assert.match(ctx.planningMessage(eur),/€100 EUR/)
 assert.deepEqual(ctx.scopeGuidance(eur),ctx.scopeGuidance(q))
 vm.runInContext("areas=[{spot:'Whole arm'}];globalCurrency='EUR'",ctx)
-assert.match(checkGuidance(q,'$100'),/maximum firm/)
+assert.match(checkGuidance(q,'$100'),/within your .* maximum/)
 const small={...q,size:'medium',placement:'back',styleCategory:'fine_line'}
 assert.equal(ctx.scopeGuidance(small).title,'Allow time for detailed work')
 assert.match(ctx.planningMessage(small),/single session may be possible/)

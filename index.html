@@ -55,7 +55,7 @@ button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 body{font:16px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
 header{position:static;background:none;padding:calc(10px + env(safe-area-inset-top)) 0 0;border:0}
 .wrap,header{width:min(680px,100%);margin:auto;padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
-.wrap{display:block;margin-bottom:calc(120px + env(safe-area-inset-bottom))}
+.wrap{display:block;margin-bottom:24px}
 .card{border:0;background:none;padding:0}
 .brand{font:750 30px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-1.7px}.brand i{font-style:normal;font-weight:400;color:var(--muted)}
 .row{justify-content:space-between}.eyebrow,nav button{font:11px/1.35 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
@@ -99,7 +99,13 @@ summary{cursor:pointer;padding:6px 0}
 @media(prefers-reduced-motion:no-preference){.page:not([hidden]){animation:enter .27s ease-out}@keyframes enter{from{transform:translateY(7px)}}}
 @media(max-width:365px){nav button{font-size:10px;letter-spacing:0}#zones button{font-size:13px}}
 @media print{header,.dock,#compare,#share,#requestCard,#packetCard .row{display:none!important}.wrap{margin:0;width:100%}.packet,.card,#midEstimate,body{background:white!important;color:black!important;border:none}#packetCard{padding:0}}
-html{scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}#parts,select,textarea,input{scroll-margin-top:14px}
+/* Reserve the actual fixed footer height, including its device safe area.
+   Padding (rather than a collapsing margin) keeps the last control scrollable. */
+:root{--dock-height:calc(150px + env(safe-area-inset-bottom))}
+html{scroll-padding-bottom:calc(var(--dock-height) + 24px)}
+#requestCard{padding-bottom:calc(var(--dock-height) + 24px)}
+@media print{#requestCard{padding-bottom:0}}
+#parts,select,textarea,input{scroll-margin-top:14px}
 #parts .row button{min-height:44px}
 #review{font-size:16px}
 nav button{min-height:44px}
@@ -263,8 +269,12 @@ details.flow-panel[open]>summary{border-bottom:1px solid var(--surface-line);mar
 #review .brief-section h3{font:550 13px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--accent);letter-spacing:.015em;margin:0 0 14px}
 #review .brief-field.idea .brief-value{font-size:26px}
 #reviewTimeDrivers,#budgetAwareBox,.review-approval{margin:0;border-radius:var(--panel-radius)}
-#budgetAwareBox{background:#211d17;border:1px solid #61503a}
-#budgetAwareBox p{margin-top:0;color:var(--ink)}
+#budgetAwareBox{background:var(--surface);border:1px solid var(--surface-line)}
+#budgetAwareBox p{margin:12px 0;color:var(--ink)}
+#budgetAwareBox label{font-weight:550}
+#budgetAwareBox .pricing-context{border-top:1px solid var(--surface-line);padding-top:14px;margin-top:16px}
+#budgetAwareBox .pricing-context p{color:var(--muted);margin:0}
+#budgetAwareBox .pricing-context h3{margin-bottom:7px}
 #reviewTimeDrivers{background:var(--surface);border:1px solid var(--surface-line)}
 #scope #pending{font-size:14px;color:var(--muted);margin:0 0 14px}#scope #pending.attention{color:#f3c088}
 .review-approval .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
@@ -470,7 +480,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 <div id="scope">
  <div id="review" class="brief-card"></div>
  <div id="reviewTimeDrivers" class="flow-panel" hidden><strong>What adds time here?</strong><span id="reviewTimeDriverText"></span></div>
- <div id="budgetAwareBox" class="flow-panel" hidden><p id="budgetAwareText"></p><ul id="reviewOptions" hidden></ul><label>What matters most?<select id="budgetPriority"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select></label></div>
+ <div id="budgetAwareBox" class="flow-panel" hidden>
+ <label for="budgetPriority">What matters most?</label><select id="budgetPriority" aria-describedby="budgetAwareText"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select>
+ <p id="budgetAwareText" role="status"></p><p id="reviewEnteredFit" hidden></p><ul id="reviewOptions" hidden></ul>
+ <div id="reviewPricingContext" class="pricing-context"><h3 class="flow-title">How tattoo pricing works</h3><p>Artists may price by the piece, hour or session. Even small tattoos can have a shop minimum because setup, supplies and stencil preparation take time. Detail, coverage and curved placements can add work. Your artist will confirm the price for your design.</p></div>
+ </div>
  <div class="flow-panel review-approval"><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div>
  <label><input id="scopeOK" type="checkbox"> I checked the location, side, size and design for one connected piece.</label></div>
 </div>
@@ -514,7 +528,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-integrity-r2";
+const APP_REVISION="2026-12-23-review-r1";
 
 const BASE = {
   apprentice: {
@@ -977,7 +991,7 @@ function check(){
  $('warning').textContent=flags.join(' ')+' Check the selection or confirm your meaning.'
  if(flags.length&&!$('resolved').checked)gaps.push('Review the wording above.')
  const place=[...z,edge,adding?'Extension pending':''].filter(Boolean).join('\n')||'Placement pending'
- $('pending').textContent=gaps.join(' ')||(pricing.mode==='unknown'?'Your artist will confirm pricing. Your budget and scope will travel with this request.':pricing.mode==='example'&&(!key||!SIZE[$('size').value]||!STYLE[$('style').value]||!DETAIL[$('detail').value])?'Example pricing needs a supported placement, size, style and detail. Prepare an artist review.':'')
+ $('pending').textContent=gaps.join(' ')||(pricing.mode==='unknown'?'Your artist will use this brief to discuss scope and confirm pricing.':pricing.mode==='example'&&(!key||!SIZE[$('size').value]||!STYLE[$('style').value]||!DETAIL[$('detail').value])?'Example pricing needs a supported placement, size, style and detail. Prepare an artist review.':'')
  $('pending').classList.toggle('attention',!!gaps.length)
  $('scopeOK').disabled=!!gaps.length
  if(gaps.length)$('scopeOK').checked=false
@@ -1248,6 +1262,11 @@ $("copy").addEventListener("click", async ()=>{
     alert(text);
   }
 });
+const dock=document.querySelector('.dock')
+const syncDockHeight=()=>document.documentElement.style.setProperty('--dock-height',Math.ceil(dock.getBoundingClientRect().height)+'px')
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncDockHeight).observe(dock)
+window.addEventListener('resize',syncDockHeight)
+syncDockHeight()
 let step=0
 const screens=[...document.querySelectorAll('.page')]
 const tabs=[...document.querySelectorAll('nav button')]
@@ -1593,12 +1612,22 @@ function scopeGuidance(req){
  if(['tiny','small'].includes(req.size)&&req.detailLevel==='simple')return {title:'A shorter session may be possible',effort:'A compact, simple piece may need less tattooing time; setup, positioning and the artist’s minimum still matter.'}
  return {title:'One session may be possible',effort:'The footprint is a starting point. Detail, coverage and placement determine whether one appointment is enough.'}
 }
+function budgetPriorityMessage(req){
+ const p=req.pricing
+ if(!validBudget(p))return ''
+ const amount=money(p.budget,req.currency)+' '+req.currency+(p.basis==='session'?' per appointment':'')
+ // Budget firmness and the client's consultation priority are independent.
+ // Never turn an explicit maximum into a flexible target (or vice versa).
+ const budget=amount+(p.hard?' maximum':' target')
+ if(req.scopePriority==='Stay within my budget')return 'Ask your artist what size or detail could fit your '+budget+'.'
+ if(req.scopePriority==='Keep the design and discuss the total')return 'Keep your design as requested. Ask your artist whether it can fit your '+budget+' before agreeing to any changes.'
+ return 'Explore size and detail options with your artist '+(p.hard?'within your ':'around your ')+budget+'.'
+}
 function planningMessage(req){
  const {effort}=scopeGuidance(req),p=req.pricing
  if(!p.hasBudget)return effort+' Add a budget if you want to discuss scope with your artist. No price has been quoted.'
  if(!validBudget(p))return effort+' Budget needs checking. No price has been quoted.'
- const amount=money(p.budget,req.currency)+' '+req.currency+(p.basis==='session'?' per appointment':'')
- return effort+' '+(p.hard?'Keep your '+amount+' maximum firm and ask what scope can fit it.':'Share your '+amount+' preferred budget and ask what scope can fit it.')+' Budget fit is not known until the artist assesses the piece; this is not a quote.'
+ return effort+' '+budgetPriorityMessage(req)+' Your artist will confirm what fits; this is not a quote.'
 }
 function scopeOptions(req,est){
  const p=req.pricing
@@ -1660,12 +1689,15 @@ function renderPlanning(req){
   $('planningNote').textContent=planningMessage(req)
  }
  $('budgetAwareBox').hidden=!budget
- $('budgetAwareText').textContent=budget?(unknown?planningMessage(req):budgetFit(req,est)):''
+ $('budgetAwareText').textContent=budget?budgetPriorityMessage(req):''
+ $('reviewEnteredFit').hidden=!budget||unknown
+ $('reviewEnteredFit').textContent=budget&&!unknown?budgetFit(req,est):''
+ $('reviewPricingContext').hidden=!unknown
  // The unknown-price options already appear in the design step. For entered terms, show options at review.
  renderScopeOptions('reviewOptions',budget&&req.pricing.mode!=='unknown'?options:[])
 }
 function previewPlanRequest(){
- return {pricing:pricingData(),artistClass:$('artistClass').value,urgency:$('urgency').value,currency:$('currency').value,size:$('size').value,placement:areas.length===1?rateKey(areas[0]):null,areas:areas.map(a=>({...a})),styleCategory:$('style').value,colorMode:$('colorMode').value,detailLevel:$('detail').value,designSource:$('designSource').value,coverUp:$('coverUp').value}
+ return {pricing:pricingData(),scopePriority:$('budgetPriority').selectedOptions[0].textContent,artistClass:$('artistClass').value,urgency:$('urgency').value,currency:$('currency').value,size:$('size').value,placement:areas.length===1?rateKey(areas[0]):null,areas:areas.map(a=>({...a})),styleCategory:$('style').value,colorMode:$('colorMode').value,detailLevel:$('detail').value,designSource:$('designSource').value,coverUp:$('coverUp').value}
 }
 function refreshPlan(){if(pricingReady)renderPlanning(previewPlanRequest())}
 $('share').onclick=async()=>{
