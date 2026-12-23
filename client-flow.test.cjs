@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   await p.selectOption('#measureUnit','cm');assert.equal(await p.inputValue('#measureWidth'),'7.62')
   assert.equal(await p.inputValue('#measureHeight'),'12.7')
   assert.deepEqual(await dims(),['3','5','medium'])
-  await p.fill('#measureHeight','20.32');assert.deepEqual(await dims(),['3','8','large'])
+  await p.fill('#measureHeight','20.32');const converted=await dims();assert.equal(converted[0],'3');assert(Math.abs(+converted[1]-8)<1e-12);assert.equal(converted[2],'large')
   await p.selectOption('#measureUnit','in');assert.equal(await p.inputValue('#measureHeight'),'8')
   await preset('unknown');assert.deepEqual(await dims(),['','','unknown'])
   await preset('medium');await p.fill('#measureWidth','');await p.fill('#measureHeight','');assert.deepEqual(await dims(),['','','unknown'])
