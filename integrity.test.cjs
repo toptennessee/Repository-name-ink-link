@@ -1,0 +1,92 @@
+const {chromium,webkit,devices}=require('playwright'),assert=require('node:assert/strict')
+const url=process.env.INK_LINK_TEST_URL||require('node:url').pathToFileURL(__dirname+'/index.html').href
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=','base64')
+async function exercise(engine,options){
+ const browser=await engine.launch()
+ try{
+  const context=await browser.newContext({...options,reducedMotion:'reduce'})
+  const errors=[];let p
+  async function fresh(idea){
+   if(p)await p.close()
+   p=await context.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message))
+   await p.goto(url);await p.fill('#idea',idea)
+  }
+  const tab=n=>p.click('nav button:nth-child('+n+')')
+  async function place(region,spot,side,face){
+   await tab(2);await p.getByRole('button',{name:region,exact:true}).click()
+   await p.locator('.spot').selectOption(spot);await p.locator('.side').selectOption(side)
+   if(face)await p.locator('.face').selectOption(face)
+   await tab(3)
+  }
+  async function approve(){
+   await tab(4);assert(!(await p.isDisabled('#scopeOK')),await p.innerText('#pending'))
+   await p.check('#scopeOK');await p.click('#generate')
+   const result=await p.evaluate(()=>({message:currentMessageText,full:currentBriefText}))
+   assert.equal(await p.innerText('#midEstimate'),'')
+   assert(result.message.length<result.full.length)
+   assert(!result.message.includes('Snapshot ·')&&result.full.includes('Snapshot ·'))
+   return result
+  }
+  // 1. Actual unknowns survive; no silently manufactured style/detail.
+  await fresh('Moon on my inner left forearm. I am undecided about style and size.')
+  await place('Arm','Forearm','Left','Inner')
+  assert.equal(await p.inputValue('#style'),'unknown');assert.equal(await p.inputValue('#detail'),'unknown')
+  let r=await approve();assert(r.message.includes('Needs discussion / artist review')&&r.message.includes('Style · Undecided')&&r.message.includes('Detail · Undecided')&&r.message.includes('Size · Artist to advise'))
+  // 2. A contradictory structured choice cannot reach approved output.
+  await fresh('A cover-up over an old tattoo on my inner left forearm. My budget is $200 maximum.')
+  await place('Arm','Forearm','Left','Inner');await p.check('#hasBudget');await p.fill('#budgetAmount','500')
+  assert(await p.isVisible('#coverWarning'));assert(await p.isVisible('#budgetSuggestion'))
+  await tab(4);assert(await p.isDisabled('#scopeOK'));assert(await p.isDisabled('#generate'))
+  await p.click('#draft');r=await p.evaluate(()=>({message:currentMessageText,full:currentBriefText}))
+  assert(r.message.includes('Draft · selections not confirmed')&&r.message.includes('Existing tattoo · Needs review')&&r.message.includes('Budget · Needs review'))
+  await p.click('#back');await tab(3);await p.selectOption('#coverUp','review');await p.click('#useBudgetSuggestion')
+  assert.equal(await p.inputValue('#budgetAmount'),'200');assert(await p.isChecked('#hardBudget'))
+  r=await approve();assert(r.message.includes('$200 USD · maximum')&&r.message.includes('Artist to assess cover-up'))
+  // 3. Multi-session budget is kept as such, not compared to a total.
+  await fresh('I want a black and grey full sleeve on my left arm with botanicals and open skin. It needs to cover up an old tattoo on my upper arm. I am not sure about the exact style or dimensions. I can spend $500 per appointment, but I do not know the total budget.')
+  await place('Arm','Whole arm','Left','Wraps around')
+  await p.selectOption('#colorMode','black_gray');await p.selectOption('#coverUp','review')
+  await p.click('#useBudgetSuggestion');assert.equal(await p.inputValue('#budgetBasis'),'session')
+  await tab(4);assert(await p.isDisabled('#scopeOK'));await tab(2);await p.fill('#edges','Shoulder to wrist, wrapping the whole arm.');await tab(3)
+  assert.equal(await p.inputValue('#widthIn'),'')
+  assert(!(await p.innerText('#planningNote')).includes('project budget $500'))
+  r=await approve();assert(r.message.includes('$500 USD per appointment')&&r.message.includes('Total project budget · Not established')&&r.message.includes('Style · Undecided'))
+  console.log(engine.name()+' sleeve message:\n'+r.message)
+  // 4. Micro flash, exact budget and no cover-up negation.
+  await fresh('Simple lettering on my inner right wrist. No cover-up. My budget is $150 maximum.')
+  await place('Arm','Wrist','Right','Inner');await p.click('#sizeChoices button[data-size=tiny]');await p.fill('#measureWidth','1');await p.fill('#measureHeight','1')
+  await p.selectOption('#style','lettering');await p.selectOption('#detail','simple');await p.click('#useBudgetSuggestion')
+  assert(!(await p.isVisible('#coverWarning')));assert.match(await p.innerText('#planningNote'),/minimum/)
+  r=await approve();assert(r.message.includes('1 × 1 in')&&r.message.includes('$150 USD · maximum'))
+  // 5. Moving placement and complex detail; no made-up dollar number.
+  await fresh('Intricate moon on my left ribs.')
+  await place('Ribs','Upper side ribs','Left');await p.selectOption('#detail','complex');await p.click('#sizeChoices button[data-size=medium]')
+  assert.match(await p.innerText('#timeDriverText'),/Curved or moving areas.*Dense detail/)
+  r=await approve();assert(!r.message.includes('$'))
+  // 6. Local draft interruption and actual byte-for-byte image preservation.
+  await fresh('Moon on my inner left forearm. $125.50/session is my budget.')
+  await p.locator('#referenceFiles').setInputFiles({name:'moon.png',mimeType:'image/png',buffer:png})
+  await p.waitForFunction(()=>!referenceState.loading&&referenceState.items.length===1)
+  await place('Arm','Forearm','Left','Inner');await p.click('#useBudgetSuggestion')
+  assert.equal(await p.inputValue('#budgetAmount'),'125.5');assert.equal(await p.inputValue('#budgetBasis'),'session')
+  await p.click('#saveLocalDraft');await p.waitForFunction(()=>$('draftStatus').textContent.startsWith('Draft saved'))
+  await p.close();p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url)
+  await p.click('#resumeLocalDraft');await p.waitForFunction(()=>$('draftStatus').textContent.startsWith('Draft restored'))
+  assert.equal(await p.inputValue('#budgetBasis'),'session');assert.equal(await p.inputValue('#budgetAmount'),'125.5')
+  assert.equal(await p.inputValue('#style'),'unknown')
+  const restored=await p.evaluate(async()=>Array.from(new Uint8Array(await referenceState.items[0].file.arrayBuffer())))
+  assert.deepEqual(Buffer.from(restored),png)
+  r=await approve();assert(r.message.includes('moon.png')&&r.message.includes('$125.50 USD per appointment'))
+  // Additional cue precision and explicit reconciliation.
+  const cues=await p.evaluate(()=>[
+   coverCue('No cover-up. No scars.'),coverCue('Rework an old tattoo'),budgetCue('A budget of $1,200.50 per session.'),budgetCue('The artist quoted $500.'),budgetCue('$100 or $200'),budgetCue('USD $300 total.')
+  ])
+  assert.equal(cues[0],'');assert(cues[1]);assert.equal(cues[2].amount,1200.5);assert.equal(cues[2].basis,'session');assert(cues[3].ambiguous&&cues[4].ambiguous);assert.equal(cues[5].currency,'USD')
+  await fresh('A scar on my left ribs. Budget $350.');await place('Ribs','Upper side ribs','Left');await p.click('#confirmNoCover');await p.click('#keepBudgetChoice')
+  assert(!(await p.isVisible('#coverWarning')));assert(!(await p.isVisible('#budgetSuggestion')))
+  await tab(1);await p.fill('#idea','A scar on my left ribs. Budget $400.');await tab(4);assert(await p.isDisabled('#scopeOK'))
+  assert.deepEqual(errors,[])
+  console.log(engine.name()+' six integrity scenarios passed, including cue ambiguity, explicit overrides, invalidation and draft recovery.')
+ }finally{await browser.close()}
+}
+;(async()=>{await exercise(chromium,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});await exercise(webkit,devices['iPhone 13'])})().catch(e=>{console.error(e);process.exitCode=1})
