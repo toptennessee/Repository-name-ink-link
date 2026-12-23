@@ -115,9 +115,10 @@ nav button{min-height:44px}
 #assistStatus{font-size:14px}#assistQuestions{margin-top:15px}
 @media print{#assist{display:none!important}}
 
-#sizeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sizeChoices button{display:flex;align-items:center;text-align:left;gap:8px;padding:12px 8px}#sizeChoices svg{width:48px;height:50px;flex-shrink:0}#sizeChoices small{display:block;font-size:11px;margin-top:4px;line-height:1.3}#sizeChoices button:last-child{grid-column:1/-1}
+#sizeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sizeChoices button{display:flex;align-items:center;text-align:left;gap:8px;padding:12px 8px}#sizeChoices svg{width:36px;height:44px;flex-shrink:0}#sizeChoices small{display:block;font-size:11px;margin-top:4px;line-height:1.3}#sizeChoices button:last-child{grid-column:1/-1}
 #sizeChoices button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 #measureDetails{margin-top:12px}#sizeStanding{font-size:14px}
+#timeDrivers,#reviewTimeDrivers{font-size:14px;margin:12px 0;line-height:1.5}#timeDrivers strong,#reviewTimeDrivers strong{display:block;margin-bottom:4px;color:var(--ink)}
 #budgetSection{margin-top:20px}#budgetSection h3{font:normal 30px Georgia;letter-spacing:-.03em;margin:12px 0}
 #budgetSlider{padding-inline:0;min-height:44px;accent-color:var(--accent)}#budgetOut{display:inline;color:var(--accent)}
 #terms{margin:15px 0}#terms label{margin-top:13px}#terms p{font-size:14px}
@@ -228,12 +229,12 @@ nav button{min-height:44px}
   <div class="page"><h2>shape the piece.</h2><p>Start with the space it covers. Add your budget or artist’s terms when you have them.</p>
 <section aria-label="Size"><p>How much space should it cover?</p>
 <div id="sizeChoices" role="group" aria-label="Approximate footprint"></div>
-<p class="hint">Choose a visual reference or add measurements below. Hands, bodies and screens vary. The artist will check the fit and how the design wraps.</p>
-<details id="measureDetails"><summary>I have measurements</summary>
+<p class="hint">Choose a starting size by its longest side, or type your own dimensions. Tapping a size replaces both dimensions.</p>
+<div id="measureDetails">
 <label for="measureUnit">Units<select id="measureUnit"><option value="in">Inches</option><option value="cm">Centimetres</option></select></label>
 <div class="grid dims"><label>Width<input id="measureWidth" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label><label>Height<input id="measureHeight" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label></div>
-<p class="hint" id="measureHint">Measure the widest and tallest parts of the whole design.</p><button type="button" id="clearMeasurements">Use a visual reference instead</button>
-</details>
+<p class="hint" id="measureHint">Width and height are approximate until your artist checks the fit. Choose Artist to advise if you are unsure.</p>
+</div>
 <p id="sizeStanding" role="status"></p>
 <input type="hidden" id="widthIn"><input type="hidden" id="heightIn">
 </section>
@@ -245,9 +246,9 @@ nav button{min-height:44px}
         <option value="extra_large">Extra large · 10+ in or full limb / back</option>
       <option value="unknown" selected>Artist to advise</option></select>
 <section id="budgetSection"><h3>What feels comfortable?</h3><p id="budgetNotice" role="status"></p>
-<label><input type="checkbox" id="hasBudget"> Add my total project budget</label>
+<label><input type="checkbox" id="hasBudget"> Explore a budget (optional)</label>
 <div id="budgetControls" hidden>
-<label for="budgetSlider">Explore a budget <output id="budgetOut"></output></label>
+<label for="budgetSlider">Total project budget <output id="budgetOut"></output></label>
 <input id="budgetSlider" type="range" min="0" max="5000" step="50" value="500">
 <label>Or enter an amount <span id="budgetCurrency">USD</span><input id="budgetAmount" type="number" inputmode="decimal" min=".01" max="1000000" step=".01" value="500"></label>
 <label><input type="checkbox" id="hardBudget"> This is my maximum</label>
@@ -294,6 +295,7 @@ nav button{min-height:44px}
 
 
   </div>
+<div id="timeDrivers" hidden><strong>What adds time here?</strong><span id="timeDriverText"></span></div>
 <details><summary>Design source, timing & currency</summary><div class="grid two">    <div>
       <label for="designSource">Design source</label><select id="designSource">
         <option value="flash">Flash / repeatable design</option>
@@ -321,9 +323,9 @@ nav button{min-height:44px}
     </div></div></details>
   <div class="grid" style="margin-top:10px">
 <section id="planningCard"><span class="eyebrow">a starting point</span><h3 id="planningTotal">Start with the scope</h3><p id="planningNote" role="status"></p><div id="scopeOptionsBox" hidden><p id="scopeOptionsTitle"><strong>Ways to approach your budget</strong></p><ul id="scopeOptions"></ul></div><details><summary>How this planning range works</summary><p id="planningAssumptions"></p><p>This illustration helps compare scope and budget. It is not an artist’s quote or an average market price.</p></details></section>
-<details id="terms"><summary>Have your artist’s pricing?</summary>
-<p>Enter the terms you were given. If you’re still choosing an artist, leave this open for consultation.</p>
-<label for="billing">How do they charge?<select id="billing"><option value="unknown">Ask the artist</option><option value="hourly">By the hour</option><option value="piece">By the piece</option><option value="session">By the session / day</option><option value="example">Explore example pricing</option></select></label>
+<details id="terms"><summary id="termsSummary">Have your artist’s pricing? (optional)</summary>
+<p>Only enter rates or prices your artist gave you. Otherwise, leave pricing for your consultation.</p>
+<label for="billing">Pricing method<select id="billing"><option value="unknown">Ask the artist</option><option value="hourly">By the hour</option><option value="piece">By the piece</option><option value="session">By the session / day</option><option value="example">Use an illustrative example instead</option></select></label>
 <div id="hourlyTerms" hidden><label>Rate per hour<input id="hourRate" type="number" inputmode="decimal" min=".01" max="1000000" step=".01"></label><div class="grid dims"><label>Estimated hours, from<input id="timeFrom" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label><label>Up to<input id="timeTo" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label></div><p class="hint">Use the artist’s time range. Their estimate should already include detail, palette and placement.</p><label>Project minimum (optional)<input id="minimum" type="number" inputmode="decimal" min="0" max="1000000" step=".01"></label><label>Additional design fee (optional)<input id="designFee" type="number" inputmode="decimal" min="0" max="1000000" step=".01"></label></div>
 <div id="pieceTerms" hidden><label>Total piece price<input id="piecePrice" type="number" inputmode="decimal" min=".01" max="10000000" step=".01"></label><p class="hint">Use the total quoted for this scope. Size, detail and color are already part of that price.</p></div>
 <div id="sessionTerms" hidden><label>Price per session / day<input id="sessionPrice" type="number" inputmode="decimal" min=".01" max="1000000" step=".01"></label><label>Number of sessions<input id="sessionCount" type="number" inputmode="numeric" min="1" max="1000" step="1"></label><p class="hint">Count every session needed to finish this piece. If the total is unknown, request an artist review.</p></div>
@@ -337,7 +339,7 @@ nav button{min-height:44px}
     </div>
 
 </div></div><div class="page"><h2>one last look.</h2><p id="readout"></p><div class="grid"><div id="conflict" hidden><p id="warning"></p><label><input type="checkbox" id="resolved"> I checked the wording and the selected placement is correct.</label></div>
-    <div id="budgetAwareBox" hidden><p id="budgetAwareText"></p><ul id="reviewOptions" hidden></ul><label>What matters most?<select id="budgetPriority"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select></label></div><div id="scope"><b>Check the brief</b><p id="review"></p><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div><br>
+    <div id="budgetAwareBox" hidden><p id="budgetAwareText"></p><ul id="reviewOptions" hidden></ul><label>What matters most?<select id="budgetPriority"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select></label></div><div id="scope"><b>Check the brief</b><p id="review"></p><div id="reviewTimeDrivers" hidden><strong>What adds time here?</strong><span id="reviewTimeDriverText"></span></div><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div><br>
     <label><input id="scopeOK" type="checkbox"> I checked the location, side, size and design for one connected piece.</label></div>
     <button id="draft">Prepare a draft without pricing</button>
     <p class="hint">Share this brief when you are ready. Entered prices and example estimates need confirmation from the artist.</p>
@@ -377,7 +379,7 @@ nav button{min-height:44px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-budget-r1";
+const APP_REVISION="2026-12-23-flow-r1";
 
 const BASE = {
   apprentice: {
@@ -551,11 +553,11 @@ function shadowCheck(){
  return flags
 }
 const sizeRefs=[
- ['tiny','Coin area','A small accent','<circle cx="35" cy="29" r="16"/>'],
- ['small','Card area','A card-shaped footprint','<rect x="9" y="13" width="52" height="32" rx="4"/>'],
- ['medium','Palm area','The centre of a hand','<path d="M20 50V24Q20 17 24 22V9Q28 2 31 10V22V5Q35 0 38 6V23V9Q43 4 45 11V29Q54 17 56 24L47 49Q35 59 20 50Z"/>'],
- ['large','Hand area','A hand with fingers','<path d="M17 54V26Q17 20 22 25V10Q26 4 29 12V24V5Q33 0 36 6V25V10Q41 4 43 12V29Q53 18 55 25L46 54Z"/>'],
- ['extra_large','Larger coverage','Full limb, back or custom','<path d="M22 4L14 14L9 36L17 40L23 27V56H47V27L53 40L61 36L56 14L48 4L41 10H29Z"/>'],
+ ['tiny','Tiny · up to 2 in','Coin / small accent','<circle cx="35" cy="29" r="16"/>',1.5,1.5],
+ ['small','Small · 2–4 in','Card area','<rect x="9" y="13" width="52" height="32" rx="4"/>',2,3.5],
+ ['medium','Medium · 4–6 in','Index card / small phone','<rect x="19" y="5" width="32" height="52" rx="5"/><path d="M29 11H41M30 51H40"/>',3,5],
+ ['large','Large · 6–10 in','Hand / small notebook','<path d="M17 54V26Q17 20 22 25V10Q26 4 29 12V24V5Q33 0 36 6V25V10Q41 4 43 12V29Q53 18 55 25L46 54Z"/>',4,8],
+ ['extra_large','Extra large · 10+ in','Larger coverage / full limb','<path d="M22 4L14 14L9 36L17 40L23 27V56H47V27L53 40L61 36L56 14L48 4L41 10H29Z"/>',8,12],
  ['unknown','Artist to advise','We can decide together','<circle cx="35" cy="30" r="19"/><path d="M29 23Q29 16 36 17Q48 19 37 29L35 33M35 39V42"/>']
 ]
 let sizingReady=false
@@ -564,7 +566,6 @@ function displayMeasurements(){
  if(!$('measureWidth'))return
  const factor=$('measureUnit').value==='cm'?2.54:1
  for(let [raw,shown] of [['widthIn','measureWidth'],['heightIn','measureHeight']])$(shown).value=$(raw).value?String(Math.round(+$(raw).value*factor*100)/100):''
- if($('widthIn').value||$('heightIn').value)$('measureDetails').open=true
 }
 function syncSizing(){
  const w=$('widthIn').value,h=$('heightIn').value,full=areas.some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))
@@ -573,15 +574,15 @@ function syncSizing(){
  document.querySelectorAll('#sizeChoices button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.size===$('size').value))
  if($('sizeStanding')){
   const ref=sizeRefs.find(r=>r[0]===$('size').value)
-  $('sizeStanding').textContent=(w&&h?'Measured footprint · '+measurementLabel():ref[1]+' · approximate footprint')+(full?' · Full coverage needs artist time confirmation.':'')
+  $('sizeStanding').textContent=(w||h?measurementLabel()+' · '+ref[1]:ref[1]+(full?'':' · '+ref[2]))+(full?' · Full coverage needs artist assessment.':'')
  }
 }
 function measurementLabel(){
  const w=$('widthIn').value,h=$('heightIn').value
- if(!w&&!h)return 'Visual reference · '+sizeRefs.find(r=>r[0]===$('size').value)[1]
+ if(!w&&!h)return 'Approximate size · '+sizeRefs.find(r=>r[0]===$('size').value)[1]
  const factor=$('measureUnit').value==='cm'?2.54:1
  const fmt=v=>v?String(Math.round(+v*factor*100)/100):'?'
- return fmt(w)+' × '+fmt(h)+' '+($('measureUnit').value==='cm'?'cm':'in')
+ return 'Approximate dimensions · '+fmt(w)+' × '+fmt(h)+' '+($('measureUnit').value==='cm'?'cm':'in')
 }
 function measuredInput(event){
  const factor=$('measureUnit').value==='cm'?1/2.54:1
@@ -590,22 +591,25 @@ function measuredInput(event){
   const n=$(shown).value
   $(raw).value=n?String(Number(n)*factor):''
  }
+ if(!$('widthIn').value&&!$('heightIn').value)$('size').value='unknown'
  syncSizing()
  invalidate()
 }
 function setupSizing(){
- for(const [value,title,detail,shape] of sizeRefs){
+ for(const [value,title,detail,shape,w,h] of sizeRefs){
   let b=document.createElement('button');b.type='button';b.dataset.size=value;b.innerHTML='<svg viewBox="0 0 70 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">'+shape+'</svg>'
   let span=document.createElement('span'),small=document.createElement('small');span.textContent=title;small.textContent=detail;span.append(small);b.append(span)
   b.onclick=()=>{
-   $('widthIn').value=$('heightIn').value='';displayMeasurements();$('size').value=value
-   if(helperState){manuallyEdited.add('size');manuallyEdited.add('widthIn');manuallyEdited.add('heightIn')}
+   const full=areas.some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))
+   // A full limb or back has no useful generic width/height. Retain the coverage tier.
+   const useStarter=w&&!(full&&value==='extra_large')
+   $('widthIn').value=useStarter?String(w):'';$('heightIn').value=useStarter?String(h):'';displayMeasurements();$('size').value=value
+   if(helperState){for(const field of ['size','widthIn','heightIn']){manuallyEdited.add(field);delete helperState.owned[field]}}
    invalidate();if(helperState)previewBrief()
   };$('sizeChoices').append(b)
  }
  $('measureUnit').onchange=()=>{displayMeasurements();invalidate()}
  $('measureWidth').oninput=$('measureHeight').oninput=measuredInput
- $('clearMeasurements').onclick=()=>{$('widthIn').value=$('heightIn').value='';displayMeasurements();$('measureDetails').open=false;invalidate();if(helperState)previewBrief()}
  sizingReady=true;syncSizing()
 }
 function pricingData(){
@@ -630,6 +634,7 @@ function budgetText(p,currency=$('currency').value){
 }
 function renderTerms(){
  const mode=$('billing').value
+ $('termsSummary').textContent=mode==='unknown'?'Have your artist’s pricing? (optional)':mode==='example'?'Illustrative example · edit':'Artist pricing · '+$('billing').selectedOptions[0].textContent+' · edit'
  for(let [id,type] of [['hourlyTerms','hourly'],['pieceTerms','piece'],['sessionTerms','session'],['exampleTerms','example']])$(id).hidden=mode!==type
  $('depositTerms').hidden=!['hourly','piece','session'].includes(mode)
  $('budgetControls').hidden=!$('hasBudget').checked
@@ -704,7 +709,7 @@ function reviewScope(s,name,z){
  if(areas.some(a=>['Whole arm','Whole leg','Full back'].includes(a.spot))&&$('size').value!=='extra_large')questions.push('Choose Extra large for a full limb or back, or narrow the placement.')
  const w=el('widthIn').value,h=el('heightIn').value
  if(w||h){
-  if(!w||!h||![w,h].every(v=>Number.isFinite(+v)&&+v>0&&+v<=150))questions.push('Enter two positive measurements up to 150 inches (381 cm), or choose a visual reference.')
+  if(!w||!h||![w,h].every(v=>Number.isFinite(+v)&&+v>0&&+v<=150))questions.push('Enter two positive dimensions up to 150 inches (381 cm), or choose a starting size.')
  }
 
  return questions
@@ -743,7 +748,7 @@ function check(){
  $('warning').textContent=flags.join(' ')+' Check the selection or confirm your meaning.'
  if(flags.length&&!$('resolved').checked)gaps.push('Review the wording above.')
  const place=[...z,edge,adding?'Extension pending':''].filter(Boolean).join('\n')||'Placement pending'
- $('review').textContent=place+'\n'+measure+' · '+sizeRefs.find(r=>r[0]===$('size').value)[1]+'\n'+['style','detail','colorMode','designSource','coverUp'].map(id=>$(id).selectedOptions[0].textContent).join(' / ')
+ $('review').textContent=place+'\n'+measure+($('widthIn').value||$('heightIn').value?' · '+sizeRefs.find(r=>r[0]===$('size').value)[1]:'')+'\n'+['style','detail','colorMode','designSource','coverUp'].map(id=>$(id).selectedOptions[0].textContent).join(' / ')
  $('pending').textContent=gaps.join(' ')||(pricing.mode==='unknown'?'Your artist will confirm pricing. Your budget and scope will travel with this request.':pricing.mode==='example'&&(!key||!SIZE[$('size').value])?'Example pricing needs a supported placement and a size reference. Prepare an artist review.':'')
  $('scopeOK').disabled=!!gaps.length
  if(gaps.length)$('scopeOK').checked=false
@@ -1311,8 +1316,27 @@ function renderScopeOptions(listId,options){
  }
  list.hidden=!options.length
 }
+function timeDrivers(req){
+ const parts=req.areas||[],drivers=[]
+ if(req.coverUp&&req.coverUp!=='none')drivers.push('Cover-up: the artist needs to assess the old ink and plan coverage before estimating time.')
+ if(parts.length>1||parts.some(a=>a.face==='Wraps around'||['Whole arm','Whole leg','Full back'].includes(a.spot)))drivers.push('Wrap or extended coverage: fitting and aligning the stencil across the body can take extra setup.')
+ if(parts.some(a=>a.name==='Ribs'||['Elbow','Inner elbow','Knee','Behind knee','Shoulder cap','Neck','Nape','Knuckles','Wrist','Ankle'].includes(a.spot)))drivers.push('Curved or moving areas: positioning and keeping the skin steady can take extra time.')
+ else if(parts.some(a=>['Hand','Foot','Head & neck'].includes(a.name)))drivers.push('Small or hard-to-reach surfaces can need more careful positioning.')
+ if(req.detailLevel==='complex')drivers.push('Dense detail: closely spaced lines and shading need careful, precise work.')
+ else if(req.styleCategory==='realism')drivers.push('Realism: building smooth shading and contrast can take more time.')
+ if(req.colorMode==='full_color'||req.colorMode==='limited_color')drivers.push('Color: applying, blending or filling color can add work, depending on how much is used.')
+ return drivers
+}
+function renderTimeDrivers(req){
+ const drivers=timeDrivers(req)
+ for(const [box,content] of [['timeDrivers','timeDriverText'],['reviewTimeDrivers','reviewTimeDriverText']]){
+  $(box).hidden=!drivers.length
+  $(content).textContent=drivers.join(' ')
+ }
+}
 function renderPlanning(req){
  if(!pricingReady||!$('planningCard'))return
+ renderTimeDrivers(req)
  const plan=req.pricing.mode==='unknown'?planEstimate(req):null
  const est=req.pricing.mode==='unknown'?null:projectEstimate(req)
  $('planningCard').hidden=req.pricing.mode!=='unknown'
@@ -1324,7 +1348,7 @@ function renderPlanning(req){
   $('planningTotal').textContent=plan&&!plan.coverage?money(plan.low,req.currency)+' – '+money(plan.high,req.currency):plan?.review?'Cover-up consultation':plan?.coverage?'Plan the sessions':'Start with the scope'
   $('planningNote').textContent=planningMessage(req,plan)
   $('planningAssumptions').textContent=plan&&!plan.coverage?
-   'Example calculation in USD · '+plan.timeLow+'–'+plan.timeHigh+' assumed hours × $180–$250/hour + '+money(plan.fee,req.currency)+' example design fee. Assumed hours come from this app’s size, style, palette and detail multipliers. This model is uncalibrated. '+(!plan.placementKnown?'Placement uses an extra assumption. ':'')+'Images do not change the price.':
+   'Example calculation in USD · '+plan.timeLow+'–'+plan.timeHigh+' assumed hours × $180–$250/hour + '+money(plan.fee,req.currency)+' example design fee. Assumed hours come from this app’s size, placement, style, palette, detail and cover-up multipliers. The time notes explain possible work, not extra charges. This model is uncalibrated. '+(!plan.placementKnown?'Placement uses an extra assumption. ':'')+'Images do not change the price.':
    'For context, one hypothetical four-hour session at $180–$250/hour is $720–$1,000 before fees. This does not predict the number of sessions your piece requires. Use an artist’s estimate when available.'
  }
  $('budgetAwareBox').hidden=!budget
@@ -1524,7 +1548,6 @@ $('resumeLocalDraft').onclick=async()=>{
   $('budgetNotice').textContent=''
   referenceState.items.forEach(r=>URL.revokeObjectURL(r.url))
   referenceState.items=staged;staged=[];referenceState.revision++
-  $('measureDetails').open=!!($('widthIn').value||$('heightIn').value)
   $('terms').open=$('billing').value!=='unknown'
   displayMeasurements();drawAreas();renderReferences();renderTerms();previewBrief()
   // Retain the entered terms but require a new check. A saved draft is not approval or booking.
