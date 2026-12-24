@@ -22,6 +22,7 @@ jobs:
         run: |
           node draft-logic.test.cjs
           node budget-logic.test.cjs
+          node artist-logic.test.cjs
       - name: Browser regressions
         run: |
           node brief-assist.test.cjs
@@ -35,3 +36,4 @@ jobs:
           node cohesive-flow.test.cjs
           node studio-mobile.test.cjs
           node integrity.test.cjs
+          node artist-setup.test.cjs
