@@ -53,23 +53,22 @@ async function verify(engine,options){
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
    assert(await p.locator('.select-grid').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)))
   }
-  // The last review text must scroll entirely above the real fixed dock,
-  // including when button text wraps or the mobile viewport gets shorter.
+  // The review action is in the document flow, not under a fixed footer.
   await tab(4)
   for(const [width,height,fontScale] of [[320,568,1],[375,667,1],[390,844,1],[430,932,1],[320,568,1.5],[844,390,1]]){
    await p.setViewportSize({width,height})
    await p.evaluate(scale=>{document.querySelector('#generate').style.fontSize=(16*scale)+'px'},fontScale)
-   await p.waitForFunction(()=>{
-    const dock=document.querySelector('.dock')
-    return Math.abs(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock-height'))-dock.getBoundingClientRect().height)<=1
-   })
-   await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight))
-   const clearance=await p.evaluate(()=>{
-    const page=document.querySelector('.page:not([hidden])'),last=page.lastElementChild,dock=document.querySelector('.dock')
-    return {bottom:last.getBoundingClientRect().bottom,top:dock.getBoundingClientRect().top}
-   })
-   assert(clearance.top-clearance.bottom>=16,engine.name()+' review footer clearance at '+width+'x'+height+': '+JSON.stringify(clearance))
+   await p.locator('#generate').scrollIntoViewIfNeeded()
+   assert(await p.locator('#generate').isEnabled());assert(!(await p.locator('.dock').isVisible()))
+   assert(await p.locator('#generate').evaluate(btn=>{
+    const r=btn.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+    return r.width>0&&r.height>=44&&(hit===btn||btn.contains(hit))
+   }),engine.name()+' reachable unoccluded action at '+width+'x'+height)
   }
+  await p.locator('#generate').tap()
+  assert(await p.isVisible('#packetCard'))
+  assert.equal(await p.innerText('#resultTitle'),'Project draft')
+  await p.click('#back')
   const desktop=await browser.newPage({viewport:{width:1024,height:900},reducedMotion:'reduce'})
   await desktop.goto(url)
   await desktop.click('nav button:nth-child(3)')
