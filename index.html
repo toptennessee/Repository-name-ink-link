@@ -78,7 +78,9 @@ button:disabled{opacity:.55}
 #guide:not([hidden]),#scope,#conflict,.packet,details{background:#151516;border:1px solid #343435;border-radius:16px;padding:15px}
 #parts article{display:grid;grid-template-columns:1fr 1fr}#parts label:first-of-type{grid-column:1/-1}#parts label{min-width:0}
 #parts select{padding:11px 7px}
-#addArea,#draft{width:100%;color:var(--accent);background:none}
+#addArea{width:100%;color:var(--accent);background:none}
+#generate{width:100%;min-height:56px;touch-action:manipulation;margin-bottom:4px}
+#briefActionError{color:#f3c088;overflow-wrap:anywhere}
 #scope p{color:var(--ink)}#scope #pending{color:#f3c088}
 #requestCard>section{margin:0;padding:0;border:none}
 
@@ -554,17 +556,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   <div class="grid" style="margin-top:10px">
 <section id="artistDesignNotice" class="flow-panel" hidden><h3 class="flow-title">Check the artist’s preferences</h3><p id="artistDesignNoticeText" role="status"></p><p class="hint">Nothing has been changed. You can say what you are open to adapting in Review.</p></section>
 <section id="planningCard"><h3 id="planningTotal">Start with the scope</h3><p id="planningNote" role="status"></p><div id="scopeOptionsBox" hidden><p id="scopeOptionsTitle"><strong>If the scope needs adjusting</strong></p><ul id="scopeOptions"></ul></div><details><summary>How effort guidance works</summary><p id="planningAssumptions">Size, detail, placement and coverage help explain the work involved. They cannot establish a reliable number of hours or sessions without the artist assessing the actual design.</p></details></section>
-<details id="terms" class="flow-panel"><summary id="termsSummary">Have your artist’s pricing? (optional)</summary>
-<p>Only enter rates or prices your artist gave you. Otherwise, leave pricing for your consultation.</p>
-<label for="billing">Pricing method<select id="billing"><option value="unknown">Ask the artist</option><option value="hourly">By the hour</option><option value="piece">By the piece</option><option value="session">By the session / day</option><option value="example">Use an illustrative example instead</option></select></label>
-<div id="hourlyTerms" hidden><label>Rate per hour<input id="hourRate" type="number" inputmode="decimal" min=".01" max="1000000" step=".01"></label><div class="grid dims"><label>Estimated hours, from<input id="timeFrom" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label><label>Up to<input id="timeTo" type="number" inputmode="decimal" min=".01" max="10000" step=".01"></label></div><p class="hint">Use the artist’s time range. Their estimate should already include detail, palette and placement.</p><label>Project minimum (optional)<input id="minimum" type="number" inputmode="decimal" min="0" max="1000000" step=".01"></label><label>Additional design fee (optional)<input id="designFee" type="number" inputmode="decimal" min="0" max="1000000" step=".01"></label></div>
-<div id="pieceTerms" hidden><label>Total piece price<input id="piecePrice" type="number" inputmode="decimal" min=".01" max="10000000" step=".01"></label><p class="hint">Use the total quoted for this scope. Size, detail and color are already part of that price.</p></div>
-<div id="sessionTerms" hidden><label>Price per session / day<input id="sessionPrice" type="number" inputmode="decimal" min=".01" max="1000000" step=".01"></label><label>Number of sessions<input id="sessionCount" type="number" inputmode="numeric" min="1" max="1000" step="1"></label><p class="hint">Count every session needed to finish this piece. If the total is unknown, request an artist review.</p></div>
-<div id="exampleTerms" hidden><p>Uncalibrated example rates and multipliers, not typical prices or an artist quote. Real prices may be very different. Figures use the selected currency without exchange conversion.</p><label>Example artist tier<select id="artistClass"><option value="apprentice">Apprentice example</option><option value="working_artist" selected>Working artist example</option></select></label></div>
-<div id="depositTerms" hidden><label>Deposit percentage (optional)<input id="depositPercent" type="number" inputmode="decimal" min="0" max="100" step=".01"></label><p class="hint">Credited against the total. Leave blank if the policy is unknown.</p>
-<label><input id="termsOK" type="checkbox"> I checked these entered terms in <span class="termCurrency">USD</span> for this version of the design.</label></div>
-<p id="pricingHint" role="status"></p>
-</details>
+
     <div class="flow-panel">
       <label for="notes" class="flow-title">Optional notes</label><textarea id="notes" placeholder="Describe the idea, references, mood, must-haves, or concerns."></textarea>
     </div>
@@ -576,18 +568,19 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
  <div id="review" class="brief-card"></div>
  <div id="reviewTimeDrivers" class="flow-panel" hidden><strong>What adds time here?</strong><span id="reviewTimeDriverText"></span></div>
  <div id="budgetAwareBox" class="flow-panel" hidden>
- <label for="budgetPriority">What matters most?</label><select id="budgetPriority" aria-describedby="budgetAwareText"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select>
+ <label for="budgetPriority">What matters most?</label><select id="budgetPriority" aria-describedby="budgetAwareText"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option></select>
  <p id="budgetAwareText" role="status"></p><p id="reviewEnteredFit" hidden></p><ul id="reviewOptions" hidden></ul>
  </div>
  <section id="artistCompatibility" class="flow-panel" aria-labelledby="artistCompatibilityTitle" hidden><h3 id="artistCompatibilityTitle" class="flow-title">Artist compatibility</h3><p class="hint">Your request stays as entered. Choosing to adapt does not change your selections or budget. These preferences are not a booking decision.</p><div id="artistCompatibilityRows"></div></section>
  <div id="reviewPricingContext" class="flow-panel"><h3 class="flow-title">What goes into your tattoo?</h3><p>Custom drawing, fitting the design to your body, stencil preparation and sterile setup all take skill and time before tattooing begins.</p><p>Artists may price by the piece, hour or session. A shop minimum is the smallest charge for an appointment, even for a tiny tattoo, because setup and supplies are still needed. Detail, size and body placement can add work. Your artist confirms your price.</p></div>
  <div class="flow-panel review-approval"><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div>
- <label><input id="scopeOK" type="checkbox"> I checked my request. Anything undecided can be discussed with my artist.</label></div>
+ <p class="hint" id="briefActionNote">Creating your brief confirms the selections you made. Undecided details remain open for discussion. This is not a booking.</p>
+ <button type="button" class="primary" id="generate" aria-describedby="pending briefActionNote">Create my tattoo brief</button>
+ <p id="briefActionError" role="alert" hidden></p></div>
 </div>
-<button id="draft">Create an unconfirmed draft</button>
-<p class="hint">Share this brief when you are ready. Entered prices and example estimates need confirmation from the artist.</p>
+<p class="hint">Share your brief when you’re ready. Your artist confirms the price and availability.</p>
 </div>
-</div><div class="dock"><div><button id="prev" aria-label="Previous step">←</button><button class="primary" id="forward">Choose placement →</button>    <button class="primary" id="generate" disabled>See estimate</button>
+</div><div class="dock"><div><button id="prev" aria-label="Previous step">←</button><button class="primary" id="forward">Choose placement →</button>
 </div></div></section>
 
 <section class="card hide" id="packetCard">
@@ -609,7 +602,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   </dl>
 
   </section>
-  <details id="compare"></details><div id="resultReferences" role="group" aria-label="Reference photos"></div><button class="primary" id="share">Share with artist ↗</button><p id="shareStatus" role="status"></p><p class="hint" id="originalPrivacy" hidden>Sharing can attach the original files and any marked copies. Originals may include camera metadata such as location. Check your photo sharing settings before sending.</p>
+  <details id="compare" hidden></details><div id="resultReferences" role="group" aria-label="Reference photos"></div><button class="primary" id="share">Share with artist ↗</button><p id="shareStatus" role="status"></p><p class="hint" id="originalPrivacy" hidden>Sharing can attach the original files and any marked copies. Originals may include camera metadata such as location. Check your photo sharing settings before sending.</p>
 
   <div class="divider"></div>
 
@@ -625,7 +618,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-placement-marking-r1";
+const APP_REVISION="2026-12-23-client-review-r1";
 
 const BASE = {
   apprentice: {
@@ -1131,37 +1124,20 @@ $('useBudgetSuggestion').onclick=()=>{
  $('budgetAmount').oninput()
 }
 function pricingData(){
- const val=id=>$(id).value,positive=id=>val(id)!==''&&$(id).validity.valid&&+val(id)>0
- let mode=$('billing').value,issues=[],hasBudget=$('hasBudget').checked
- if(hasBudget&&!positive('budgetAmount'))issues.push('Enter a positive project budget or turn it off.')
- if(['hourly','piece','session'].includes(mode)){
-  if(mode==='hourly'){
-   if(!['hourRate','timeFrom','timeTo'].every(positive))issues.push('Add the hourly rate and both time estimates, or choose Ask the artist.')
-   else if(+$('timeTo').value<+$('timeFrom').value)issues.push('The upper time estimate must be at least the lower estimate.')
-   for(const id of ['minimum','designFee'])if(val(id)!==''&&!$(id).validity.valid)issues.push('Check the minimum and design fee.')
-  }
-  if(mode==='piece'&&!positive('piecePrice'))issues.push('Add the quoted total or choose Ask the artist.')
-  if(mode==='session'&&(!positive('sessionPrice')||!positive('sessionCount')))issues.push('Add the session price and a whole number of sessions, or choose Ask the artist.')
-  if(val('depositPercent')!==''&&!$('depositPercent').validity.valid)issues.push('Deposit percentage must be between 0 and 100.')
-  if(!$('termsOK').checked)issues.push('Check the entered terms for this version before calculating.')
- }
- return {mode,issues,hasBudget,basis:$('budgetBasis').value,budget:hasBudget?+$('budgetAmount').value:null,hard:$('hardBudget').checked,rate:+val('hourRate'),from:+val('timeFrom'),to:+val('timeTo'),minimum:+val('minimum'),fee:+val('designFee'),piece:+val('piecePrice'),perSession:+val('sessionPrice'),sessions:+val('sessionCount'),deposit:val('depositPercent')===''?null:+val('depositPercent')}
+ const hasBudget=$('hasBudget').checked,value=$('budgetAmount')
+ const issues=hasBudget&&(!value.value||!value.validity.valid||+value.value<=0)?['Enter a positive project budget or turn it off.']:[]
+ // No client-entered quote or illustrative pricing can become an active estimate.
+ return {mode:'unknown',issues,hasBudget,basis:$('budgetBasis').value,budget:hasBudget?+value.value:null,hard:$('hardBudget').checked}
 }
 function budgetText(p,currency=$('currency').value){
  return p.hasBudget?'Client '+(p.basis==='session'?'per-appointment budget ':'project budget ')+money(p.budget,currency)+' '+currency+(p.hard?' · maximum':' · preferred'):'Budget left open'
 }
 function renderTerms(){
- const mode=$('billing').value
- $('termsSummary').textContent=mode==='unknown'?'Have your artist’s pricing? (optional)':mode==='example'?'Illustrative example · edit':'Artist pricing · '+$('billing').selectedOptions[0].textContent+' · edit'
- for(let [id,type] of [['hourlyTerms','hourly'],['pieceTerms','piece'],['sessionTerms','session'],['exampleTerms','example']])$(id).hidden=mode!==type
- $('depositTerms').hidden=!['hourly','piece','session'].includes(mode)
  $('budgetControls').hidden=!$('hasBudget').checked
  $('budgetBasisLabel').textContent=$('budgetBasis').value==='session'?'Budget per appointment':'Total project budget'
  $('budgetOut').textContent=money(+$('budgetAmount').value)+' '+$('currency').value
  $('budgetCurrency').textContent=$('currency').value
- document.querySelectorAll('.termCurrency').forEach(n=>n.textContent=$('currency').value)
  $('budgetSlider').setAttribute('aria-valuetext',money(+$('budgetAmount').value)+' '+$('currency').value)
- $('pricingHint').textContent=mode==='unknown'?'The artist will confirm a price. You can send your scope and budget now.':mode==='example'?'Example pricing will be labelled in your brief.':pricingData().issues.join(' ')
 }
 function exampleReady(req){return !!(req.placement&&SIZE[req.size]&&STYLE[req.styleCategory]&&DETAIL[req.detailLevel]&&COLOR[req.colorMode]&&Object.hasOwn(DESIGN,req.designSource)&&COVER[req.coverUp])}
 function projectEstimate(req){
@@ -1204,16 +1180,6 @@ $('budgetAmount').oninput=()=>{
  $('budgetSlider').max=String(Math.max(5000,Math.ceil(n/50)*50));$('budgetSlider').step=n%50===0?'50':'.01';$('budgetSlider').value=String(Math.max(0,n))
  renderTerms();invalidate()
 }
-$('billing').onchange=()=>{$('termsOK').checked=false;renderTerms();invalidate()}
-let scopedSnapshot=''
-function invalidateTerms(){
- const fingerprint=JSON.stringify([$('idea').value,areas,measurementOrigins,referenceState?.revision||0,$('style').value==='lettering'?$('exactLettering').value:'',...['size','style','detail','colorMode','designSource','coverUp','widthIn','heightIn','edges','notes','urgency','targetDate','currency'].map(id=>$(id).value)])
- if(scopedSnapshot&&scopedSnapshot!==fingerprint)$('termsOK').checked=false
- scopedSnapshot=fingerprint
- renderTerms()
-}
-document.querySelectorAll('#terms input').forEach(n=>n.addEventListener('input',e=>{if(e.target.id!=='termsOK')$('termsOK').checked=false;renderTerms();invalidate()}))
-
 function reviewScope(s,name,z){
  let questions=[],edge=el('edges').value.trim()
  if(!name)questions.push('Describe the design.')
@@ -1245,7 +1211,7 @@ function rateKey(a){
 }
 function invalidate(){
  $('resolved').checked=false
- $('scopeOK').checked=false
+ $('briefActionError').hidden=true
  check()
 }
 function localDateISO(date=new Date()){
@@ -1285,7 +1251,7 @@ function letteringStanding(lettering,confirmed){
 }
 function check(){
  const lettering=syncLettering()
- if(sizingReady){syncSizing();invalidateTerms()}
+ if(sizingReady){syncSizing();renderTerms()}
 
  const flags=shadowCheck()
  const z=areas.map(a=>[a.name,a.spot||'Area pending',a.side||'Side · artist to advise',needsFace(a)?a.face||'Surface · artist to advise':a.face].filter(Boolean).join(' / '))
@@ -1303,28 +1269,25 @@ function check(){
  const measurements=[$('widthIn').value,$('heightIn').value]
  const measure=measurementLabel()
  const key=areas.length===1?rateKey(areas[0]):null
- const canExample=exampleReady({placement:key,size:$('size').value,styleCategory:$('style').value,detailLevel:$('detail').value,colorMode:$('colorMode').value,designSource:$('designSource').value,coverUp:$('coverUp').value})
  $('conflict').hidden=!flags.length
  $('warning').textContent=flags.join(' ')+' Check the selection or confirm your meaning.'
  if(flags.length&&!$('resolved').checked)gaps.push('Review the wording above.')
  const place=[...z,edge,adding?'Extension pending':''].filter(Boolean).join('\n')||'Placement pending'
- $('pending').textContent=gaps.join(' ')||(pricing.mode==='unknown'?'Your artist will use this brief to discuss scope and confirm pricing.':pricing.mode==='example'&&!canExample?'Example pricing needs a known placement, size, style, detail, color, design and cover-up choice. You can still create a brief for your artist.':'')
+ $('pending').textContent=gaps.join(' ')||'Your artist will use this brief to discuss scope and confirm pricing.'
  $('pending').classList.toggle('attention',!!gaps.length)
- $('scopeOK').disabled=!!gaps.length
- if(gaps.length)$('scopeOK').checked=false
- $('generate').disabled=!$('scopeOK').checked
- $('generate').textContent=pricing.mode!=='unknown'&&(pricing.mode!=='example'||canExample)?'See estimate':'Create my tattoo brief'
+ $('generate').disabled=!!referenceState?.loading
+ $('generate').textContent=referenceState?.loading?'Opening photos…':gaps.length?'Create draft · needs review':'Create my tattoo brief'
+ $('briefActionNote').textContent=gaps.length?'You can edit the details above, or create an unconfirmed draft for discussion. Missing or conflicting information will be identified in the brief.':'Creating your brief confirms the selections you made. Undecided details remain open for discussion. This is not a booking.'
  const integrity=integrityState(pricing)
  const artistContext=artistContextFor({integrity,styleCategory:$('style').value,colorMode:$('colorMode').value,coverUp:$('coverUp').value,currency:$('currency').value,pricing})
  renderArtistCompatibility(artistContext)
- const scope={key,place,knownPlace,openPlace,edge,measure,gaps,flags,integrity,resolved:$('resolved').checked,dateProblem,confirmed:$('scopeOK').checked,...(artistContext?{artistContext}:{}),...(lettering?{lettering}:{})}
+ const scope={key,place,knownPlace,openPlace,edge,measure,gaps,flags,integrity,resolved:$('resolved').checked,dateProblem,confirmed:false,...(artistContext?{artistContext}:{}),...(lettering?{lettering}:{})}
  if(pricingReady&&!$('review').closest('.page').hidden)renderReview(getRequest(scope))
  return scope
 }
 $('requestCard').addEventListener('input',e=>{
  if(e.target.closest('#parts'))return
- if(e.target.id==='scopeOK')check()
- else if(e.target.id==='resolved'){$('scopeOK').checked=false;check()}
+ if(e.target.id==='resolved')check()
  else invalidate()
 })
 drawAreas();check()
@@ -1332,7 +1295,7 @@ drawAreas();check()
 function getRequest(scope=check()){
   return {
     object:"TattooEstimateRequest",
-    artistClass:$("artistClass").value, pricing:pricingData(),
+    artistClass:"working_artist", pricing:pricingData(),
     placement:scope.key, areas:areas.map(a=>({...a})), scope, idea:$("idea").value.trim(), currency:$("currency").value,
     size:$("size").value,
     styleCategory:$("style").value,
@@ -1468,7 +1431,7 @@ function buildBrief(req,est){
   field('Exact text (verbatim)',req.scope.lettering.text.trim()?req.scope.lettering.text:'','wide verbatim')
  ]})
  if(req.scope.artistContext)sections.push({title:'Compatibility & resolution',fields:artistCompatibilityLines(req.scope.artistContext).map(line=>field('',line,'wide'))})
- return {title,sections,snapshot:req.snapshot,notice:'Confirm dimensions, fit, design scope, time, pricing and deposit policy with the artist. Entered terms have not been verified with an artist. This request does not reserve an appointment.'}
+ return {title,sections,snapshot:req.snapshot,notice:'Confirm dimensions, fit, design scope, time, pricing and deposit policy with the artist. This request does not reserve an appointment.'}
 }
 function buildPacket(brief){
  const groups=brief.sections.map(section=>{
@@ -1543,14 +1506,16 @@ function renderBrief(brief){
 }
 let currentBriefText='',currentMessageText=''
 
-function generate(draft=false){
-  const req = getRequest();
-  if(!draft&&!req.scope.confirmed)return
-  if(draft)req.scope.confirmed=false
+function generate(){
+  const req = getRequest()
+  // Generate from the state at the actual click, never from an earlier checkbox.
+  // A draft can be shared for discussion but cannot assert confirmation.
+  const draft=!!req.scope.gaps.length
+  req.scope.confirmed=!draft
   req.snapshot={id:crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),created:new Date().toISOString(),release:APP_REVISION}
-  const est = !draft?projectEstimate(req):null;
+  const est = null; // This client flow never calculates an artist's price.
   const guidance=req.pricing.mode==='unknown'?scopeGuidance(req):null;
-  const brief=buildBrief(req,est);currentBriefText=buildPacket(brief);currentMessageText=buildMessage(req,brief,est);compare(req,est);
+  const brief=buildBrief(req,est);currentBriefText=buildPacket(brief);currentMessageText=buildMessage(req,brief,est);
 
   $('resultTitle').textContent=est?(req.pricing.mode==='example'?'Example estimate':'Your entered terms'):draft?'Project draft':'Artist review'
   $('pricePanelTitle').textContent=est?(req.pricing.mode==='example'?'Illustrative pricing':'Entered pricing'):guidance?'Scope & session planning':'Pricing details'
@@ -1570,19 +1535,26 @@ function generate(draft=false){
   renderResultReferences();$('originalPrivacy').hidden=!referenceState.items.length;
   $('shareStatus').textContent='';
 
+  $("formSteps").hidden=true;
   $("requestCard").classList.add("hide");
   $("packetCard").classList.remove("hide");window.scrollTo(0,0);
   $('resultTitle').tabIndex=-1;$('resultTitle').focus({preventScroll:true});
 }
 
-$("generate").addEventListener("click", ()=>generate());
-$("draft").onclick=()=>generate(true);
+$("generate").addEventListener("click",()=>{
+ const error=$('briefActionError');error.hidden=true
+ try{generate()}catch(e){
+  $('packetCard').classList.add('hide');$('requestCard').classList.remove('hide');$('formSteps').hidden=false
+  error.textContent='Could not create your brief. Your work is still here. Try again or save your draft.';error.hidden=false
+  console.error('Brief creation failed',e)
+ }
+});
 
 $("back").addEventListener("click",()=>{
   $("packetCard").classList.add("hide");
   $("requestCard").classList.remove("hide");
   for(let id of ['midEstimate','rangeEstimate','packetText','deposit','session','confidence'])$(id).textContent=''
-  currentBriefText='';currentMessageText='';$('scopeOK').checked=false;check();window.scrollTo(0,0);
+  currentBriefText='';currentMessageText='';check();window.scrollTo(0,0);
 });
 
 $("copy").addEventListener("click", async ()=>{
@@ -1608,7 +1580,8 @@ function go(n,{focusHeading=true}={}){
  screens.forEach((x,i)=>{x.hidden=i!==n;tabs[i].setAttribute('aria-current',i===n?'step':'false')})
  $('prev').hidden=!n
  $('forward').hidden=n===3
- $('generate').hidden=n!==3
+ dock.hidden=n===3
+ syncDockHeight()
  $('forward').textContent=['Choose placement  →','Size & design  →','Review my piece  →',''][n]
  check()
  document.activeElement?.blur()
@@ -1868,7 +1841,6 @@ function referencePacket(){
 function referencesChanged(){
  referenceState.revision++
  invalidate()
- $('scopeOK').checked=false
 }
 async function loadReference(file){
  const suffix=/\.(jpe?g|png|webp|hei[cf])$/i.test(file.name)
@@ -2080,7 +2052,6 @@ function budgetPriorityMessage(req){
  // Never turn an explicit maximum into a flexible target (or vice versa).
  const budget=amount+(p.hard?' maximum':' target')
  if(req.scopePriority==='Stay within my budget')return 'Ask your artist what size or detail could fit your '+budget+'.'
- if(req.scopePriority==='Keep the design and discuss the total')return 'Keep your design as requested. Ask your artist whether it can fit your '+budget+' before agreeing to any changes.'
  return 'Explore size and detail options with your artist '+(p.hard?'within your ':'around your ')+budget+'.'
 }
 function planningMessage(req){
@@ -2157,7 +2128,7 @@ function renderPlanning(req){
  renderScopeOptions('reviewOptions',budget&&req.pricing.mode!=='unknown'?options:[])
 }
 function previewPlanRequest(){
- return {pricing:pricingData(),scopePriority:$('budgetPriority').selectedOptions[0].textContent,artistClass:$('artistClass').value,urgency:$('urgency').value,currency:$('currency').value,size:$('size').value,placement:areas.length===1?rateKey(areas[0]):null,areas:areas.map(a=>({...a})),styleCategory:$('style').value,colorMode:$('colorMode').value,detailLevel:$('detail').value,designSource:$('designSource').value,coverUp:$('coverUp').value}
+ return {pricing:pricingData(),scopePriority:$('budgetPriority').selectedOptions[0].textContent,artistClass:'working_artist',urgency:$('urgency').value,currency:$('currency').value,size:$('size').value,placement:areas.length===1?rateKey(areas[0]):null,areas:areas.map(a=>({...a})),styleCategory:$('style').value,colorMode:$('colorMode').value,detailLevel:$('detail').value,designSource:$('designSource').value,coverUp:$('coverUp').value}
 }
 function refreshPlan(){if(pricingReady)renderPlanning(previewPlanRequest())}
 $('share').onclick=async()=>{
@@ -2211,13 +2182,15 @@ $('currency').addEventListener('change',()=>{
  $('budgetSlider').value=$('budgetAmount').value
  $('budgetNotice').textContent=prior?'Your earlier '+next+' budget has been restored. No currency conversion was applied.':'Choose a budget in '+next+'. Your earlier '+previousBudgetCurrency+' amount is kept for that currency.'
  previousBudgetCurrency=next
- $('termsOK').checked=false;renderTerms();invalidate()
+ renderTerms();invalidate()
 })
 </script>
 <script>
 // One explicitly saved draft per browser. No network request or automatic image persistence.
 const DRAFT_DB='ink-link-draft-v1',DRAFT_STORE='draft',DRAFT_KEY=artistProfile?'artist-v1:'+JSON.stringify(artistProfile):'current'
-const draftValueIds=['idea','edges','size','measureUnit','widthIn','heightIn','budgetAmount','budgetBasis','style','exactLettering','detail','colorMode','coverUp','designSource','urgency','targetDate','paymentMethod','currency','billing','hourRate','timeFrom','timeTo','minimum','designFee','piecePrice','sessionPrice','sessionCount','artistClass','depositPercent','notes','budgetPriority']
+const draftValueIds=['idea','edges','size','measureUnit','widthIn','heightIn','budgetAmount','budgetBasis','style','exactLettering','detail','colorMode','coverUp','designSource','urgency','targetDate','paymentMethod','currency','notes','budgetPriority']
+const retiredPricingIds=['billing','hourRate','timeFrom','timeTo','minimum','designFee','piecePrice','sessionPrice','sessionCount','artistClass','depositPercent']
+let legacyPricingValues={},legacyBudgetPriority=''
 const draftCheckIds=['hasBudget','hardBudget']
 const draftSuggestionFields=['areas',...helperFields]
 let storedDraftId=null,activeSavedId=null,lastSavedFingerprint=null,draftBusy=false
@@ -2225,7 +2198,8 @@ function draftData(){
  return {
   version:1,step,measurementOrigins:{...measurementOrigins},
   ...(artistProfile?{artistProfile,artistResolutions:[...artistResolutions.entries()]}:{}),
-  values:Object.fromEntries(draftValueIds.map(id=>[id,$(id).value])),
+  values:{...legacyPricingValues,...Object.fromEntries(draftValueIds.map(id=>[id,$(id).value]))},
+  ...(legacyBudgetPriority?{legacyBudgetPriority}:{}),
   checks:Object.fromEntries(draftCheckIds.map(id=>[id,$(id).checked])),
   areas:areas.map(a=>({...a})),adding,
   references:referenceState.items.map(r=>({file:r.file,purpose:r.purpose,note:r.note,...referenceIntentData(r)})),
@@ -2313,8 +2287,10 @@ function validateDraft(d){
  for(const id of draftValueIds){
   if(['budgetBasis','exactLettering','paymentMethod'].includes(id)&&d.values[id]===undefined)continue
   if(typeof d.values[id]!=='string'||id==='exactLettering'&&d.values[id].length>600)fail()
-  if($(id).tagName==='SELECT'&&![...$(id).options].some(o=>o.value===d.values[id]))fail()
+  if($(id).tagName==='SELECT'&&!(id==='budgetPriority'&&d.values[id]==='design')&&![...$(id).options].some(o=>o.value===d.values[id]))fail()
  }
+ for(const id of retiredPricingIds)if(d.values[id]!==undefined&&(typeof d.values[id]!=='string'||d.values[id].length>100))fail()
+ if(d.legacyBudgetPriority!==undefined&&d.legacyBudgetPriority!=='design')fail()
  if(artistProfile){
   if(JSON.stringify(d.artistProfile)!==JSON.stringify(artistProfile)||!Array.isArray(d.artistResolutions)||d.artistResolutions.length>4||!d.artistResolutions.every(e=>Array.isArray(e)&&e.length===2&&['style','palette','cover','budget'].includes(e[0])&&e[1]&&typeof e[1].key==='string'&&e[1].key.length<500&&Object.hasOwn(ARTIST_RESOLUTION_LABELS,e[1].value)))fail()
  }else if(d.artistProfile!==undefined)fail()
@@ -2371,7 +2347,9 @@ $('resumeLocalDraft').onclick=async()=>{
   // Old drafts may not contain exact lettering. Do not retain a newer,
   // unsaved value while restoring an older draft.
   $('paymentMethod').value=d.values.paymentMethod||'';$('exactLettering').value=d.values.exactLettering||'';$('letteringChecked').checked=false
-  for(const [id,value] of Object.entries(d.values))if(draftValueIds.includes(id))$(id).value=value
+  legacyPricingValues=Object.fromEntries(retiredPricingIds.filter(id=>Object.hasOwn(d.values,id)).map(id=>[id,d.values[id]]))
+  legacyBudgetPriority=d.values.budgetPriority==='design'?'design':d.legacyBudgetPriority||''
+  for(const [id,value] of Object.entries(d.values))if(draftValueIds.includes(id))$(id).value=id==='budgetPriority'&&value==='design'?'discuss':value
   if(!Object.hasOwn(d.values,'budgetBasis')){
    $('budgetBasis').value='project'
    for(const [field,oldDefault] of [['style','fine_line'],['detail','moderate']]){
@@ -2399,14 +2377,13 @@ $('resumeLocalDraft').onclick=async()=>{
   $('budgetNotice').textContent=''
   referenceState.items.forEach(releaseReference)
   referenceState.items=staged;staged=[];referenceState.revision++
-  $('terms').open=$('billing').value!=='unknown'
   displayMeasurements();drawAreas();renderReferences();renderTerms();previewBrief()
-  // Retain the entered terms but require a new check. A saved draft is not approval or booking.
-  $('termsOK').checked=false;$('scopeOK').checked=false;$('resolved').checked=false;$('sameDayOK').checked=false;$('letteringChecked').checked=false
+  // A saved draft is not approval or booking.
+  $('resolved').checked=false;$('sameDayOK').checked=false;$('letteringChecked').checked=false
   $('packetCard').classList.add('hide');$('requestCard').classList.remove('hide');$('formSteps').hidden=false
   setDraftBusy(false,true);invalidate();go(d.step)
   draftActions(d);activeSavedId=d.id;lastSavedFingerprint=draftFingerprint()
-  draftStatus('Draft restored. Review the scope and any entered artist terms before creating a new brief.')
+  draftStatus('Draft restored. Review your selections before creating a new brief.'+(legacyPricingValues.billing&&legacyPricingValues.billing!=='unknown'?' Previous pricing entries are preserved in saved data but no longer used.':'')+(d.values.budgetPriority==='design'?' The previous design-first choice was retired; review your budget priority.':''))
  }catch(e){
   staged.forEach(releaseReference)
   draftStatus('Could not restore: '+e.message)
