@@ -40,3 +40,4 @@ jobs:
           node reference-intent.test.cjs
 
           node placement-marking.test.cjs
+          node client-review.test.cjs
