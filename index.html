@@ -305,17 +305,69 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
  .select-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .page>h2[tabindex="-1"]:focus,#resultTitle[tabindex="-1"]:focus{outline:none}
+/* Optional artist setup and compatibility: never change general intake inputs. */
+#artistEntry{margin-top:7px;min-height:44px;border:0;background:none;padding:6px 0;color:var(--muted);font-size:13px;text-align:left}
+#artistContextBanner,#artistLinkWarning{overflow-wrap:anywhere}
+#artistContextBanner{margin:0 0 18px}
+#artistContextBanner h2{font-size:clamp(23px,5.5vw,32px);letter-spacing:-.035em;line-height:1.15;margin:0 0 9px}
+#artistContextBanner ul{padding-left:20px;margin:8px 0;color:var(--ink);font-size:14px}
+#artistContextBanner a{color:var(--ink);font-size:13px;display:inline-block;padding-block:8px}
+#artistSetup{width:min(calc(100% - 24px),530px);max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;padding:20px;border:1px solid var(--surface-line);border-radius:20px;background:var(--surface);color:var(--ink)}
+#artistSetup::backdrop{background:rgba(0,0,0,.75)}
+#artistSetup h2{font-size:32px;letter-spacing:-.045em;margin:0}
+#artistSetup fieldset{border:1px solid var(--surface-line);border-radius:12px;padding:12px;min-width:0}
+#artistSetup legend{padding-inline:5px;font-size:14px;font-weight:600}
+#artistStyleChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#artistStyleChoices label{font-weight:400;margin:0;min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere}
+#artistStyleChoices input{flex:none}
+#artistSetup .primary,#artistLinkOutput{width:100%}
+#artistLinkOutput{overflow-wrap:anywhere;font-size:14px}
+#artistSetup .hint{margin:0}
+#artistCompatibility{overflow-wrap:anywhere}
+#artistDesignNotice p:last-child{margin-bottom:0}
+#artistCompatibility h4{font-size:15px;margin:0}
+.artist-check{padding:12px 0;border-top:1px solid var(--surface-line)}
+.artist-check p{margin:6px 0 10px;font-size:14px}
+.artist-check label{font-size:13px}
+.artist-check select{font-size:16px;max-width:100%}
+@media(max-width:350px){#artistStyleChoices{grid-template-columns:1fr}}
+@media print{#artistContextBanner,#artistLinkWarning,#artistSetup{display:none!important}}
 </style>
 </head>
 <body>
 
 <header><div class="row"><h1 class="brand">ink<i>link</i></h1><span class="eyebrow">tattoo planner</span></div>
+<button id="artistEntry" type="button">For artists · Customize link</button>
 <div id="draftTools" class="row" aria-label="Draft recovery">
 <button id="saveLocalDraft" type="button">Save draft</button>
 <div id="storedDraftActions" hidden><button id="resumeLocalDraft" type="button">Resume</button><button id="removeLocalDraft" type="button">Remove saved draft</button></div>
 <p id="draftStatus" class="hint" role="status" aria-live="polite">Save your progress on this device, including photos. Do not save private photos on a shared device.</p>
 </div>
 <nav id="formSteps" aria-label="Plan your tattoo"><button>01 idea</button><button>02 place</button><button>03 design</button><button>04 review</button></nav></header><main class="wrap" id="mainContent">
+
+<section id="artistContextBanner" class="flow-panel" hidden aria-labelledby="artistContextTitle">
+<h2 id="artistContextTitle"></h2><ul id="artistRules"></ul><p class="hint" id="artistContextNote"></p>
+<p class="hint">Preferences from this link, not a verified profile or quote. Your original choices stay intact.</p>
+<a id="artistGeneralLink" href="./">Use general intake instead</a></section>
+<p id="artistLinkWarning" class="flow-panel" role="status" hidden>This artist link could not be read. No artist preferences have been applied; you can continue with general intake.</p>
+<dialog id="artistSetup" aria-labelledby="artistSetupTitle">
+<div class="row"><h2 id="artistSetupTitle">Your intake link.</h2><button id="artistSetupClose" type="button" aria-label="Close artist setup">Close ×</button></div>
+<p>Set the kind of work you welcome. Clients keep their original choices and can tell you where they’re open to adapting.</p>
+<form id="artistSetupForm" class="grid">
+<label for="artistName">Artist / studio name<input id="artistName" required maxlength="80" autocomplete="off" placeholder="Your name or handle"></label>
+<fieldset><legend>Accepted styles</legend>
+<label><input id="artistAllStyles" type="checkbox" checked> Open to all styles</label>
+<div id="artistStyleChoices" hidden></div>
+</fieldset>
+<label for="artistPalette">Color preference<select id="artistPalette"><option value="all">Open to any color</option><option value="black_gray">Black &amp; grey / black ink only</option><option value="color">Color work only</option></select></label>
+<label for="artistCoverups">Cover-up policy<select id="artistCoverups"><option value="case">Case by case</option><option value="yes">Accepting cover-up requests</option><option value="no">Not accepting cover-ups</option></select></label>
+<div class="grid dims"><label for="artistMinimum">Appointment minimum (optional)<input id="artistMinimum" type="number" inputmode="decimal" min=".01" max="1000000" step=".01" placeholder="150"></label><label for="artistCurrency">Currency<select id="artistCurrency"><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option></select></label></div>
+<label for="artistAvailability">Availability or booking note (optional)<textarea id="artistAvailability" maxlength="240" placeholder="Booking for February; flash takes priority."></textarea></label>
+<p class="hint">Anyone with the link can read or change its settings. Only put public booking preferences here; no accounts or private information.</p>
+<button class="primary" id="artistCopyLink" type="submit">Copy my custom link</button>
+<div id="artistLinkResult" hidden><label for="artistLinkOutput">Your client link</label><textarea id="artistLinkOutput" readonly rows="3"></textarea><div class="row"><a id="artistPreviewLink" target="_blank" rel="noopener" href="./">Preview client link ↗</a></div></div>
+<p id="artistSetupStatus" role="status" class="hint"></p>
+</form></dialog>
 
 <section class="card" id="requestCard">
   <div class="page"><h2>your next tattoo.</h2><p>Describe your idea. We’ll help you pin down the placement, explore the cost and share a brief with your artist.</p>
@@ -463,6 +515,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
       </select>
     </div></div></details>
   <div class="grid" style="margin-top:10px">
+<section id="artistDesignNotice" class="flow-panel" hidden><h3 class="flow-title">Check the artist’s preferences</h3><p id="artistDesignNoticeText" role="status"></p><p class="hint">Nothing has been changed. You can say what you are open to adapting in Review.</p></section>
 <section id="planningCard"><h3 id="planningTotal">Start with the scope</h3><p id="planningNote" role="status"></p><div id="scopeOptionsBox" hidden><p id="scopeOptionsTitle"><strong>If the scope needs adjusting</strong></p><ul id="scopeOptions"></ul></div><details><summary>How effort guidance works</summary><p id="planningAssumptions">Size, detail, placement and coverage help explain the work involved. They cannot establish a reliable number of hours or sessions without the artist assessing the actual design.</p></details></section>
 <details id="terms" class="flow-panel"><summary id="termsSummary">Have your artist’s pricing? (optional)</summary>
 <p>Only enter rates or prices your artist gave you. Otherwise, leave pricing for your consultation.</p>
@@ -489,6 +542,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
  <label for="budgetPriority">What matters most?</label><select id="budgetPriority" aria-describedby="budgetAwareText"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option><option value="design">Keep the design and discuss the total</option></select>
  <p id="budgetAwareText" role="status"></p><p id="reviewEnteredFit" hidden></p><ul id="reviewOptions" hidden></ul>
  </div>
+ <section id="artistCompatibility" class="flow-panel" aria-labelledby="artistCompatibilityTitle" hidden><h3 id="artistCompatibilityTitle" class="flow-title">Artist compatibility</h3><p class="hint">Your request stays as entered. Choosing to adapt does not change your selections or budget. These preferences are not a booking decision.</p><div id="artistCompatibilityRows"></div></section>
  <div id="reviewPricingContext" class="flow-panel"><h3 class="flow-title">What goes into your tattoo?</h3><p>Custom drawing, fitting the design to your body, stencil preparation and sterile setup all take skill and time before tattooing begins.</p><p>Artists may price by the piece, hour or session. A shop minimum is the smallest charge for an appointment, even for a tiny tattoo, because setup and supplies are still needed. Detail, size and body placement can add work. Your artist confirms your price.</p></div>
  <div class="flow-panel review-approval"><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div>
  <label><input id="scopeOK" type="checkbox"> I checked my request. Anything undecided can be discussed with my artist.</label></div>
@@ -533,7 +587,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-comprehension-r1";
+const APP_REVISION="2026-12-23-artist-setup-r1";
 
 const BASE = {
   apprentice: {
@@ -618,6 +672,171 @@ function money(n,currency=$("currency").value){
   }).format(n);
 }
 
+
+// Artist rules are a public, unverified URL snapshot. No artist setting writes to client fields.
+const ARTIST_PARAMS=['artist_v','artist','styles','palette','coverups','min','min_currency','note']
+const ARTIST_STYLE_LABELS={fine_line:'Fine line',blackwork:'Blackwork',traditional:'Traditional',illustrative:'Illustrative',realism:'Realism',lettering:'Lettering',geometric:'Geometric',japanese:'Japanese'}
+const ARTIST_PALETTE_LABELS={all:'Open to any color',black_gray:'Black & grey / black ink only',color:'Color work only'}
+const ARTIST_COVER_LABELS={yes:'Accepting cover-up requests',case:'Cover-ups case by case',no:'Not accepting cover-ups'}
+const ARTIST_CURRENCIES=['USD','CAD','GBP','EUR','AUD']
+const ARTIST_RESOLUTION_LABELS={adapt:'Open to adapting to the artist’s approach',keep:'Keep my original preference for discussion'}
+function cleanArtistText(value,max){
+ const text=String(value||'').trim()
+ if(text.length>max||/[\u0000-\u001f\u007f]/.test(text))throw Error('Use a short, single-line public preference.')
+ return text
+}
+function parseArtistProfile(query){
+ const params=new URLSearchParams(query)
+ if(!ARTIST_PARAMS.some(k=>params.has(k)))return {profile:null,error:false}
+ try{
+  if(ARTIST_PARAMS.some(k=>params.getAll(k).length>1))throw Error()
+  if(params.has('artist_v')&&params.get('artist_v')!=='1')throw Error()
+  const name=cleanArtistText(params.get('artist'),80)
+  if(!name)throw Error()
+  const rawStyles=params.get('styles')||'all'
+  const styles=rawStyles==='all'?[]:rawStyles.split(',')
+  if(rawStyles!=='all'&&(!styles.length||styles.some(x=>!Object.hasOwn(ARTIST_STYLE_LABELS,x))||new Set(styles).size!==styles.length))throw Error()
+  const palette=params.get('palette')||'all',coverups=params.get('coverups')||'case'
+  if(!Object.hasOwn(ARTIST_PALETTE_LABELS,palette)||!Object.hasOwn(ARTIST_COVER_LABELS,coverups))throw Error()
+  const rawMin=params.get('min')||'',currency=params.get('min_currency')||'USD'
+  if(!ARTIST_CURRENCIES.includes(currency)||rawMin&&(!/^\d+(?:\.\d{1,2})?$/.test(rawMin)||+rawMin<=0||+rawMin>1000000))throw Error()
+  const minimum=rawMin?Number(rawMin):null,note=cleanArtistText(params.get('note'),240)
+  return {profile:{name,styles:Object.keys(ARTIST_STYLE_LABELS).filter(x=>styles.includes(x)),palette,coverups,minimum,currency:minimum===null?'USD':currency,note},error:false}
+ }catch{return {profile:null,error:true}}
+}
+function artistLinkFor(profile,base){
+ const url=new URL(base);url.search='';url.hash=''
+ const p=url.searchParams;p.set('artist_v','1');p.set('artist',profile.name)
+ if(profile.styles.length)p.set('styles',profile.styles.join(','))
+ if(profile.palette!=='all')p.set('palette',profile.palette)
+ p.set('coverups',profile.coverups)
+ if(profile.minimum!==null){p.set('min',String(profile.minimum));p.set('min_currency',profile.currency)}
+ if(profile.note)p.set('note',profile.note)
+ const parsed=parseArtistProfile(url.search)
+ if(parsed.error)throw Error('Check your artist settings.')
+ return url.href
+}
+function artistRuleLines(profile){
+ return [
+  'Styles · '+(profile.styles.length?profile.styles.map(x=>ARTIST_STYLE_LABELS[x]).join(', '):'Open to all styles'),
+  'Color · '+ARTIST_PALETTE_LABELS[profile.palette],
+  'Cover-ups · '+ARTIST_COVER_LABELS[profile.coverups],
+  ...(profile.minimum!==null?['Appointment minimum · '+money(profile.minimum,profile.currency)+' '+profile.currency+' (not a project quote)']:[]),
+  ...(profile.note?['Booking note · '+profile.note]:[])
+ ]
+}
+function assessArtistCompatibility(profile,req){
+ if(!profile)return []
+ const rows=[],p=req.pricing
+ const add=(id,label,state,message,inputs)=>rows.push({id,label,state,message,key:JSON.stringify([id,...inputs])})
+ if(profile.styles.length){
+  const style=ARTIST_STYLE_LABELS[req.styleCategory]
+  add('style','Style',!style?'review':profile.styles.includes(req.styleCategory)?'match':'mismatch',
+   !style?'Your style is undecided; discuss it with the artist.':profile.styles.includes(req.styleCategory)?style+' is listed among this artist’s accepted styles.':style+' is not among this artist’s listed styles ('+profile.styles.map(x=>ARTIST_STYLE_LABELS[x]).join(', ')+').',[req.styleCategory])
+ }
+ if(profile.palette!=='all'){
+  const known=['blackwork','black_gray','limited_color','full_color'].includes(req.colorMode),black=['blackwork','black_gray'].includes(req.colorMode)
+  const match=profile.palette==='black_gray'?black:!black
+  const selected=({blackwork:'Blackwork',black_gray:'Black & grey',limited_color:'Limited color',full_color:'Full color'})[req.colorMode]
+  add('palette','Color',!known?'review':match?'match':'mismatch',!known?'Your color preference is undecided; discuss it with the artist.':match?selected+' fits the listed color preference.': 'You selected '+selected+'. This artist lists '+ARTIST_PALETTE_LABELS[profile.palette]+'.',[req.colorMode])
+ }
+ const selectedCover=['light','heavy','review'].includes(req.coverUp)
+ const coverState=req.integrity?.cover?'review':req.coverUp==='unknown'?'review':selectedCover?(profile.coverups==='no'?'mismatch':'review'):'match'
+ add('cover','Existing tattoo',coverState,req.integrity?.cover?'The description and cover-up choice need clarification before comparing preferences.':req.coverUp==='unknown'?'Cover-up status is not specified.':selectedCover?(profile.coverups==='no'?'You requested a cover-up; this artist is not accepting cover-up work.':'Existing ink needs individual artist assessment.'): 'You selected no cover-up.',[req.coverUp])
+ if(profile.minimum!==null){
+  const minimum=money(profile.minimum,profile.currency)+' '+profile.currency
+  const basis=p?.basis==='session'?'per-appointment':'total project'
+  const comparable=!req.integrity?.budget&&validBudget(p)&&req.currency===profile.currency
+  const below=comparable&&Math.round(p.budget*100)<Math.round(profile.minimum*100)
+  add('budget','Budget',!comparable?'review':below?'mismatch':'match',
+   req.integrity?.budget?'The written and selected budgets need clarification before comparing the minimum.':!validBudget(p)?'Your budget is open; the artist lists an appointment minimum of '+minimum+'.':req.currency!==profile.currency?'The budget and artist minimum use different currencies. No conversion or comparison was made.':below?'Your '+basis+' '+(p.hard?'maximum':'target')+' of '+money(p.budget,req.currency)+' '+req.currency+' is below the listed appointment minimum of '+minimum+'.':'Your '+basis+' budget is not below the listed appointment minimum. The full price still needs artist assessment.',[p?.hasBudget,p?.budget,p?.basis,p?.hard,req.currency])
+ }
+ return rows
+}
+function artistCompatibilityLines(context){
+ if(!context)return []
+ return ['Artist / studio · '+context.profile.name,'Boundary source · Public link preferences, not verified by Ink Link',...artistRuleLines(context.profile),
+  ...context.rows.map(r=>r.label+' · '+({match:'No listed mismatch',review:'Needs discussion',mismatch:'Mismatch'})[r.state]+' — '+r.message+(r.state==='mismatch'?' Resolution: '+(ARTIST_RESOLUTION_LABELS[r.resolution]||'Not selected; discuss with artist')+'.':'')),
+  'No confirmation of acceptance, price or availability.']
+}
+// End pure artist profile functions.
+const artistLink=parseArtistProfile(location.search),artistProfile=artistLink.profile
+const artistResolutions=new Map()
+let artistRenderedKey=''
+function artistContextFor(req){
+ if(!artistProfile)return null
+ const rows=assessArtistCompatibility(artistProfile,req)
+ for(const [id,entry] of artistResolutions)if(!rows.some(r=>r.id===id&&r.state==='mismatch'&&r.key===entry.key))artistResolutions.delete(id)
+ return {profile:artistProfile,rows:rows.map(r=>({...r,resolution:artistResolutions.get(r.id)?.value||''}))}
+}
+function renderArtistCompatibility(context){
+ const box=$('artistCompatibility');box.hidden=!context
+ const mismatches=context?.rows.filter(r=>r.state==='mismatch')||[]
+ $('artistDesignNotice').hidden=!mismatches.length
+ $('artistDesignNoticeText').textContent=mismatches.map(r=>r.message).join(' ')
+ if(!context)return
+ const key=JSON.stringify(context.rows)
+ if(key===artistRenderedKey)return
+ // Do not rebuild native controls when only their selected resolution changes.
+ const structure=JSON.stringify(context.rows.map(({resolution,...r})=>r))
+ if(structure===$('artistCompatibilityRows').dataset.structure){
+  for(const r of context.rows)if(r.state==='mismatch')$('artistResolve-'+r.id).value=r.resolution
+  artistRenderedKey=key;return
+ }
+ const target=$('artistCompatibilityRows');target.replaceChildren();target.dataset.structure=structure
+ for(const r of context.rows){
+  const row=document.createElement('div');row.className='artist-check'
+  const title=document.createElement('h4');title.textContent=r.label+' · '+({match:'No listed mismatch',review:'Needs discussion',mismatch:'Mismatch'})[r.state]
+  const note=document.createElement('p');note.textContent=r.message;row.append(title,note)
+  if(r.state==='mismatch'){
+   const label=document.createElement('label'),select=document.createElement('select');select.id='artistResolve-'+r.id;label.htmlFor=select.id;label.textContent='How would you like to handle this?'
+   select.add(new Option('Decide with the artist',''));for(const [value,text] of Object.entries(ARTIST_RESOLUTION_LABELS))select.add(new Option(text,value))
+   select.value=r.resolution
+   const remember=()=>{if(select.value)artistResolutions.set(r.id,{key:r.key,value:select.value});else artistResolutions.delete(r.id)}
+   select.addEventListener('input',remember)
+   select.addEventListener('change',()=>{remember();invalidate()})
+   row.append(label,select)
+  }
+  target.append(row)
+ }
+ artistRenderedKey=key
+}
+function setupArtistLink(){
+ const banner=$('artistContextBanner')
+ banner.hidden=!artistProfile;$('artistLinkWarning').hidden=!artistLink.error
+ if(artistProfile){
+  $('artistEntry').hidden=true
+  $('artistContextTitle').textContent='Planning a tattoo with '+artistProfile.name
+  for(const text of artistRuleLines(artistProfile).filter(x=>!x.startsWith('Booking note · '))){const li=document.createElement('li');li.textContent=text;$('artistRules').append(li)}
+  $('artistContextNote').textContent=artistProfile.note
+  $('artistContextNote').hidden=!artistProfile.note
+  const general=new URL(location.href);general.search='';general.hash='';$('artistGeneralLink').href=general.href
+  $('draftStatus').textContent='Save your progress and photos on this device for this artist link. Do not save private photos on a shared device.'
+ }
+ const choices=$('artistStyleChoices')
+ for(const [value,text] of Object.entries(ARTIST_STYLE_LABELS)){
+  const label=document.createElement('label'),input=document.createElement('input')
+  input.type='checkbox';input.value=value;input.name='artistStyle';label.append(input,document.createTextNode(text));choices.append(label)
+ }
+ $('artistAllStyles').onchange=()=>{choices.hidden=$('artistAllStyles').checked}
+ $('artistEntry').onclick=()=>$('artistSetup').showModal()
+ $('artistSetupClose').onclick=()=>$('artistSetup').close()
+ $('artistSetupForm').addEventListener('input',()=>{$('artistLinkResult').hidden=true;$('artistSetupStatus').textContent=''})
+ $('artistSetupForm').addEventListener('submit',async event=>{
+  event.preventDefault();const status=$('artistSetupStatus')
+  try{
+   const name=cleanArtistText($('artistName').value,80)
+   if(!name)throw Error('Enter your artist or studio name.')
+   const styles=$('artistAllStyles').checked?[]:[...choices.querySelectorAll('input:checked')].map(x=>x.value)
+   if(!$('artistAllStyles').checked&&!styles.length)throw Error('Choose at least one style, or select Open to all styles.')
+   const url=artistLinkFor({name,styles,palette:$('artistPalette').value,coverups:$('artistCoverups').value,minimum:$('artistMinimum').value?Number($('artistMinimum').value):null,currency:$('artistCurrency').value,note:cleanArtistText($('artistAvailability').value,240)},location.href)
+   $('artistLinkOutput').value=url;$('artistPreviewLink').href=url;$('artistLinkResult').hidden=false
+   try{await navigator.clipboard.writeText(url);status.textContent='Custom link copied. Share it with clients.'}
+   catch{$('artistLinkOutput').focus();$('artistLinkOutput').select();status.textContent='Link ready. Copy the selected URL to share it.'}
+  }catch(e){$('artistLinkResult').hidden=true;status.textContent=e.message}
+ })
+}
+setupArtistLink()
 
 const el=$;
 let helperState=null;
@@ -1039,7 +1258,10 @@ function check(){
  if(gaps.length)$('scopeOK').checked=false
  $('generate').disabled=!$('scopeOK').checked
  $('generate').textContent=pricing.mode!=='unknown'&&(pricing.mode!=='example'||canExample)?'See estimate':'Create my tattoo brief'
- const scope={key,place,knownPlace,openPlace,edge,measure,gaps,flags,integrity:integrityState(pricing),resolved:$('resolved').checked,dateProblem,confirmed:$('scopeOK').checked}
+ const integrity=integrityState(pricing)
+ const artistContext=artistContextFor({integrity,styleCategory:$('style').value,colorMode:$('colorMode').value,coverUp:$('coverUp').value,currency:$('currency').value,pricing})
+ renderArtistCompatibility(artistContext)
+ const scope={key,place,knownPlace,openPlace,edge,measure,gaps,flags,integrity,resolved:$('resolved').checked,dateProblem,confirmed:$('scopeOK').checked,...(artistContext?{artistContext}:{})}
  if(pricingReady&&!$('review').closest('.page').hidden)renderReview(getRequest(scope))
  return scope
 }
@@ -1184,6 +1406,7 @@ function buildBrief(req,est){
     field('',req.references?'Images remain separate attachments. Use Share to include them when supported. Otherwise attach the originals separately.':'','wide note')
   ]}
  ]
+ if(req.scope.artistContext)sections.push({title:'Compatibility & resolution',fields:artistCompatibilityLines(req.scope.artistContext).map(line=>field('',line,'wide'))})
  return {title,sections,snapshot:req.snapshot,notice:'Confirm dimensions, fit, design scope, time, pricing and deposit policy with the artist. Entered terms have not been verified with an artist. This request does not reserve an appointment.'}
 }
 function buildPacket(brief){
@@ -1215,7 +1438,7 @@ function buildMessage(req,brief,est){
  else confirmed.push('Timing · '+budget[1].value)
  const quote=est?groups[2].fields.filter(f=>['Pricing','Total','Calculation','Deposit credited toward total','Balance after deposit'].includes(f.label)&&f.value).map(f=>f.label+' · '+f.value):['Pricing · To be confirmed by artist']
  const details=[...quote,...open,req.scope.integrity?.coverChecked?'Client confirmed no cover-up despite wording.':'',req.scope.integrity?.budgetChecked?'Client confirmed the selected budget takes precedence over wording.':'',req.scope.resolved&&req.scope.flags.length?'Placement wording checked by client: '+req.scope.flags.join(' '):'',validBudget(req.pricing)?'Priority · '+req.scopePriority:'',req.scope.gaps.length?'Check · '+req.scope.gaps.join(' '):'',req.notes?'Notes · '+req.notes:'',req.references?'References · '+req.references+' (attach images separately)':'',['light','heavy','review'].includes(req.coverUp)?'Artist assessment · Review existing ink and coverage.':''].filter(Boolean)
- return ['Ink Link · '+brief.title,'Idea · '+(req.idea||'To discuss'),(req.scope.confirmed?'Confirmed by client':'Draft · selections not confirmed')+'\n'+confirmed.join('\n'),'Needs discussion / artist review\n'+details.join('\n'),'Not a booking. Artist confirms scope, price and sessions.'].join('\n\n')
+ return ['Ink Link · '+brief.title,'Idea · '+(req.idea||'To discuss'),(req.scope.confirmed?'Confirmed by client':'Draft · selections not confirmed')+'\n'+confirmed.join('\n'),'Needs discussion / artist review\n'+details.join('\n'),...(req.scope.artistContext?['Compatibility & resolution\n'+artistCompatibilityLines(req.scope.artistContext).join('\n')]:[]),'Not a booking. Artist confirms scope, price and sessions.'].join('\n\n')
 }
 function renderBriefSections(box,sections){
  box.replaceChildren()
@@ -1800,7 +2023,7 @@ $('currency').addEventListener('change',()=>{
 </script>
 <script>
 // One explicitly saved draft per browser. No network request or automatic image persistence.
-const DRAFT_DB='ink-link-draft-v1',DRAFT_STORE='draft',DRAFT_KEY='current'
+const DRAFT_DB='ink-link-draft-v1',DRAFT_STORE='draft',DRAFT_KEY=artistProfile?'artist-v1:'+JSON.stringify(artistProfile):'current'
 const draftValueIds=['idea','edges','size','measureUnit','widthIn','heightIn','budgetAmount','budgetBasis','style','detail','colorMode','coverUp','designSource','urgency','targetDate','currency','billing','hourRate','timeFrom','timeTo','minimum','designFee','piecePrice','sessionPrice','sessionCount','artistClass','depositPercent','notes','budgetPriority']
 const draftCheckIds=['hasBudget','hardBudget']
 const draftSuggestionFields=['areas',...helperFields]
@@ -1808,6 +2031,7 @@ let storedDraftId=null,activeSavedId=null,lastSavedFingerprint=null,draftBusy=fa
 function draftData(){
  return {
   version:1,step,measurementOrigins:{...measurementOrigins},
+  ...(artistProfile?{artistProfile,artistResolutions:[...artistResolutions.entries()]}:{}),
   values:Object.fromEntries(draftValueIds.map(id=>[id,$(id).value])),
   checks:Object.fromEntries(draftCheckIds.map(id=>[id,$(id).checked])),
   areas:areas.map(a=>({...a})),adding,
@@ -1898,6 +2122,9 @@ function validateDraft(d){
   if(typeof d.values[id]!=='string')fail()
   if($(id).tagName==='SELECT'&&![...$(id).options].some(o=>o.value===d.values[id]))fail()
  }
+ if(artistProfile){
+  if(JSON.stringify(d.artistProfile)!==JSON.stringify(artistProfile)||!Array.isArray(d.artistResolutions)||d.artistResolutions.length>4||!d.artistResolutions.every(e=>Array.isArray(e)&&e.length===2&&['style','palette','cover','budget'].includes(e[0])&&e[1]&&typeof e[1].key==='string'&&e[1].key.length<500&&Object.hasOwn(ARTIST_RESOLUTION_LABELS,e[1].value)))fail()
+ }else if(d.artistProfile!==undefined)fail()
  if(d.measurementOrigins!==undefined&&(!d.measurementOrigins||!dimensionIds.every(id=>['','client','example','legacy'].includes(d.measurementOrigins[id]))))fail()
  for(const id of draftCheckIds)if(typeof d.checks[id]!=='boolean')fail()
  if(!Array.isArray(d.references)||d.references.length>4||!d.references.every(r=>validStoredReference(r,d.version)))fail()
@@ -1961,7 +2188,7 @@ $('resumeLocalDraft').onclick=async()=>{
    if(d.values[field]===oldDefault&&!d.suggestions.manual.includes(field)&&!d.suggestions.owned[field])$(field).value='unknown'
   }
   measurementOrigins=Object.fromEntries(dimensionIds.map(id=>[id,$(id).value?(d.measurementOrigins?.[id]||'legacy'):'']))
-  coverDecision='';budgetDecision=''
+  coverDecision='';budgetDecision='';artistResolutions.clear();for(const [id,entry] of d.artistResolutions||[])artistResolutions.set(id,entry)
   for(const id of draftCheckIds)$(id).checked=d.checks[id]
   areas=d.areas.map(a=>({...a}));adding=d.adding
   assistance.owned=JSON.parse(JSON.stringify(d.suggestions.owned))

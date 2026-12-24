@@ -4,7 +4,7 @@ const text=fs.readFileSync(__dirname+'/index.html','utf8')
 const extract=(a,b)=>text.slice(text.indexOf(a),text.indexOf(b,text.indexOf(a)))
 const ctx=vm.createContext({console})
 vm.runInContext("let globalCurrency='USD',areas=[]; const $=id=>({value:globalCurrency});",ctx)
-for(const [a,b] of [['const BASE =','const el=$;'],['function budgetText','function renderTerms'],['function exampleReady','setupSizing();renderTerms()'],['function classify','function calendarDateText'],['function extendedCoverage','function renderScopeOptions']])vm.runInContext(extract(a,b),ctx)
+for(const [a,b] of [['const BASE =','// Artist rules are a public'],['function budgetText','function renderTerms'],['function exampleReady','setupSizing();renderTerms()'],['function classify','function calendarDateText'],['function extendedCoverage','function renderScopeOptions']])vm.runInContext(extract(a,b),ctx)
 const q={currency:'USD',size:'large',placement:'rib',areas:[{name:'Ribs',spot:'Upper side ribs',side:'Left',face:''}],styleCategory:'realism',detailLevel:'complex',colorMode:'black_gray',coverUp:'none',designSource:'custom',artistClass:'working_artist',pricing:{mode:'unknown',hasBudget:true,budget:100,hard:true,issues:[]}}
 const options=ctx.scopeOptions(q,null)
 assert.equal(options.length,3)

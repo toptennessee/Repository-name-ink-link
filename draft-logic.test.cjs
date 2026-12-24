@@ -7,6 +7,7 @@ vm.runInContext(`
  const nodes=Object.create(null),$=id=>nodes[id]||(nodes[id]={value:'',checked:false,tagName:'INPUT'})
  let step=0,areas=[],adding=false
  const dimensionIds=['widthIn','heightIn'];let measurementOrigins={widthIn:'client',heightIn:'client'}
+ const artistProfile=null,artistResolutions=new Map()
  const helperFields=['style','detail','colorMode','designSource','coverUp','widthIn','heightIn','size']
  const groups={Arm:['Forearm','Whole arm'],Ribs:['Upper side ribs']}
  const referenceState={items:[],revision:0}
