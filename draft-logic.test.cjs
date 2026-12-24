@@ -29,7 +29,7 @@ run(`
  $('heightIn').value=String(6/2.54)
  $('measureUnit').value='cm'
  $('budgetAmount').value='350';$('hasBudget').checked=true
- $('piecePrice').value='400';$('termsOK').checked=true;$('scopeOK').checked=true
+ legacyPricingValues={billing:'piece',piecePrice:'400'};legacyBudgetPriority='design'
  assistance.appliedText=$('idea').value
  assistance.owned.style={previous:'realism',value:'fine_line',evidence:'fine line'}
  manuallyEdited.add('widthIn')
@@ -45,6 +45,8 @@ assert.equal(run('saved.references[0].note'),'Shape')
 assert.equal(run('saved.references[0].intentTags.join(",")'),'subject,style')
 assert.equal(run('saved.references[0].freedom'),'close')
 assert.equal(run('saved.checks.hasBudget'),true)
+assert.equal(run('saved.values.piecePrice'),'400')
+assert.equal(run('saved.legacyBudgetPriority'),'design')
 assert.equal(run('saved.checks.termsOK'),undefined)
 assert.equal(run('saved.checks.scopeOK'),undefined)
 assert.equal(run('saved.suggestions.owned.style.evidence'),'fine line')
