@@ -25,7 +25,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),AxeB
   const displayDate=await p.evaluate(v=>calendarDateText(v),date)
   const review=await p.innerText('#review')
   for(const val of ['Forearm','Approximate dimensions · 3 × 5 in','$300 USD · preferred',displayDate,'To be confirmed by artist','Keep the center open.'])assert(review.includes(val),val)
-  assert(!review.includes('Snapshot ·'));assert.equal(await p.locator('#scopeOK').isChecked(),false)
+  assert(!review.includes('Snapshot ·'));assert.equal(await p.evaluate(()=>getRequest().scope.confirmed),false)
   assert.deepEqual(await p.locator('#review').evaluate(el=>({background:getComputedStyle(el).backgroundColor,radius:getComputedStyle(el).borderRadius})),surface)
   const a11y=await new AxeBuilder({page:p}).analyze();assert.deepEqual(a11y.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),[])
   for(const width of [320,375,390,430,768]){
@@ -39,7 +39,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),AxeB
   await p.setViewportSize({width:390,height:844})
   const readFields=selector=>p.locator(selector+' .brief-section').evaluateAll(groups=>groups.slice(0,3).flatMap(g=>[...g.querySelectorAll('.brief-field')].map(el=>[el.querySelector('.brief-label')?.textContent,el.querySelector('.brief-value').textContent])))
   const reviewed=await readFields('#review')
-  await p.check('#scopeOK');await p.click('#generate')
+  await p.click('#generate')
   assert.equal(await p.innerText('#resultTitle'),'Artist review')
   assert.equal(await p.innerText('#pricePanelTitle'),'Scope & session planning')
   const final=await readFields('#packetText')
