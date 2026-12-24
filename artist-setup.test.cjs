@@ -42,7 +42,7 @@ async function exercise(engine,options,url){
  await p.selectOption('#artistResolve-palette','adapt');await p.selectOption('#artistResolve-style','keep')
  await p.selectOption('#artistResolve-cover','keep');await p.selectOption('#artistResolve-budget','adapt')
  assert.equal(await p.inputValue('#colorMode'),'full_color');assert.equal(await p.inputValue('#budgetAmount'),'100')
- await p.check('#scopeOK');await p.click('#generate')
+ await p.click('#generate')
  let r=await p.evaluate(()=>({message:currentMessageText,full:currentBriefText,price:$('midEstimate').textContent}))
  for(const txt of [r.message,r.full]){
   assert.match(txt,/Compatibility & resolution/);assert.match(txt,/Full color/);assert.match(txt,/Open to adapting/);assert.match(txt,/Keep my original/);assert.match(txt,/not verified/)
@@ -55,7 +55,7 @@ async function exercise(engine,options,url){
  await p.click('#saveLocalDraft');await waitStatus('Draft saved')
  await p.close();p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(link);await waitStatus('A draft is saved')
  await p.click('#resumeLocalDraft');await waitStatus('Draft restored')
- await tab(4);assert.equal(await p.inputValue('#artistResolve-palette'),'adapt');assert.equal(await p.isChecked('#scopeOK'),false)
+ await tab(4);assert.equal(await p.inputValue('#artistResolve-palette'),'adapt');assert.equal(await p.evaluate(()=>getRequest().scope.confirmed),false)
  assert.equal(await p.inputValue('#colorMode'),'full_color')
  assert.deepEqual(Buffer.from(await p.evaluate(async()=>Array.from(new Uint8Array(await referenceState.items[0].file.arrayBuffer())))),png)
  await tab(3);await p.getByText('Design, timing & currency',{exact:true}).click();await p.selectOption('#currency','CAD');await p.check('#hasBudget');await p.fill('#budgetAmount','100');await tab(4)
