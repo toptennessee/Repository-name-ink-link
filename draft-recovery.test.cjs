@@ -23,8 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   await p.locator('#referenceList input').fill('Keep the moon shape')
   await p.locator('#referenceList select').selectOption('placement')
   await tab(3);await p.check('#hasBudget');await p.fill('#budgetAmount','350')
-  await p.click('#terms summary');await p.selectOption('#billing','piece');await p.fill('#piecePrice','400');await p.fill('#depositPercent','20');await p.check('#termsOK')
-  await tab(4);await p.check('#scopeOK')
+  await tab(4);
   const width=await p.inputValue('#widthIn')
   assert(Math.abs(+width-4/2.54)<1e-12)
   assert.equal(await p.isVisible('#storedDraftActions'),false)
@@ -33,19 +32,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   assert.deepEqual(await p.evaluate(()=>measurementOrigins),{widthIn:'client',heightIn:'client'})
   // Verify what the new adapter actually persisted, not just the open form.
   assert.deepEqual(await p.evaluate(async()=>{const d=await draftTransaction('read');return [d.version,d.references[0].name,d.references[0].bytes.byteLength]}),[2,'moon.png',png.length])
+  // A pre-upgrade record with entered rates and a retired priority must restore without quoting.
+  await p.evaluate(async()=>{const d=await draftTransaction('read');Object.assign(d.values,{billing:'piece',piecePrice:'400',depositPercent:'20',budgetPriority:'design'});await draftTransaction('save',d,d.id)})
   await p.reload();await waitStatus(p,'A draft is saved')
   assert.equal(await p.inputValue('#idea'),'')
   await p.click('#resumeLocalDraft');await waitStatus(p,'Draft restored')
   assert.equal(await p.inputValue('#idea'),'Fine-line moon on my inner left forearm, 4 by 6 cm, black and grey.')
   assert.equal(await p.inputValue('#widthIn'),width)
-  assert.equal(await p.inputValue('#piecePrice'),'400')
+  assert.equal(await p.locator('#piecePrice,#terms').count(),0);assert.equal(await p.inputValue('#budgetPriority'),'discuss');assert.deepEqual(await p.evaluate(()=>[legacyPricingValues.piecePrice,legacyBudgetPriority,pricingData().mode]),['400','design','unknown'])
   assert.equal(await p.inputValue('#budgetAmount'),'350')
-  assert.equal(await p.isChecked('#termsOK'),false)
-  assert.equal(await p.isChecked('#scopeOK'),false)
+  assert.equal(await p.evaluate(()=>getRequest().scope.confirmed),false)
   assert.deepEqual(await p.evaluate(()=>areas),[{name:'Arm',spot:'Forearm',side:'Left',face:'Inner'}])
   assert.deepEqual(await p.evaluate(async()=>{const r=referenceState.items[0];return [r.file.name,r.purpose,r.note,Array.from(new Uint8Array(await r.file.arrayBuffer()))]}),['moon.png','placement','Keep the moon shape',Array.from(png)])
   assert.equal(await p.evaluate(()=>hasUnsavedDraft()),false)
   assert((await p.evaluate(()=>helperState.appliedText)).includes('forearm'))
+  await tab(4);await p.click('#generate');assert.match(await p.evaluate(()=>currentBriefText),/Pricing · To be confirmed by artist/);assert(!(await p.evaluate(()=>currentBriefText)).includes('$400'));await p.click('#back')
   // Seed the old record format in Chromium, where File structured clone worked.
   // The new application must still restore it intact before rewriting on save.
   await p.evaluate(async()=>{const current=await draftTransaction('read');const legacy={...draftData(),id:current.id,savedAt:current.savedAt};delete legacy.measurementOrigins;legacy.values.designSource='custom';legacy.values.coverUp='none';await draftTransaction('save',legacy,current.id)})
