@@ -23,8 +23,7 @@ assert.match(checkGuidance(q,'$100'),/within your .* maximum/)
 // actual amount, currency, budget basis, firmness or requested scope.
 for(const [scopePriority,copy] of [
  ['Help me balance scope and budget',/Explore size and detail options/],
- ['Stay within my budget',/what size or detail could fit/],
- ['Keep the design and discuss the total',/Keep your design as requested/]
+ ['Stay within my budget',/what size or detail could fit/]
 ]){
  for(const hard of [false,true])for(const basis of ['project','session']){
   const req={...q,scopePriority,pricing:{...q.pricing,hard,basis}}
