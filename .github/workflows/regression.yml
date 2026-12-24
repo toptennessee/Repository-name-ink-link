@@ -37,3 +37,4 @@ jobs:
           node studio-mobile.test.cjs
           node integrity.test.cjs
           node artist-setup.test.cjs
+          node reference-intent.test.cjs
