@@ -148,7 +148,16 @@ nav button{min-height:44px}
 #budgetAwareBox{background:#211d17;border-radius:14px;padding:15px}#budgetAwareBox p{font-size:14px}
 #assistDetails{padding:8px 12px;margin-bottom:8px}#assistDetails summary{font-size:14px}
 #assistChoices{margin-top:10px}
-#resultReferences{display:flex;gap:8px;overflow:auto;padding-block:8px}
+#resultReferences{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding-block:8px}
+.placement-photo-card,.result-photo-card{border:1px solid #383839;border-radius:12px;padding:10px;min-width:0;margin-top:8px}
+.placement-photo-card .row{flex-wrap:wrap;align-items:center}.placement-photo-card button,.photo-download{min-height:44px}
+.result-photo-card .referenceThumb{display:block;width:100%;height:100px}.result-photo-card .referenceThumb img{width:100%;height:100%;object-fit:contain}
+.photo-download{display:flex;align-items:center;color:var(--ink);overflow-wrap:anywhere;font-size:.82rem}
+#placementMarkDialog{background:#151516;color:var(--ink);border:1px solid #4a4947;border-radius:16px;width:min(720px,94vw);max-height:92dvh;overflow:auto;padding:14px}
+#placementMarkDialog::backdrop{background:#000d}
+#placementCanvas{display:block;width:auto;height:auto;max-width:100%;max-height:50dvh;margin:12px auto;background:#242424;touch-action:none;cursor:crosshair;border:1px solid #666;border-radius:6px}
+.mark-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mark-actions button{min-height:44px;flex:1 1 auto}
+@media print{#placementMarkDialog{display:none!important}}
 @media print{.referenceActions,#referenceDialog,#resultReferences{display:none!important}}
 #draftTools{margin-top:12px;gap:8px;justify-content:flex-start;align-items:center}
 #draftTools button{min-height:44px;padding:8px 12px;font-size:14px}
@@ -395,7 +404,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 <p class="hint" id="referenceHint">Up to 4 images, 10 MB each. Originals stay in this tab unless you save your draft on this device or share them.</p>
 <p id="referenceStatus" role="status"></p><div id="referenceList"></div>
 </section>
-<dialog id="referenceDialog" aria-labelledby="referenceCaption"><button id="closeReference" type="button">Close ×</button><img id="referenceLarge" alt="Selected reference"><p id="referenceCaption"></p><a id="originalDownload" download>Download original</a></dialog>
+
 <section id="assist" class="flow-panel"><div id="assistResult" hidden>
 <p id="assistStatus" role="status"></p><details id="assistDetails"><summary id="assistSummary">Review suggested details</summary><div id="assistChoices"></div></details>
 <button id="applyBrief" type="button">Fill selected details</button>
@@ -422,6 +431,13 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 <div><small>Front view</small><p>Is it above the lower ribs, along their edge, or closer to your belly button?</p><p id="landmark"></p></div></div>
 <div id="parts"></div><button class="wide" id="addArea" hidden>+ Extend into another area</button>
 </section><section class="flow-panel"><label for="edges" class="flow-title">Where should the tattoo start and end? <span id="needEdges">(optional)</span><textarea id="edges" maxlength="350" placeholder="Starts two fingers below my sternum and ends just above my navel."></textarea></label></section>
+<details class="flow-panel" id="placementPhotos"><summary>Mark placement on a body photo (optional)</summary>
+<p class="hint">Add a photo of the area, then draw or circle where you imagine the tattoo. Your original stays unchanged. This is a guide, not a measurement.</p>
+<div class="referenceActions"><label class="fileAction">＋ Add body photo<input id="placementFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label><label class="fileAction">Camera<input id="placementCamera" type="file" accept="image/*" capture="environment"></label></div>
+<p class="hint">Up to 4 source photos total, including your reference images. Only add photos you are comfortable sharing with your artist.</p><p id="placementStatus" role="status"></p><div id="placementPhotoList"></div></details>
+<dialog id="placementMarkDialog" aria-labelledby="markTitle"><h3 id="markTitle">Mark the tattoo area</h3><p class="hint">Draw with your finger or mouse. Use Undo or Clear to change the marks before saving. The original photo is kept separately.</p>
+<canvas id="placementCanvas" aria-label="Draw an approximate tattoo area on the body photo"></canvas><p id="markStatus" role="status"></p>
+<div class="mark-actions"><button type="button" id="markUndo">Undo</button><button type="button" id="markClear">Clear</button><button type="button" id="markCancel">Cancel</button><button type="button" class="primary" id="markDone">Save marking</button></div></dialog>
 </section>
 
   <div class="page"><h2>shape the piece.</h2><p>Start with the space it covers. Add your budget or artist’s terms when you have them.</p>
@@ -525,7 +541,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
     </div>
 
 <div id="targetDateLabel" hidden><label for="targetDate">Preferred tattoo date</label><input id="targetDate" type="date" aria-describedby="dateHelp"><p id="dateHelp" class="hint">A requested date, not a reservation.</p><label id="sameDayLabel" hidden><input id="sameDayOK" type="checkbox"> I want to request today’s date.</label></div>    <div>
-      <label for="currency">Currency</label><select id="currency">
+      <label for="paymentMethod">Preferred payment method</label><select id="paymentMethod"><option value="" selected>Undecided · ask artist</option><option value="cash">Cash</option><option value="digital">Digital / Card</option><option value="split">Cash + Digital</option></select><p class="hint">Your artist confirms which methods they accept.</p>
+    </div><div>
+      <label for="currency">Currency (if different)</label><select id="currency">
         <option value="USD" selected>USD</option>
         <option value="CAD">CAD</option>
         <option value="GBP">GBP</option>
@@ -591,7 +609,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   </dl>
 
   </section>
-  <details id="compare"></details><div id="resultReferences" role="group" aria-label="Reference photos"></div><button class="primary" id="share">Share with artist ↗</button><p id="shareStatus" role="status"></p><p class="hint" id="originalPrivacy" hidden>Sharing attaches the original files. They may include camera metadata such as location. Check your photo sharing settings before sending.</p>
+  <details id="compare"></details><div id="resultReferences" role="group" aria-label="Reference photos"></div><button class="primary" id="share">Share with artist ↗</button><p id="shareStatus" role="status"></p><p class="hint" id="originalPrivacy" hidden>Sharing can attach the original files and any marked copies. Originals may include camera metadata such as location. Check your photo sharing settings before sending.</p>
 
   <div class="divider"></div>
 
@@ -602,11 +620,12 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   </div>
 </section>
 
+<dialog id="referenceDialog" aria-labelledby="referenceCaption"><button id="closeReference" type="button">Close ×</button><img id="referenceLarge" alt="Selected reference"><p id="referenceCaption"></p><a id="originalDownload" download>Download original</a></dialog>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-23-reference-intent-r1";
+const APP_REVISION="2026-12-23-placement-marking-r1";
 
 const BASE = {
   apprentice: {
@@ -1321,7 +1340,7 @@ function getRequest(scope=check()){
     colorMode:$("colorMode").value,
     designSource:$("designSource").value,
     coverUp:$("coverUp").value,
-    urgency:$("urgency").value, targetDate:$('targetDate').value,
+    paymentMethod:$("paymentMethod").value, urgency:$("urgency").value, targetDate:$('targetDate').value,
     references:referenceState?referencePacket():'', scopePriority:$('budgetPriority').selectedOptions[0].textContent,
     suggestions:helperState?Object.entries(helperState.owned).filter(([field,entry])=>fieldValue(field)===entry.value).map(([field,entry])=>fieldLabel(field)+' from “'+entry.evidence+'”'):[],
     notes:$("notes").value.trim()
@@ -1403,6 +1422,7 @@ function calendarDateText(value){
 function briefLabel(value){
  return ({fine_line:'Fine line',black_gray:'Black & grey',blackwork:'Blackwork',limited_color:'Limited color',full_color:'Full color',flash:'Flash — a ready-made design',custom:'Custom design',modified_reference:'Modified reference',none:'No cover-up',light:'Light cover-up',heavy:'Heavy cover-up',review:'Artist to assess cover-up',unknown:'Undecided · artist to advise',hourly:'By the hour',piece:'By the piece',session:'By the session / day',example:'Illustrative example'})[value]||label(value)
 }
+function paymentLabel(value){return ({cash:'Cash',digital:'Digital / Card',split:'Cash + Digital'})[value]||''}
 function buildBrief(req,est){
  const p=req.pricing,fmt=n=>money(n,req.currency)
  const total=est?(est.low===est.high?fmt(est.low):fmt(est.low)+' – '+fmt(est.high)):'Pending artist review'
@@ -1424,7 +1444,7 @@ function buildBrief(req,est){
   ]},
   {title:'Budget & timing',fields:[
     field('Budget',req.scope.integrity?.budget?'Needs review · written idea and budget choices differ':validBudget(p)?fmt(p.budget)+' '+req.currency+(p.basis==='session'?' per appointment':'')+(p.hard?' · maximum':' · preferred'):p.hasBudget?'Budget needs checking':'Open for discussion','wide budget'),
-    field('Requested timing',timing,'wide'),field('Pricing',price,'wide'),field('Currency',req.currency,'',validBudget(p)),
+    field('Requested timing',timing,'wide'),field('Preferred payment',paymentLabel(req.paymentMethod),'wide'),field('Pricing',price,'wide'),field('Currency',req.currency,'',validBudget(p)),
     field('Total',total,'',!est),field('Calculation',est?.basis||'','wide note',true),
     field('Deposit credited toward total',dep,'',true),field('Balance after deposit',balance,'',true),
     field('',budgetFit(req,est),'wide note',true),
@@ -1440,7 +1460,7 @@ function buildBrief(req,est){
   ]},
   {title:'Reference images',fields:[
     field('',req.references,'wide note'),
-    field('',req.references?'Images remain separate attachments. Use Share to include them when supported. Otherwise attach the originals separately.':'','wide note')
+    field('',req.references?'Images remain separate attachments. Use Share to include them when supported. Otherwise download and attach the originals and any marked copies separately.':'','wide note')
   ]}
  ]
  if(req.scope.lettering)sections.push({title:'Exact lettering',fields:[
@@ -1477,6 +1497,7 @@ function buildMessage(req,brief,est){
  if(req.pricing.basis==='session'&&validBudget(req.pricing))open.push('Total project budget · Not established')
  if(req.urgency==='flexible')open.push('Timing · No specific date requested')
  else confirmed.push('Timing · '+budget[1].value)
+ if(paymentLabel(req.paymentMethod))confirmed.push('Preferred payment · '+paymentLabel(req.paymentMethod)+' (confirm with artist)')
  const quote=est?groups[2].fields.filter(f=>['Pricing','Total','Calculation','Deposit credited toward total','Balance after deposit'].includes(f.label)&&f.value).map(f=>f.label+' · '+f.value):['Pricing · To be confirmed by artist']
  const details=[...quote,...open,req.scope.integrity?.coverChecked?'Client confirmed no cover-up despite wording.':'',req.scope.integrity?.budgetChecked?'Client confirmed the selected budget takes precedence over wording.':'',req.scope.resolved&&req.scope.flags.length?'Placement wording checked by client: '+req.scope.flags.join(' '):'',validBudget(req.pricing)?'Priority · '+req.scopePriority:'',req.scope.gaps.length?'Check · '+req.scope.gaps.join(' '):'',req.notes?'Notes · '+req.notes:'',req.references?'References · '+req.references+' (attach images separately)':'',['light','heavy','review'].includes(req.coverUp)?'Artist assessment · Review existing ink and coverage.':''].filter(Boolean)
  return ['Ink Link · '+brief.title,'Idea · '+(req.idea||'To discuss'),(req.scope.confirmed?'Confirmed by client':'Draft · selections not confirmed')+'\n'+confirmed.join('\n'),'Needs discussion / artist review\n'+details.join('\n'),...(req.scope.lettering?['Exact lettering\nSpelling check · '+letteringStanding(req.scope.lettering,req.scope.confirmed)+(req.scope.lettering.text.trim()?'\nExact text (verbatim):\n'+req.scope.lettering.text+'\nEnd exact text':'')]:[]),...(req.scope.artistContext?['Compatibility & resolution\n'+artistCompatibilityLines(req.scope.artistContext).join('\n')]:[]),'Not a booking. Artist confirms scope, price and sessions.'].join('\n\n')
@@ -1827,9 +1848,14 @@ const REF_INTENT_TAGS={subject:'Subject / concept',style:'Art style / shading',f
 const REF_FREEDOM={inspire:'Use as inspiration · artist designs original artwork',close:'Keep key elements close to reference · artist to assess'}
 function validReferenceIntent(r){
  return (r.intentTags===undefined||Array.isArray(r.intentTags)&&r.intentTags.every(x=>typeof x==='string'&&Object.hasOwn(REF_INTENT_TAGS,x))&&new Set(r.intentTags).size===r.intentTags.length)&&
-  (r.freedom===undefined||r.freedom===''||typeof r.freedom==='string'&&Object.hasOwn(REF_FREEDOM,r.freedom))
+  (r.freedom===undefined||r.freedom===''||typeof r.freedom==='string'&&Object.hasOwn(REF_FREEDOM,r.freedom))&&validPlacementMarks(r.marks)
 }
-function referenceIntentData(r){return {intentTags:[...(r.intentTags||[])],freedom:r.freedom||''}}
+const MARK_STROKE_LIMIT=64,MARK_POINT_LIMIT=1024
+function validPlacementMarks(marks){
+ return marks===undefined||Array.isArray(marks)&&marks.length<=MARK_STROKE_LIMIT&&marks.every(stroke=>Array.isArray(stroke)&&stroke.length>0&&stroke.length<=MARK_POINT_LIMIT&&stroke.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1)))
+}
+function copyMarks(marks){return (marks||[]).map(stroke=>stroke.map(pt=>[...pt]))}
+function referenceIntentData(r){return {intentTags:[...(r.intentTags||[])],freedom:r.freedom||'',marks:copyMarks(r.marks)}}
 function referenceIntentText(r){
  const tags=(r.intentTags||[]).map(x=>REF_INTENT_TAGS[x]).filter(Boolean)
  return [tags.length?'Focus: '+tags.join(', '):'',r.freedom?'Design freedom: '+REF_FREEDOM[r.freedom]:''].filter(Boolean).join(' · ')
@@ -1837,7 +1863,7 @@ function referenceIntentText(r){
 // End reference intent helpers.
 const refLabel=item=>({inspiration:'Design inspiration',placement:'Placement photo',coverup:'Existing tattoo to cover'})[item.purpose]
 function referencePacket(){
- return referenceState.items.map((r,i)=>'Reference '+(i+1)+' · '+r.file.name+' · '+refLabel(r)+(r.note?' · Client wants '+r.note:'')+(referenceIntentText(r)?' · '+referenceIntentText(r):'')).join('\n')
+ return referenceState.items.map((r,i)=>'Reference '+(i+1)+' · '+r.file.name+' · '+refLabel(r)+(r.note?' · Client wants '+r.note:'')+(referenceIntentText(r)?' · '+referenceIntentText(r):'')+(r.markedFile?' · Client-drawn placement guide (not measured): '+r.markedFile.name:'')).join('\n')
 }
 function referencesChanged(){
  referenceState.revision++
@@ -1856,42 +1882,31 @@ async function loadReference(file){
  try{
   const img=new Image();img.src=url;await img.decode()
   if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>50000000)throw Error('Please export this very large image at a smaller resolution.')
-  const canvas=document.createElement('canvas'),scale=Math.min(1,192/Math.max(img.naturalWidth,img.naturalHeight))
-  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
-  const cx=canvas.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,canvas.width,canvas.height)
-  let count=0,colored=0,bins=new Map()
-  const px=cx.getImageData(0,0,canvas.width,canvas.height).data
-  for(let n=0;n<px.length;n+=4){
-   if(px[n+3]<200)continue
-   count++
-   const rgb=[px[n],px[n+1],px[n+2]],max=Math.max(...rgb),min=Math.min(...rgb)
-   if(max-min>35&&max>55)colored++
-   const color=rgb.map(v=>Math.min(255,Math.round(v/51)*51).toString(16).padStart(2,'0')).join('')
-   bins.set(color,(bins.get(color)||0)+1)
-  }
-  return {id:referenceState.next++,file,url,purpose:'inspiration',note:'',intentTags:[],freedom:'',width:img.naturalWidth,height:img.naturalHeight,pixelNote:count&&colored/count>.07?'Color pixels present':'Mostly neutral pixels',tones:[...bins.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([color])=>'#'+color)}
+  return {id:referenceState.next++,file,url,purpose:'inspiration',note:'',intentTags:[],freedom:'',marks:[],markedFile:null,markedUrl:null,width:img.naturalWidth,height:img.naturalHeight}
  }catch(e){URL.revokeObjectURL(url);throw Error(e.message.includes('large image')?e.message:'This browser could not read that image. Try exporting it as JPG or PNG.')}
 }
-async function addReferences(files){
+function releaseReference(r){URL.revokeObjectURL(r.url);if(r.markedUrl)URL.revokeObjectURL(r.markedUrl)}
+async function addReferences(files,purpose='inspiration'){ 
+ const status=$(purpose==='placement'?'placementStatus':'referenceStatus')
  if(referenceState.loading)return
- if(referenceState.items.length+files.length>4){$('referenceStatus').textContent='Keep up to 4 images. Remove one before adding another.';return}
+ if(referenceState.items.length+files.length>4){status.textContent='Keep up to 4 images. Remove one before adding another.';return}
  if(!files.length)return
- referenceState.loading=true;check();$('referenceStatus').textContent='Opening references…'
+ referenceState.loading=true;check();status.textContent='Opening photos…'
  let batch=[]
  try{
-  for(const file of files)batch.push(await loadReference(file))
+  for(const file of files){const r=await loadReference(file);r.purpose=purpose;batch.push(r)}
   referenceState.items.push(...batch);referencesChanged();renderReferences()
-  $('referenceStatus').textContent=files.length+' added. Tell the artist what to take from each reference.'
+  status.textContent=purpose==='placement'?'Photo added. Tap Mark photo to draw on it.':files.length+' added. Tell the artist what to take from each reference.'
  }catch(e){
-  batch.forEach(r=>URL.revokeObjectURL(r.url))
-  $('referenceStatus').textContent=e.message+' Earlier references are still here.'
- }finally{referenceState.loading=false;check();$('referenceFiles').value=$('referenceCamera').value=''}
+  batch.forEach(releaseReference)
+  status.textContent=e.message+' Earlier references are still here.'
+ }finally{referenceState.loading=false;check();$('referenceFiles').value=$('referenceCamera').value=$('placementFiles').value=$('placementCamera').value=''}
 }
-function openReference(item){
- $('referenceLarge').src=item.url
+function openReference(item,marked=false){
+ $('referenceLarge').src=marked?item.markedUrl:item.url
  $('referenceLarge').alt=item.note||refLabel(item)
- $('referenceCaption').textContent=item.file.name+' · '+refLabel(item)
- $('originalDownload').href=item.url;$('originalDownload').download=item.file.name
+ $('referenceCaption').textContent=marked?item.markedFile.name+' · Client-drawn guide':item.file.name+' · '+refLabel(item)
+ $('originalDownload').href=marked?item.markedUrl:item.url;$('originalDownload').download=(marked?item.markedFile:item.file).name;$('originalDownload').textContent=marked?'Download marked copy':'Download original'
  $('referenceDialog').showModal()
 }
 function renderReferences(){
@@ -1904,15 +1919,15 @@ function renderReferences(){
   const text=document.createElement('span');text.textContent='Reference '+(i+1)
   del.type='button';del.textContent='Remove';del.setAttribute('aria-label','Remove reference '+(i+1));del.onclick=()=>{
    referenceState.items=referenceState.items.filter(r=>r.id!==item.id)
-   URL.revokeObjectURL(item.url);referencesChanged();renderReferences();$('referenceStatus').textContent='Reference removed.'
+   releaseReference(item);referencesChanged();renderReferences();$('referenceStatus').textContent='Reference removed.'
   };head.append(open,text,del);article.append(head)
   const label=document.createElement('label');label.textContent='Use this as'
   const role=document.createElement('select');role.setAttribute('aria-label','Purpose of reference '+(i+1))
   for(const [value,name] of [['inspiration','Design inspiration'],['placement','Placement photo'],['coverup','Existing tattoo to cover']])role.add(new Option(name,value))
-  role.value=item.purpose;role.onchange=()=>{item.purpose=role.value;referencesChanged()};label.append(role);article.append(label)
+  role.value=item.purpose;role.onchange=()=>{item.purpose=role.value;updatePhotoSummary();renderPlacementPhotos();referencesChanged()};label.append(role);article.append(label)
   const noteLabel=document.createElement('label');noteLabel.textContent='What should the artist notice?'
   const note=document.createElement('input');note.maxLength=300;note.placeholder='The linework, not the background';note.value=item.note
-  note.oninput=()=>{item.note=note.value;referencesChanged()};noteLabel.append(note);article.append(noteLabel)
+  note.oninput=()=>{item.note=note.value;updatePhotoSummary();referencesChanged()};noteLabel.append(note);article.append(noteLabel)
   const intent=document.createElement('details'),intentSummary=document.createElement('summary')
   intent.className='ref-intent';intent.open=!!item.intentTags.length||!!item.freedom
   function updateIntentSummary(){
@@ -1927,7 +1942,7 @@ function renderReferences(){
    const controls=[]
    for(const [value,name] of Object.entries(labels)){
     const button=document.createElement('button');button.type='button';button.textContent=name;button.dataset.value=value;button.setAttribute('aria-pressed',String(selected(value)))
-    button.onclick=()=>{choose(value);for(const b of controls)b.setAttribute('aria-pressed',String(selected(b.dataset.value)));updateIntentSummary();referencesChanged()}
+    button.onclick=()=>{choose(value);for(const b of controls)b.setAttribute('aria-pressed',String(selected(b.dataset.value)));updateIntentSummary();updatePhotoSummary();referencesChanged()}
     controls.push(button);buttons.append(button)
    }
    group.append(heading,buttons)
@@ -1939,13 +1954,106 @@ function renderReferences(){
   },'ref-focus')
   groupButtons('How closely should the design follow it?',REF_FREEDOM,value=>item.freedom===value,value=>{item.freedom=item.freedom===value?'':value},'ref-freedom','Optional. Keeping elements close is a request, not a guarantee of an exact copy.')
   article.append(intent)
-  const detail=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p'),swatches=document.createElement('div')
-  summary.textContent='Image details';p.textContent=item.width+' × '+item.height+' px · '+item.pixelNote+'. Pixel colors include the background. They do not identify style, body placement or time required.'
-  swatches.className='swatches'
-  for(const color of item.tones){const swatch=document.createElement('span');swatch.style.background=color;swatch.title=color;swatches.append(swatch)}
-  detail.append(summary,p,swatches);article.append(detail);list.append(article)
+  const detail=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p')
+  summary.textContent='What your artist sees';p.className='photo-summary'
+  function updatePhotoSummary(){
+   const tags=item.intentTags.map(x=>REF_INTENT_TAGS[x]).join(', ')
+   p.textContent=['Your original photo, marked as '+refLabel(item).toLowerCase()+'.',tags?'Focus: '+tags+'.':'',item.note?'Your note: “'+item.note+'”':'',item.freedom==='inspire'?'You’re asking for original artwork inspired by this photo.':item.freedom==='close'?'You’d like to keep key elements close to the reference; your artist will assess what is possible.':'',item.markedFile?'Your drawn placement guide is included alongside the original.':''].filter(Boolean).join(' ')
+  }
+  updatePhotoSummary();detail.append(summary,p);article.append(detail);list.append(article)
+ }
+ renderPlacementPhotos()
+}
+// An annotation is client intent, never a measured placement. Normalized points
+// preserve the guide across viewport sizes; the exact original file is untouched.
+function markCanvasSize(canvas,img){
+ const scale=1200/Math.max(img.naturalWidth,img.naturalHeight)
+ canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+}
+function paintMarks(canvas,img,marks){
+ const cx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
+ cx.clearRect(0,0,w,h);cx.drawImage(img,0,0,w,h)
+ const width=Math.max(2,Math.min(w,h)*.014)
+ cx.lineJoin='round';cx.lineCap='round'
+ for(const stroke of marks){
+  for(const [color,thickness] of [['#151515',width*1.8],['#ffb74a',width]]){
+   cx.strokeStyle=color;cx.fillStyle=color;cx.lineWidth=thickness;cx.beginPath()
+   if(stroke.length===1){cx.arc(stroke[0][0]*w,stroke[0][1]*h,thickness/2,0,Math.PI*2);cx.fill()}
+   else{stroke.forEach(([x,y],i)=>i?cx.lineTo(x*w,y*h):cx.moveTo(x*w,y*h));cx.stroke()}
+  }
  }
 }
+async function markedCopy(item,marks){
+ if(!marks.length)return {markedFile:null,markedUrl:null}
+ const img=new Image();img.src=item.url;await img.decode()
+ const canvas=document.createElement('canvas');markCanvasSize(canvas,img);paintMarks(canvas,img,marks)
+ const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not create the marked copy.')),'image/png'))
+ const file=new File([blob],'placement-marked-'+item.id+'-'+item.file.name.replace(/\.[^.]+$/,'')+'.png',{type:'image/png'})
+ return {markedFile:file,markedUrl:URL.createObjectURL(file)}
+}
+function renderPlacementPhotos(){
+ const list=$('placementPhotoList');list.replaceChildren()
+ for(const item of referenceState.items.filter(r=>r.purpose==='placement'||r.marks?.length)){
+  const card=document.createElement('article'),row=document.createElement('div'),preview=document.createElement('button'),img=new Image(),label=document.createElement('span'),edit=document.createElement('button')
+  card.className='placement-photo-card';row.className='row';preview.className='referenceThumb';preview.type='button';img.src=item.markedUrl||item.url;img.alt=item.markedFile?'Marked placement photo':'Original body photo';preview.append(img);preview.onclick=()=>openReference(item,!!item.markedFile)
+  label.textContent=item.markedFile?'Original + marked copy':'Original photo · no marks yet';edit.type='button';edit.textContent=item.markedFile?'Edit marking':'Mark photo';edit.onclick=()=>openMarkEditor(item)
+  row.append(preview,label,edit);card.append(row)
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove photo';remove.onclick=()=>{releaseReference(item);referenceState.items=referenceState.items.filter(r=>r!==item);referencesChanged();renderReferences();$('placementStatus').textContent='Photo removed.'}
+  card.append(remove);list.append(card)
+ }
+}
+let markEditor=null
+const markCanvas=$('placementCanvas')
+function refreshMarkEditor(){
+ if(!markEditor)return
+ paintMarks(markCanvas,markEditor.img,markEditor.marks)
+ $('markUndo').disabled=markEditor.busy||!markEditor.marks.length;$('markClear').disabled=$('markUndo').disabled
+}
+async function openMarkEditor(item){
+ if(markEditor||referenceState.loading)return
+ const img=new Image();img.src=item.url
+ try{await img.decode()}catch{$('placementStatus').textContent='Could not open this photo for marking.';return}
+ if(markEditor||!referenceState.items.includes(item))return
+ markEditor={item,img,marks:copyMarks(item.marks),pointer:null,busy:false}
+ markCanvasSize(markCanvas,img);$('markStatus').textContent='';refreshMarkEditor();$('placementMarkDialog').showModal()
+}
+function markPoint(e){
+ const box=markCanvas.getBoundingClientRect()
+ return [Math.max(0,Math.min(1,(e.clientX-box.left)/box.width)),Math.max(0,Math.min(1,(e.clientY-box.top)/box.height))]
+}
+markCanvas.addEventListener('pointerdown',e=>{
+ if(!markEditor||markEditor.busy||markEditor.pointer!==null||e.button!==0)return
+ e.preventDefault()
+ if(markEditor.marks.length>=MARK_STROKE_LIMIT){$('markStatus').textContent='Use Undo or Clear before adding more strokes.';return}
+ markEditor.pointer=e.pointerId;markEditor.marks.push([markPoint(e)]);markCanvas.setPointerCapture(e.pointerId);refreshMarkEditor()
+})
+markCanvas.addEventListener('pointermove',e=>{
+ if(!markEditor||markEditor.pointer!==e.pointerId)return
+ e.preventDefault();const stroke=markEditor.marks.at(-1)
+ if(stroke.length<MARK_POINT_LIMIT){stroke.push(markPoint(e));refreshMarkEditor()}
+ else $('markStatus').textContent='Lift your finger to continue with another stroke.'
+})
+function endMark(e){if(markEditor?.pointer===e.pointerId){markEditor.pointer=null;refreshMarkEditor()}}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])markCanvas.addEventListener(event,endMark)
+$('markUndo').onclick=()=>{if(markEditor&&!markEditor.busy){markEditor.pointer=null;markEditor.marks.pop();refreshMarkEditor()}}
+$('markClear').onclick=()=>{if(markEditor&&!markEditor.busy){markEditor.pointer=null;markEditor.marks=[];refreshMarkEditor()}}
+function closeMarkEditor(){if(markEditor?.busy)return;markEditor=null;$('placementMarkDialog').close()}
+$('markCancel').onclick=closeMarkEditor
+$('placementMarkDialog').addEventListener('cancel',e=>{e.preventDefault();closeMarkEditor()})
+$('markDone').onclick=async()=>{
+ const editor=markEditor;if(!editor||editor.busy)return
+ editor.busy=true;editor.pointer=null;referenceState.loading=true;refreshMarkEditor();$('markDone').disabled=$('markCancel').disabled=true
+ try{
+  const copy=await markedCopy(editor.item,editor.marks)
+  if(editor.item.markedUrl)URL.revokeObjectURL(editor.item.markedUrl)
+  Object.assign(editor.item,copy,{marks:copyMarks(editor.marks)})
+  referencesChanged();renderReferences();$('placementStatus').textContent=editor.marks.length?'Marking saved. Original and marked copy are both ready to share.':'Marking cleared. Original photo kept.'
+  editor.busy=false;closeMarkEditor()
+ }catch(e){$('markStatus').textContent='Could not save the marking. The original and earlier marking are unchanged.'}
+ finally{editor.busy=false;referenceState.loading=false;$('markDone').disabled=$('markCancel').disabled=false;refreshMarkEditor();check()}
+}
+$('placementFiles').onchange=e=>addReferences([...e.target.files],'placement')
+$('placementCamera').onchange=e=>addReferences([...e.target.files],'placement')
 $('referenceFiles').onchange=e=>addReferences([...e.target.files])
 $('referenceCamera').onchange=e=>addReferences([...e.target.files])
 $('closeReference').onclick=()=>{$('referenceDialog').close();$('referenceLarge').removeAttribute('src')}
@@ -2053,14 +2161,14 @@ function previewPlanRequest(){
 }
 function refreshPlan(){if(pricingReady)renderPlanning(previewPlanRequest())}
 $('share').onclick=async()=>{
- const files=referenceState.items.map(r=>r.file),text=currentMessageText
+ const files=referenceState.items.flatMap(r=>r.markedFile?[r.file,r.markedFile]:[r.file]),text=currentMessageText
  try{
   if(files.length&&navigator.canShare?.({files})){
    await navigator.share({title:'Ink Link · Tattoo brief',text,files});return
   }
-  if(files.length&&!confirm('This browser cannot attach these images to the share sheet. Share the text brief now and attach the original images separately?'))return
+  if(files.length&&!confirm('This browser cannot attach these images to the share sheet. Share the text brief now and attach the original photos and any marked copies separately?'))return
   await navigator.share({title:'Ink Link · Tattoo brief',text})
- }catch(e){if(e.name!=='AbortError'){$('shareStatus').textContent='Sharing did not complete. Copy the brief and attach the original images from your photo library.'}}
+ }catch(e){if(e.name!=='AbortError'){$('shareStatus').textContent='Sharing did not complete. Copy the brief and use the photo download links above to attach originals and marked copies separately.'}}
 }
 $('budgetPriority').oninput=()=>invalidate()
 renderReferences();pricingReady=true;refreshPlan()
@@ -2068,7 +2176,12 @@ renderReferences();pricingReady=true;refreshPlan()
 function renderResultReferences(){
  const list=$('resultReferences');list.replaceChildren()
  for(const item of referenceState.items){
-  let b=document.createElement('button');b.className='referenceThumb';b.setAttribute('aria-label','Open '+item.file.name);let img=new Image();img.src=item.url;img.alt=item.note||refLabel(item);b.append(img);b.onclick=()=>openReference(item);list.append(b)
+  for(const marked of (item.markedFile?[false,true]:[false])){
+   const file=marked?item.markedFile:item.file,url=marked?item.markedUrl:item.url
+   const card=document.createElement('div'),b=document.createElement('button'),img=new Image(),a=document.createElement('a')
+   card.className='result-photo-card';b.className='referenceThumb';b.type='button';b.setAttribute('aria-label','Open '+file.name);img.src=url;img.alt=marked?'Client-drawn placement guide':item.note||refLabel(item);b.append(img);b.onclick=()=>openReference(item,marked)
+   a.className='photo-download';a.href=url;a.download=file.name;a.textContent=marked?'Download marked copy':'Download original';card.append(b,a);list.append(card)
+  }
  }
 }
 
@@ -2104,7 +2217,7 @@ $('currency').addEventListener('change',()=>{
 <script>
 // One explicitly saved draft per browser. No network request or automatic image persistence.
 const DRAFT_DB='ink-link-draft-v1',DRAFT_STORE='draft',DRAFT_KEY=artistProfile?'artist-v1:'+JSON.stringify(artistProfile):'current'
-const draftValueIds=['idea','edges','size','measureUnit','widthIn','heightIn','budgetAmount','budgetBasis','style','exactLettering','detail','colorMode','coverUp','designSource','urgency','targetDate','currency','billing','hourRate','timeFrom','timeTo','minimum','designFee','piecePrice','sessionPrice','sessionCount','artistClass','depositPercent','notes','budgetPriority']
+const draftValueIds=['idea','edges','size','measureUnit','widthIn','heightIn','budgetAmount','budgetBasis','style','exactLettering','detail','colorMode','coverUp','designSource','urgency','targetDate','paymentMethod','currency','billing','hourRate','timeFrom','timeTo','minimum','designFee','piecePrice','sessionPrice','sessionCount','artistClass','depositPercent','notes','budgetPriority']
 const draftCheckIds=['hasBudget','hardBudget']
 const draftSuggestionFields=['areas',...helperFields]
 let storedDraftId=null,activeSavedId=null,lastSavedFingerprint=null,draftBusy=false
@@ -2198,7 +2311,7 @@ function validateDraft(d){
  const fail=()=>{throw Error('The saved draft is unreadable or uses an unsupported version. Your current work and saved draft were kept.')}
  if(!d||![1,2].includes(d.version)||typeof d.id!=='string'||!d.id||!d.values||!d.checks||!Number.isInteger(d.step)||d.step<0||d.step>3||!Array.isArray(d.areas)||!d.areas.every(validDraftArea)||typeof d.adding!=='boolean')fail()
  for(const id of draftValueIds){
-  if(['budgetBasis','exactLettering'].includes(id)&&d.values[id]===undefined)continue
+  if(['budgetBasis','exactLettering','paymentMethod'].includes(id)&&d.values[id]===undefined)continue
   if(typeof d.values[id]!=='string'||id==='exactLettering'&&d.values[id].length>600)fail()
   if($(id).tagName==='SELECT'&&![...$(id).options].some(o=>o.value===d.values[id]))fail()
  }
@@ -2253,11 +2366,11 @@ $('resumeLocalDraft').onclick=async()=>{
   const d=validateDraft(raw)
   // Prepare every reference before touching the existing form, so a decode failure cannot wipe work.
   for(const item of d.references){
-   const r=await loadReference(restoreDraftFile(item,d.version));r.purpose=item.purpose;r.note=item.note;Object.assign(r,referenceIntentData(item));staged.push(r)
+   const r=await loadReference(restoreDraftFile(item,d.version));r.purpose=item.purpose;r.note=item.note;Object.assign(r,referenceIntentData(item));staged.push(r);if(r.marks.length)Object.assign(r,await markedCopy(r,r.marks))
   }
   // Old drafts may not contain exact lettering. Do not retain a newer,
   // unsaved value while restoring an older draft.
-  $('exactLettering').value=d.values.exactLettering||'';$('letteringChecked').checked=false
+  $('paymentMethod').value=d.values.paymentMethod||'';$('exactLettering').value=d.values.exactLettering||'';$('letteringChecked').checked=false
   for(const [id,value] of Object.entries(d.values))if(draftValueIds.includes(id))$(id).value=value
   if(!Object.hasOwn(d.values,'budgetBasis')){
    $('budgetBasis').value='project'
@@ -2284,7 +2397,7 @@ $('resumeLocalDraft').onclick=async()=>{
   $('budgetSlider').step=+$('budgetAmount').value%50===0?'50':'.01'
   $('budgetSlider').value=$('budgetAmount').value
   $('budgetNotice').textContent=''
-  referenceState.items.forEach(r=>URL.revokeObjectURL(r.url))
+  referenceState.items.forEach(releaseReference)
   referenceState.items=staged;staged=[];referenceState.revision++
   $('terms').open=$('billing').value!=='unknown'
   displayMeasurements();drawAreas();renderReferences();renderTerms();previewBrief()
@@ -2295,7 +2408,7 @@ $('resumeLocalDraft').onclick=async()=>{
   draftActions(d);activeSavedId=d.id;lastSavedFingerprint=draftFingerprint()
   draftStatus('Draft restored. Review the scope and any entered artist terms before creating a new brief.')
  }catch(e){
-  staged.forEach(r=>URL.revokeObjectURL(r.url))
+  staged.forEach(releaseReference)
   draftStatus('Could not restore: '+e.message)
  }finally{setDraftBusy(false,true)}
 }

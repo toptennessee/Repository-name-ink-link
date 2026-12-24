@@ -38,3 +38,5 @@ jobs:
           node integrity.test.cjs
           node artist-setup.test.cjs
           node reference-intent.test.cjs
+
+          node placement-marking.test.cjs
