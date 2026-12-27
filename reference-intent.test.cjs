@@ -42,7 +42,8 @@ async function exercise(engine,options,url){
  await tab(3);await p.fill('#exactLettering',wording);assert.equal(await p.isChecked('#letteringChecked'),false)
  await tab(4);assert(await p.evaluate(()=>getRequest().scope.gaps.length>0));assert.match(await p.innerText('#pending'),/Check the exact lettering/)
  await p.click('#generate');let result=await draftText()
- for(const t of [result.message,result.full]){assert(t.includes(wording));assert.match(t,/Wording not checked/);assert.match(t,/Focus: Subject \/ concept, Art style \/ shading/);assert.match(t,/Keep key elements close to reference/);assert.match(t,/flow.png.*Focus: Placement \/ body flow/)}
+ for(const t of [result.message,result.full]){assert(t.includes(wording));assert.match(t,/Wording not checked/);assert.match(t,/Focus: Subject \/ concept, Art style \/ shading/);assert.match(t,/Keep key elements close to reference/);assert.match(t,/Focus: Placement \/ body flow/)}
+ assert(!result.message.includes('flow.png'));assert(result.full.includes('flow.png'));assert.match(result.message,/Reference 2 of 2: Placement photo/)
  await p.click('#back');await tab(3);await p.check('#letteringChecked');await tab(4);await p.click('#generate')
  result=await draftText()
  for(const t of [result.message,result.full]){assert(t.includes(wording));assert.match(t,/Client checked exact wording/)}
@@ -63,9 +64,9 @@ async function exercise(engine,options,url){
  await tab(1);await p.getByRole('button',{name:'Remove reference 1',exact:true}).click()
  assert.deepEqual(await p.evaluate(()=>referenceState.items.map(r=>[r.file.name,r.intentTags,r.freedom])),[['flow.png',['flow'],'']])
  await tab(3);await p.selectOption('#style','fine_line');await tab(4);assert(!(await p.evaluate(()=>getRequest().scope.gaps.length>0)));await p.click('#generate')
- result=await draftText();for(const t of [result.message,result.full]){assert(!t.includes('Exact lettering'));assert(!t.includes(wording));assert(!t.includes('subject.png'));assert(t.includes('flow.png'))}
+ result=await draftText();for(const t of [result.message,result.full]){assert(!t.includes('Exact lettering'));assert(!t.includes(wording));assert(!t.includes('subject.png'));assert(t.includes('Focus: Placement / body flow'))}
  await p.click('#back');await tab(1);await p.getByRole('button',{name:'Remove reference 1',exact:true}).click();await tab(4);await p.click('#generate')
- result=await draftText();assert(!result.message.includes('References ·'));assert(!result.full.includes('Reference images'));assert(!result.full.includes('Exact lettering'))
+ result=await draftText();assert(!result.message.includes('Reference (1 photo)'));assert(!result.full.includes('Reference images'));assert(!result.full.includes('Exact lettering'))
  // Restore an actual pre-feature v2 record without the new metadata.
  await p.click('#back');await p.evaluate(async()=>{const d=await draftTransaction('read');delete d.values.exactLettering;for(const r of d.references){delete r.intentTags;delete r.freedom}await draftTransaction('save',d,d.id)})
  await p.close();p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await waitStatus('A draft is saved');await p.click('#resumeLocalDraft');await waitStatus('Draft restored')
