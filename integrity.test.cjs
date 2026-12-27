@@ -11,7 +11,7 @@ async function exercise(engine,options){
    p=await context.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message))
    await p.goto(url);await p.fill('#idea',idea)
   }
-  const tab=n=>p.click('nav button:nth-child('+n+')')
+  const tab=async n=>{while(await p.evaluate(()=>step)<n-1)await p.click('#forward');if(await p.evaluate(()=>step)>n-1)await p.click('nav button:nth-child('+n+')')}
   async function place(region,spot,side,face){
    await tab(2);await p.getByRole('button',{name:region,exact:true}).click()
    await p.locator('.spot').selectOption(spot);await p.locator('.side').selectOption(side)
@@ -27,17 +27,31 @@ async function exercise(engine,options){
    assert(!result.message.includes('Snapshot ·')&&result.full.includes('Snapshot ·'))
    return result
   }
+  // Mobile declutter: blank suggestions, sequential navigation, link currency, native sharing.
+  await fresh('A personal design')
+  await p.waitForTimeout(400);assert(!(await p.isVisible('#assist')))
+  assert(!(await p.isEnabled('nav button:nth-child(4)')))
+  await p.fill('#idea','Fine line on my left forearm');await p.waitForTimeout(400);assert(await p.isVisible('#assist'))
+  await p.fill('#idea','A personal design');await p.waitForTimeout(400);assert(!(await p.isVisible('#assist')))
+  await tab(3);assert(!(await p.isVisible('#currency')));assert.equal(await p.inputValue('#currency'),'USD')
+  await p.goto(url+'?artist_v=1&artist=Studio&min_currency=CAD')
+  assert.equal(await p.inputValue('#currency'),'CAD');assert(!(await p.isVisible('#currency')))
+  await p.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sharedBrief={text:data.text,files:(data.files||[]).map(f=>[f.name,f.type,f.size])}}});Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true})})
+  await p.fill('#idea','Exact personal idea');await tab(4);await p.click('#generate')
+  assert(await p.isVisible('#share'));assert(await p.isVisible('#copy'));assert.equal(await p.locator('#downloadBrief,#printBrief').count(),0)
+  await p.click('#share');await p.waitForFunction(()=>window.sharedBrief)
+  const shared=await p.evaluate(()=>window.sharedBrief);assert(shared.text.includes('Idea: Exact personal idea'));assert(shared.files.some(f=>f[1]==='application/pdf'&&f[2]>0))
   // 1. Actual unknowns survive; no silently manufactured style/detail.
   await fresh('Moon on my inner left forearm. I am undecided about style and size.')
   await place('Arm','Forearm','Left','Inner')
   assert.equal(await p.inputValue('#style'),'unknown');assert.equal(await p.inputValue('#detail'),'unknown');assert.equal(await p.inputValue('#colorMode'),'unknown');assert.equal(await p.inputValue('#designSource'),'unknown');assert.equal(await p.inputValue('#coverUp'),'unknown')
-  let r=await approve();assert(r.message.includes('Needs discussion / artist review')&&r.message.includes('Style · Undecided')&&r.message.includes('Detail · Undecided')&&r.message.includes('Size · Artist to advise')&&r.message.includes('Palette · Undecided')&&r.message.includes('Design · Undecided'))
+  let r=await approve();assert(r.message.includes('Open items:')&&r.message.includes('Style undecided')&&r.message.includes('Detail level undecided')&&r.message.includes('Artist to advise')&&r.message.includes('Color undecided')&&r.message.includes('Design approach undecided'))
   await fresh('Something meaningful for my dad on my forearm.')
   await place('Arm','Forearm','','')
   await tab(4);assert(await p.isVisible('#reviewPricingContext'));assert(!(await p.isVisible('#budgetAwareBox')))
   assert.match(await p.innerText('#reviewPricingContext'),/What goes into your tattoo/)
   r=await approve()
-  assert(r.message.includes('Confirmed by client')&&r.message.includes('Placement · Arm / Forearm')&&r.message.includes('side and surface')&&r.message.includes('Palette · Undecided')&&r.message.includes('Design · Undecided'))
+  assert(r.message.includes('Client selections confirmed')&&r.message.startsWith('Arm / Forearm')&&r.message.includes('side and surface')&&r.message.includes('Color undecided')&&r.message.includes('Design approach undecided'))
   assert(!r.message.includes('What goes into your tattoo')&&!r.message.includes('Black & grey')&&!r.message.includes('Custom design'))
   await fresh('A tiny 2-inch sun on my left wrist. I have $40.')
   await place('Arm','Wrist','Left','')
@@ -52,14 +66,14 @@ async function exercise(engine,options){
   await fresh('A sun on my right wrist.')
   await place('Arm','Wrist','Right','')
   await p.click('#sizeChoices button[data-size=tiny]');r=await approve()
-  assert(r.message.split('Needs discussion / artist review')[1].includes('size-tier example'))
+  assert(r.message.split('Open items:')[1].includes('size-tier example'))
   // 2. A contradictory structured choice cannot reach approved output.
   await fresh('A cover-up over an old tattoo on my inner left forearm. My budget is $200 maximum.')
   await place('Arm','Forearm','Left','Inner');await p.check('#hasBudget');await p.fill('#budgetAmount','500')
   assert(await p.isVisible('#coverWarning'));assert(await p.isVisible('#budgetSuggestion'))
   await tab(4);assert(await p.evaluate(()=>getRequest().scope.gaps.length>0));assert(await p.isEnabled('#generate'));assert.match(await p.innerText('#generate'),/needs review/)
   await p.click('#generate');r=await p.evaluate(()=>({message:currentMessageText,full:currentBriefText}))
-  assert(r.message.includes('Draft · selections not confirmed')&&r.message.includes('Existing tattoo · Needs review')&&r.message.includes('Budget · Needs review'))
+  assert(r.message.includes('Draft · selections not confirmed')&&r.message.includes('Cover-up selection and idea disagree')&&r.message.includes('Budget needs review'))
   await p.click('#back');await tab(3);await p.selectOption('#coverUp','review');await p.click('#useBudgetSuggestion')
   assert.equal(await p.inputValue('#budgetAmount'),'200');assert(await p.isChecked('#hardBudget'))
   r=await approve();assert(r.message.includes('$200 USD · maximum')&&r.message.includes('Artist to assess cover-up'))
@@ -71,7 +85,7 @@ async function exercise(engine,options){
   await tab(4);assert(await p.evaluate(()=>getRequest().scope.gaps.length>0));await tab(2);await p.fill('#edges','Shoulder to wrist, wrapping the whole arm.');await tab(3)
   assert.equal(await p.inputValue('#widthIn'),'')
   assert(!(await p.innerText('#planningNote')).includes('project budget $500'))
-  r=await approve();assert(r.message.includes('$500 USD per appointment')&&r.message.includes('Total project budget · Not established')&&r.message.includes('Style · Undecided'))
+  r=await approve();assert(r.message.includes('$500 USD per appointment')&&r.message.includes('Total project budget not established')&&r.message.includes('Style undecided'))
   console.log(engine.name()+' sleeve message:\n'+r.message)
   // 4. Micro flash, exact budget and no cover-up negation.
   await fresh('Simple lettering on my inner right wrist. No cover-up. My budget is $150 maximum.')
@@ -121,3 +135,4 @@ async function exercise(engine,options){
  try{await exercise(chromium,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});await exercise(webkit,devices['iPhone 13'])}
  finally{if(server)await new Promise(resolve=>server.close(resolve))}
 })().catch(e=>{console.error(e);process.exitCode=1})
+
