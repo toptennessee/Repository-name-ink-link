@@ -37,3 +37,22 @@ assert.equal(ctx.assessArtistCompatibility({...profile,coverups:'case'},req).fin
 assert.notEqual(ctx.assessArtistCompatibility(profile,{...req,pricing:{...req.pricing,basis:'session'}}).find(r=>r.id==='budget').key,rows.find(r=>r.id==='budget').key)
 assert.equal(ctx.assessArtistCompatibility(null,req).length,0)
 console.log('Artist profile logic passed: canonical URL, malformed rules, independent style/palette, unknowns, per-appointment/currency comparison, original intent and explicit resolution.')
+
+
+// Reported literal link and URL round trips, including optional prep without changing the draft profile.
+const literal='?artist_v=1&artist=top.tennessee&palette=black_gray&coverups=case'
+const dotted=parse(literal);assert(!dotted.error);assert.equal(dotted.profile.name,'top.tennessee');assert.equal(dotted.profile.palette,'black_gray');assert.equal(dotted.profile.coverups,'case')
+assert.equal(new URL(ctx.artistLinkFor(dotted.profile,base)).search,literal)
+const prepUrl='https://example.com/aftercare?lang=en&source=ink#healing'
+for(const prep of [prepUrl,'Aftercare: ask the studio for written instructions.']){
+ const parsed=parse(new URL(ctx.artistLinkFor({...dotted.profile,prep},base)).search)
+ assert(!parsed.error&&!parsed.prepError);assert.equal(parsed.prep.value,prep);assert.deepEqual(parsed.profile,dotted.profile)
+}
+for(const prep of ['javascript:alert(1)','http://example.com','https://user:pass@example.com/','data:text/html,hello']){
+ assert.throws(()=>ctx.artistLinkFor({...dotted.profile,prep},base))
+ const parsed=parse(literal+'&prep='+encodeURIComponent(prep))
+ assert.equal(parsed.error,false);assert.equal(parsed.prepError,true);assert.deepEqual(parsed.profile,dotted.profile)
+}
+assert(parse(literal+'&prep=one&prep=two').prepError)
+vm.runInContext('Object.hasOwn=undefined',ctx);assert.equal(parse(literal).error,false)
+console.log('Dotted handle, exact link, prep URL/note, unsafe prep isolation and legacy browser parser passed.')
