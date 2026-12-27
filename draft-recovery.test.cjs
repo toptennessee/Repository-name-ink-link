@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
   const p=await context.newPage(),errors=[]
   for(const page of [p])page.on('pageerror',e=>errors.push(e.message))
-  const tab=n=>p.click('nav button:nth-child('+n+')')
+  const tab=async n=>{while(await p.evaluate(()=>step)<n-1)await p.click('#forward');if(await p.evaluate(()=>step)>n-1)await p.click('nav button:nth-child('+n+')')}
   const waitStatus=(page,text)=>page.waitForFunction(text=>document.getElementById('draftStatus').textContent.includes(text),text)
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQklEQVR4nGPQ0NAwMDCwsLBwcHDw8PAICAiIiIhISEjIyMgoKCioqKhoaGjo6OiYMGHCjBkzFixYwDCqYVTD8NUAAIObLBDDNKseAAAAAElFTkSuQmCC','base64')
   await p.goto(url)
@@ -76,3 +76,4 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   console.log('Draft recovery passed: exact scope, precision, original image bytes, budget, source provenance, revocation of approvals, cancel/restore, stale-tab protection and deletion.')
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
 })().catch(e=>{console.error(e);process.exitCode=1})
+
