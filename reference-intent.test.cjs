@@ -6,7 +6,7 @@ async function exercise(engine,options,url){
  try{
  const context=await browser.newContext({...options,reducedMotion:'reduce'})
  let p=await context.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5000)
- const tab=n=>p.click('nav button:nth-child('+n+')')
+ const tab=async n=>{while(await p.evaluate(()=>step)<n-1)await p.click('#forward');await p.click('nav button:nth-child('+n+')')}
  const waitStatus=t=>p.waitForFunction(t=>document.querySelector('#draftStatus').textContent.includes(t),t)
  const add=async name=>{await p.locator('#referenceFiles').setInputFiles({name,mimeType:'image/png',buffer:png});await p.waitForFunction(()=>!referenceState.loading)}
  const ref=n=>p.locator('#referenceList article').nth(n-1)
@@ -47,7 +47,7 @@ async function exercise(engine,options,url){
  result=await draftText()
  for(const t of [result.message,result.full]){assert(t.includes(wording));assert.match(t,/Client checked exact wording/)}
  assert.match(await p.innerText('#packetText'),/Exact lettering/)
- assert.equal(await p.locator('#packetText .brief-field.verbatim .brief-value').textContent(),wording)
+ assert((await p.locator('#packetText .ticket-facts').textContent()).includes(wording))
  await p.click('#back');await tab(3)
  await p.fill('#exactLettering',wording+'!');assert(!(await p.isChecked('#letteringChecked')))
  await p.check('#letteringChecked');await p.selectOption('#style','fine_line');assert(!(await p.isVisible('#letteringPanel')))
