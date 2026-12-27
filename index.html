@@ -361,12 +361,65 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 #packetCard #pending{margin:12px 0 6px}#packetCard #briefActionNote{margin:6px 0}
 #packetCard #shareStatus:empty{display:none}
 @media print{#requestCard:has(.page:not([hidden]) #packetText){display:block!important}#requestCard>.page[hidden],#requestCard>.page>h2,#requestCard>.page>p,#formSteps,#scope>*:not(#packetCard),#conflict,#integrityReview,#packetCard>*:not(#packetText){display:none!important}}
+
+/* Artist front door: independent from the intake, with responsive studio cards. */
+#artistEntry{display:inline-flex;align-items:center;min-height:44px;padding:8px 13px;border:1px solid var(--surface-line);border-radius:10px;color:var(--ink);background:var(--surface);font-weight:600}
+#artistSetup{width:min(100% - 30px,920px);max-height:calc(100dvh - 30px);padding:0;scrollbar-color:#545455 #151516}
+#artistSetup .artist-top{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border-bottom:1px solid var(--surface-line);padding:12px 24px}
+#artistSetup .artist-top p{font-size:13px;font-weight:650;color:var(--ink);margin:0}
+#artistSetupClose{min-height:44px;white-space:nowrap;flex:0 0 auto}
+#artistSetup .artist-content{padding:24px;min-width:0}
+#artistSetup .artist-hero{max-width:670px;margin:0 0 24px}
+#artistSetup h2{font-size:clamp(34px,7vw,56px);line-height:1.06;margin:0 0 12px}
+#artistSetup .artist-hero p{font-size:16px;line-height:1.55;margin:0 0 16px}
+#artistSetup .artist-cta{display:inline-flex;width:auto;min-height:48px;align-items:center;text-decoration:none;padding:12px 18px;color:#101011;background:var(--accent);border:1px solid var(--accent);border-radius:12px;font-weight:650}
+#artistSetup .artist-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;margin:20px 0 32px}
+#artistSetup .artist-example{min-width:0;padding:16px;border:1px solid var(--surface-line);border-radius:16px;background:var(--field);overflow-wrap:anywhere}
+#artistSetup .artist-example h3{margin:0 0 4px;font-size:16px;color:var(--ink)}
+#artistSetup .artist-example .hint{font-size:12px;margin-bottom:14px}
+#artistSetup .artist-thread{display:flex;flex-direction:column;gap:5px}
+#artistSetup .artist-message{align-self:flex-start;max-width:92%;padding:7px 10px;background:#29292b;border:1px solid #38383a;border-radius:12px 12px 12px 3px;font-size:12px;margin:0;line-height:1.35;color:var(--ink)}
+#artistSetup .artist-message.reply{align-self:flex-end;background:#ece8df;color:#151515;border-color:#ece8df;border-radius:12px 12px 3px 12px}
+#artistSetup .artist-example-ticket{padding:14px;background:var(--surface);border:1px solid var(--surface-line);border-radius:12px}
+#artistSetup .artist-example-ticket strong{display:block;line-height:1.35;color:var(--ink);font-size:16px}
+#artistSetup .artist-example-ticket p,#artistSetup .artist-example-ticket li{font-size:13px;line-height:1.45;margin:8px 0;color:var(--ink)}
+#artistSetup .artist-example-ticket ul{padding-left:18px;margin:8px 0}
+#artistSetup .artist-outcome{font-size:13px;color:var(--muted);margin:12px 0 0}
+#artistSetup .artist-section-title{font-size:25px;letter-spacing:-.03em;margin:0 0 8px;color:var(--ink)}
+#artistSetup .artist-section-note{margin:0 0 16px;line-height:1.5}
+#artistSetupForm{padding:18px;border:1px solid var(--surface-line);border-radius:16px;background:var(--field);scroll-margin-top:85px}
+#artistSetupForm label{overflow-wrap:anywhere}
+#artistSetupForm .artist-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#artistSetupForm .artist-fields>*{min-width:0}
+#artistSetupForm input,#artistSetupForm select,#artistSetupForm textarea{max-width:100%}
+#artistSetup .artist-share-kit{display:grid;gap:12px;margin-top:20px;min-width:0;scroll-margin-top:85px}
+#artistSetup .artist-share-card{display:grid;gap:10px;min-width:0;border:1px solid var(--surface-line);border-radius:14px;background:var(--field);padding:14px}
+#artistSetup .artist-share-card label{margin:0}
+#artistSetup .artist-share-card textarea{font-size:14px;line-height:1.4;margin:0;min-height:80px;overflow-wrap:anywhere;resize:vertical}
+#artistSetup .artist-share-card button,#artistSetup .artist-preview-actions button,#artistSetup .artist-preview-actions a{min-height:44px;width:100%;font-size:14px}
+#artistSetup .artist-preview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#artistSetup .artist-preview-actions a{display:flex;justify-content:center;align-items:center;text-decoration:none;text-align:center;border:1px solid var(--surface-line);border-radius:12px;color:var(--ink);padding:8px}
+#artistSetup .artist-sample{border:1px solid var(--surface-line);border-radius:14px;padding:16px;background:var(--field);overflow-wrap:anywhere}
+#artistSampleRows{display:grid;gap:8px;margin:12px 0}
+#artistSampleRows .artist-sample-row{border-top:1px solid var(--surface-line);padding-top:9px}
+#artistSampleRows strong{display:block;font-size:13px;color:var(--ink)}
+#artistSampleRows p{font-size:13px;margin:4px 0 0}
+#artistSampleRows .mismatch strong{color:#f3c088}
+#artistSetup [hidden]{display:none!important}
+@media(max-width:650px){
+ #artistSetup{width:100%;max-width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;margin:0}
+ #artistSetup .artist-top{padding:10px 16px}
+ #artistSetup .artist-content{padding:20px 14px max(28px,env(safe-area-inset-bottom))}
+ #artistSetup .artist-compare{grid-template-columns:1fr}
+ #artistSetupForm .artist-fields,#artistSetup .artist-preview-actions{grid-template-columns:1fr}
+ #artistSetupForm{padding:14px}
+}
 </style>
 </head>
 <body>
 
 <header><div class="row"><h1 class="brand">ink<i>link</i></h1><span class="eyebrow">tattoo planner</span></div>
-<button id="artistEntry" type="button">For artists · Customize link</button>
+<button id="artistEntry" type="button">For artists · Build your intake link</button>
 <div id="draftTools" class="row" aria-label="Draft recovery">
 <button id="saveLocalDraft" type="button">Save draft</button>
 <div id="storedDraftActions" hidden><button id="resumeLocalDraft" type="button">Resume</button><button id="removeLocalDraft" type="button">Remove saved draft</button></div>
@@ -380,23 +433,74 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 <a id="artistGeneralLink" href="./">Use general intake instead</a></section>
 <p id="artistLinkWarning" class="flow-panel" role="status" hidden>This artist link could not be read. No artist preferences have been applied; you can continue with general intake.</p>
 <dialog id="artistSetup" aria-labelledby="artistSetupTitle">
-<div class="row"><h2 id="artistSetupTitle">Your intake link.</h2><button id="artistSetupClose" type="button" aria-label="Close artist setup">Close ×</button></div>
-<p>Set the kind of work you welcome. Clients keep their original choices and can tell you where they’re open to adapting.</p>
+<div class="artist-top"><p>Ink Link · For artists</p><button id="artistSetupClose" type="button" aria-label="Close artist setup">Close ×</button></div>
+<div class="artist-content">
+<section class="artist-hero">
+<h2 id="artistSetupTitle" tabindex="-1">Less back-and-forth.<br>Better tattoo inquiries.</h2>
+<p>Give clients one link to explain their idea, placement, budget and references. Get a compact brief before you start the conversation.</p>
+<a class="primary artist-cta" href="#artistSetupForm" id="artistStartSetup">Build my free intake link</a>
+</section>
+<section class="artist-compare" aria-label="Example inquiry before and after Ink Link">
+<article class="artist-example"><h3>Before · in the DMs</h3><p class="hint">Illustrative conversation</p>
+<div class="artist-thread">
+<p class="artist-message">Hey, how much for a sleeve?</p>
+<p class="artist-message reply">Full or half sleeve?</p>
+<p class="artist-message">Just my forearm.</p>
+<p class="artist-message reply">Which side? Any idea?</p>
+<p class="artist-message">Left inner. A moth.</p>
+<p class="artist-message reply">Approximate size?</p>
+<p class="artist-message">Maybe 4 inches.</p>
+<p class="artist-message reply">Style, color, budget?</p>
+<p class="artist-message">Black & grey, $350 max.</p>
+<p class="artist-message reply">Can you send a reference?</p>
+</div>
+</article>
+<article class="artist-example"><h3>After · with Ink Link</h3><p class="hint">Example compact client brief</p>
+<div class="artist-example-ticket">
+<strong>Left inner forearm · ~4 in long · Black & grey · $350 maximum</strong>
+<p>Idea: A moth.</p>
+<p>Reference: 1 photo · use as inspiration.</p>
+<p><b>Needs artist review</b></p>
+<ul><li>Confirm exact dimensions and style</li><li>Assess fit, time and final price</li></ul>
+<p>Not a booking.</p>
+</div><p class="artist-outcome">Start with the details you need, not a blank DM.</p>
+</article>
+</section>
+<h3 class="artist-section-title">Set your booking preferences</h3>
+<p class="artist-section-note">No account required. Your link carries the preferences you choose; clients keep their original ideas and can discuss differences with you.</p>
 <form id="artistSetupForm" class="grid">
 <label for="artistName">Artist / studio name<input id="artistName" required maxlength="80" autocomplete="off" placeholder="Your name or handle"></label>
 <fieldset><legend>Accepted styles</legend>
 <label><input id="artistAllStyles" type="checkbox" checked> Open to all styles</label>
 <div id="artistStyleChoices" hidden></div>
 </fieldset>
+<div class="artist-fields">
 <label for="artistPalette">Color preference<select id="artistPalette"><option value="all">Open to any color</option><option value="black_gray">Black &amp; grey / black ink only</option><option value="color">Color work only</option></select></label>
 <label for="artistCoverups">Cover-up policy<select id="artistCoverups"><option value="case">Case by case</option><option value="yes">Accepting cover-up requests</option><option value="no">Not accepting cover-ups</option></select></label>
-<div class="grid dims"><label for="artistMinimum">Appointment minimum (optional)<input id="artistMinimum" type="number" inputmode="decimal" min=".01" max="1000000" step=".01" placeholder="150"></label><label for="artistCurrency">Currency<select id="artistCurrency"><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option></select></label></div>
+<label for="artistMinimum">Appointment minimum (optional)<input id="artistMinimum" type="number" inputmode="decimal" min=".01" max="1000000" step=".01" placeholder="150"></label>
+<label for="artistCurrency">Currency<select id="artistCurrency"><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option></select></label>
+</div>
 <label for="artistAvailability">Availability or booking note (optional)<textarea id="artistAvailability" maxlength="240" placeholder="Booking for February; flash takes priority."></textarea></label>
-<p class="hint">Anyone with the link can read or change its settings. Only put public booking preferences here; no accounts or private information.</p>
-<button class="primary" id="artistCopyLink" type="submit">Copy my custom link</button>
-<div id="artistLinkResult" hidden><label for="artistLinkOutput">Your client link</label><textarea id="artistLinkOutput" readonly rows="3"></textarea><div class="row"><a id="artistPreviewLink" target="_blank" rel="noopener" href="./">Preview client link ↗</a></div></div>
+<p class="hint">Anyone with the link can read or change its settings. Only include public booking preferences. A minimum is not a quote.</p>
+<button class="primary" id="artistCopyLink" type="submit">Create my custom link</button>
 <p id="artistSetupStatus" role="status" class="hint"></p>
-</form></dialog>
+</form>
+<section id="artistLinkResult" class="artist-share-kit" hidden aria-labelledby="artistKitTitle">
+<div><h3 id="artistKitTitle" class="artist-section-title" tabindex="-1">Your share kit</h3><p class="artist-section-note">Copy the link or use a ready-made message.</p></div>
+<div class="artist-share-card"><label for="artistLinkOutput">Custom client link</label><textarea id="artistLinkOutput" readonly rows="3"></textarea><button id="artistCopyCustom" type="button">Copy Custom Link</button></div>
+<div class="artist-share-card"><label for="artistBioOutput">Instagram bio line</label><textarea id="artistBioOutput" readonly rows="3"></textarea><button id="artistCopyBio" type="button">Copy Instagram Bio Line</button><p class="hint">If the URL is too long for your bio, put it in your profile's Links field and use “Tattoo inquiries ↓” in your bio.</p></div>
+<div class="artist-share-card"><label for="artistReplyOutput">DM quick-reply</label><textarea id="artistReplyOutput" readonly rows="5"></textarea><button id="artistCopyReply" type="button">Copy DM Quick-Reply</button></div>
+<p id="artistKitStatus" class="hint" role="status" aria-live="polite"></p>
+<div class="artist-preview-actions"><button id="artistSampleToggle" type="button" aria-expanded="false" aria-controls="artistSamplePanel">Preview a sample request</button><a id="artistPreviewLink" target="_blank" rel="noopener" href="./">Test as my client ↗</a></div>
+<section id="artistSamplePanel" class="artist-sample" hidden aria-labelledby="artistSampleTitle">
+<h3 class="flow-title" id="artistSampleTitle">How your boundaries appear</h3>
+<p class="hint">A fictional request designed to exercise your preferences. No client details are saved or submitted.</p>
+<div class="artist-example-ticket"><strong id="artistSampleHeader"></strong><p id="artistSampleIdea"></p></div>
+<div id="artistSampleRows"></div>
+<p class="hint">Clients can keep their original request or say they are open to adapting. Your preferences do not rewrite their selections or confirm a price.</p>
+</section>
+</section>
+</div></dialog>
 
 <section class="card" id="requestCard">
   <div class="page"><h2>your next tattoo.</h2><p>Describe your idea. We’ll help you pin down the placement, explore the cost and share a brief with your artist.</p>
@@ -600,7 +704,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-27-unified-review";
+const APP_REVISION="2026-12-27-artist-showcase";
 
 const BASE = {
   apprentice: {
@@ -772,6 +876,16 @@ function artistCompatibilityLines(context){
   ...context.rows.map(r=>r.label+' · '+({match:'No listed mismatch',review:'Needs discussion',mismatch:'Mismatch'})[r.state]+' — '+r.message+(r.state==='mismatch'?' Resolution: '+(ARTIST_RESOLUTION_LABELS[r.resolution]||'Not selected; discuss with artist')+'.':'')),
   'No confirmation of acceptance, price or availability.']
 }
+function artistShareKit(url){
+ return {link:url,bio:'Tattoo inquiries & planner → '+url,reply:'Hey! Drop your tattoo idea, placement, references and budget into my Ink Link so I can review the scope and discuss pricing with you: '+url}
+}
+function artistSampleRequest(profile){
+ const style=['illustrative','realism','traditional','geometric','japanese','fine_line','lettering','blackwork'].find(x=>profile.styles.length&&!profile.styles.includes(x))||'illustrative'
+ const color=profile.palette==='color'||style==='blackwork'?'black_gray':'full_color'
+ // A real positive budget just below a listed minimum when possible.
+ const budget=profile.minimum!==null&&profile.minimum>.01?Math.min(100,Math.round(profile.minimum*100-1)/100):100
+ return {idea:'A moth with botanical details over my existing tattoo.',styleCategory:style,colorMode:color,coverUp:'review',currency:profile.currency,pricing:{hasBudget:true,budget,hard:true,basis:'project',issues:[]}}
+}
 // End pure artist profile functions.
 const artistLink=parseArtistProfile(location.search),artistProfile=artistLink.profile
 $('currency').value=artistProfile?.currency||'USD'
@@ -833,22 +947,68 @@ function setupArtistLink(){
   input.type='checkbox';input.value=value;input.name='artistStyle';label.append(input,document.createTextNode(text));choices.append(label)
  }
  $('artistAllStyles').onchange=()=>{choices.hidden=$('artistAllStyles').checked}
- $('artistEntry').onclick=()=>$('artistSetup').showModal()
- $('artistSetupClose').onclick=()=>$('artistSetup').close()
- $('artistSetupForm').addEventListener('input',()=>{$('artistLinkResult').hidden=true;$('artistSetupStatus').textContent=''})
- $('artistSetupForm').addEventListener('submit',async event=>{
-  event.preventDefault();const status=$('artistSetupStatus')
+ const setup=$('artistSetup'),result=$('artistLinkResult'),status=$('artistSetupStatus'),kitStatus=$('artistKitStatus')
+ let kitProfile=null
+ function openArtistSetup(){
+  if(artistProfile||setup.open)return
+  setup.showModal();$('artistSetupTitle').focus({preventScroll:true});setup.scrollTop=0
+  if(location.hash!=='#artists'){const url=new URL(location.href);url.hash='artists';history.replaceState(null,'',url)}
+ }
+ $('artistEntry').onclick=openArtistSetup
+ function clearArtistRoute(){
+  if(!setup.open&&location.hash==='#artists'){const url=new URL(location.href);url.hash='';history.replaceState(null,'',url)}
+ }
+ $('artistSetupClose').onclick=()=>{setup.close();clearArtistRoute()}
+ setup.addEventListener('close',clearArtistRoute)
+ if(location.hash==='#artists'&&!artistProfile)window.addEventListener('DOMContentLoaded',openArtistSetup,{once:true})
+ window.addEventListener('hashchange',()=>{if(location.hash==='#artists'&&!artistProfile)openArtistSetup()})
+ $('artistStartSetup').onclick=event=>{event.preventDefault();$('artistSetupForm').scrollIntoView({block:'start'});$('artistName').focus({preventScroll:true})}
+ function clearKit(){
+  kitProfile=null;result.hidden=true;status.textContent='';kitStatus.textContent=''
+  for(const id of ['artistLinkOutput','artistBioOutput','artistReplyOutput'])$(id).value=''
+  $('artistPreviewLink').removeAttribute('href');$('artistSamplePanel').hidden=true;$('artistSampleToggle').setAttribute('aria-expanded','false')
+ }
+ $('artistSetupForm').addEventListener('input',clearKit)
+ $('artistSetupForm').addEventListener('change',clearKit)
+ $('artistSetupForm').addEventListener('submit',event=>{
+  event.preventDefault();clearKit()
   try{
    const name=cleanArtistText($('artistName').value,80)
    if(!name)throw Error('Enter your artist or studio name.')
    const styles=$('artistAllStyles').checked?[]:[...choices.querySelectorAll('input:checked')].map(x=>x.value)
    if(!$('artistAllStyles').checked&&!styles.length)throw Error('Choose at least one style, or select Open to all styles.')
    const url=artistLinkFor({name,styles,palette:$('artistPalette').value,coverups:$('artistCoverups').value,minimum:$('artistMinimum').value?Number($('artistMinimum').value):null,currency:$('artistCurrency').value,note:cleanArtistText($('artistAvailability').value,240)},location.href)
-   $('artistLinkOutput').value=url;$('artistPreviewLink').href=url;$('artistLinkResult').hidden=false
-   try{await navigator.clipboard.writeText(url);status.textContent='Custom link copied. Share it with clients.'}
-   catch{$('artistLinkOutput').focus();$('artistLinkOutput').select();status.textContent='Link ready. Copy the selected URL to share it.'}
-  }catch(e){$('artistLinkResult').hidden=true;status.textContent=e.message}
+   kitProfile=parseArtistProfile(new URL(url).search).profile
+   const kit=artistShareKit(url)
+   $('artistLinkOutput').value=kit.link;$('artistBioOutput').value=kit.bio;$('artistReplyOutput').value=kit.reply
+   $('artistPreviewLink').href=url;result.hidden=false;status.textContent='Your custom link is ready.'
+   $('artistKitTitle').focus({preventScroll:true});result.scrollIntoView({block:'start'})
+  }catch(e){clearKit();status.textContent=e.message}
  })
+ for(const [button,field,label] of [['artistCopyCustom','artistLinkOutput','Custom link'],['artistCopyBio','artistBioOutput','Bio line'],['artistCopyReply','artistReplyOutput','DM quick-reply']]){
+  $(button).onclick=async()=>{
+   if(!kitProfile)return
+   const input=$(field),value=input.value
+   try{await navigator.clipboard.writeText(value);if(input.value===value)kitStatus.textContent=label+' copied.'}
+   catch{if(input.value!==value)return;input.focus();input.select();kitStatus.textContent='Select and copy the highlighted '+label.toLowerCase()+'.'}
+  }
+ }
+ $('artistSampleToggle').onclick=()=>{
+  if(!kitProfile)return
+  const panel=$('artistSamplePanel'),open=panel.hidden
+  panel.hidden=!open;$('artistSampleToggle').setAttribute('aria-expanded',String(open))
+  if(!open)return
+  const req=artistSampleRequest(kitProfile)
+  $('artistSampleHeader').textContent='Inner forearm · '+ARTIST_STYLE_LABELS[req.styleCategory]+' / '+(req.colorMode==='full_color'?'Full color':'Black & grey')+' · '+money(req.pricing.budget,req.currency)+' '+req.currency+' maximum'
+  $('artistSampleIdea').textContent='Idea: '+req.idea
+  const rows=$('artistSampleRows');rows.replaceChildren()
+  for(const row of assessArtistCompatibility(kitProfile,req)){
+   const box=document.createElement('div'),title=document.createElement('strong'),note=document.createElement('p')
+   box.className='artist-sample-row '+row.state;title.textContent=row.label+' · '+({match:'No listed mismatch',review:'Needs discussion',mismatch:'Mismatch'})[row.state];note.textContent=row.message;box.append(title,note);rows.append(box)
+  }
+  panel.scrollIntoView({block:'nearest'})
+ }
+
 }
 setupArtistLink()
 
