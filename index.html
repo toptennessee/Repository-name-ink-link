@@ -615,7 +615,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-24-mobile-declutter";
+const APP_REVISION="2026-12-27-human-artist-ticket";
 
 const BASE = {
   apprentice: {
@@ -1302,7 +1302,7 @@ function getRequest(scope=check()){
     designSource:$("designSource").value,
     coverUp:$("coverUp").value,
     paymentMethod:$("paymentMethod").value, urgency:$("urgency").value, targetDate:$('targetDate').value,
-    references:referenceState?referencePacket():'', scopePriority:$('budgetPriority').selectedOptions[0].textContent,
+    references:referenceState?referencePacket():'', referenceDetails:referenceState?referenceState.items.map(r=>({purpose:r.purpose,freedom:r.freedom,note:r.note,intentTags:[...(r.intentTags||[])],marked:!!r.markedFile})):[], scopePriority:$('budgetPriority').selectedOptions[0].textContent,
     suggestions:helperState?Object.entries(helperState.owned).filter(([field,entry])=>fieldValue(field)===entry.value).map(([field,entry])=>fieldLabel(field)+' from “'+entry.evidence+'”'):[],
     notes:$("notes").value.trim()
   };
@@ -1439,11 +1439,50 @@ function buildPacket(brief){
  const snap=brief.snapshot
  return ['Ink Link · '+brief.title,...groups,'Artist review · '+brief.notice,snap?'Snapshot · '+snap.id+'\nCreated · '+snap.created+'\nRelease · '+snap.release:''].filter(Boolean).join('\n\n')
 }
+function compactSize(measure){
+ const raw=String(measure||'').trim()
+ if(!raw||raw==='Artist to advise'||raw==='Approximate size · Artist to advise')return {label:'Size open',review:'Confirm exact size'}
+ if(raw.startsWith('Written size · '))return {label:raw.replace('Written size · ','').replace(/ · artist to advise$/i,'')+' (written estimate)',review:'Confirm exact size'}
+ if(raw.startsWith('Approximate size · ')){
+  const tier=raw.slice('Approximate size · '.length).split(' · ')
+  return {label:tier.length>1?tier[0]+' ('+tier.slice(1).join(' · ')+')':tier[0],review:'Confirm exact size'}
+ }
+ const match=raw.match(/^Approximate dimensions · ([^·]+?)(?: · (.*))?$/)
+ if(!match)return {label:raw,review:'Confirm exact size'}
+ const dimensions=match[1].trim(),source=match[2]||''
+ if(source.includes('size-tier example')){
+  const width=/\bwidth example\b/.test(source),height=/\bheight example\b/.test(source)
+  const note=width&&height?'size example':width?'width is a size example':height?'height is a size example':'size example'
+  return {label:'~'+dimensions+' ('+note+')',review:'Confirm exact size'}
+ }
+ if(source.includes('saved dimensions'))return {label:'~'+dimensions+' (saved estimate)',review:'Confirm exact size'}
+ if(source.includes('incomplete'))return {label:'~'+dimensions+' (incomplete)',review:'Confirm missing dimension'}
+ return {label:dimensions,review:''}
+}
+function naturalList(items){
+ if(items.length<2)return items[0]||''
+ if(items.length===2)return items.join(' and ')
+ return items.slice(0,-1).join(', ')+', and '+items[items.length-1]
+}
+function compactReferences(items=[]){
+ return items.map((r,i)=>{
+  const role=({placement:'Placement photo',coverup:'Existing tattoo to cover'})[r.purpose]||''
+  const freedom=({close:'Keep key elements close to reference (artist to assess)',inspire:'Use as inspiration (artist designs original artwork)'})[r.freedom]||''
+  const tags=(r.intentTags||[]).map(x=>REF_INTENT_TAGS[x]).filter(Boolean)
+  const note=String(r.note||'').trim()
+  const parts=[role,freedom,tags.length?'Focus: '+tags.join(', '):'',note?'Client note: “'+note+'”':'',r.marked?'Client-drawn placement guide (not measured) attached':''].filter(Boolean)
+  const label=items.length===1?'Reference (1 photo)':'Reference '+(i+1)+' of '+items.length
+  return label+': '+(parts.join(' · ')||'Reference for artist review')
+ })
+}
 function compactTicket(req,brief){
  const budget=brief.sections[2].fields, clean=s=>String(s||'').replace(/\s+/g,' ').trim()
- const header=[clean(req.scope.knownPlace)||'Placement TBD',clean(req.scope.measure)||'Size TBD',
-  [req.styleCategory==='unknown'?'Style TBD':briefLabel(req.styleCategory),req.colorMode==='unknown'?'Color TBD':briefLabel(req.colorMode)].join(' / '),
+ const size=compactSize(req.scope.measure)
+ const style=req.styleCategory==='unknown',color=req.colorMode==='unknown'
+ const styleColor=style&&color?'Style & color open':[style?'Style open':briefLabel(req.styleCategory),color?'Color open':briefLabel(req.colorMode)].join(' / ')
+ const header=[clean(req.scope.knownPlace)||'Placement open',size.label,styleColor,
   req.scope.integrity?.budget?'Budget needs review':validBudget(req.pricing)?clean(budget[0].value):'Budget open'].join(' · ')
+ const refs=req.referenceDetails||[]
  const facts=[req.scope.edge?'Placement notes: '+req.scope.edge:'',
   req.detailLevel!=='unknown'?'Detail: '+briefLabel(req.detailLevel):'',req.designSource!=='unknown'?'Design: '+briefLabel(req.designSource):'',
   req.coverUp!=='unknown'&&!req.scope.integrity?.cover?'Existing tattoo: '+briefLabel(req.coverUp):'',
@@ -1451,27 +1490,30 @@ function compactTicket(req,brief){
   validBudget(req.pricing)?'Priority: '+req.scopePriority:'',req.scope.integrity?.coverChecked?'Client confirmed no cover-up despite wording.':'',
   req.scope.integrity?.budgetChecked?'Client confirmed selected budget takes precedence over wording.':'',
   req.scope.resolved&&req.scope.flags.length?'Client checked placement wording: '+req.scope.flags.join(' '):'',
-  req.notes?'Client notes: '+req.notes:'',req.references?'References: '+req.references:''].filter(Boolean)
- const open=[!req.idea?'Idea not supplied':'',!req.scope.knownPlace?'Placement to discuss':'',req.scope.openPlace?'Exact placement: '+req.scope.openPlace:'',
-  /artist to advise/i.test(req.scope.measure)?'Confirm size: '+req.scope.measure:'',req.styleCategory==='unknown'?'Style undecided':'',
-  req.colorMode==='unknown'?'Color undecided':'',req.detailLevel==='unknown'?'Detail level undecided':'',req.designSource==='unknown'?'Design approach undecided':'',
-  req.coverUp==='unknown'?'Existing tattoo / cover-up status undecided':'',['light','heavy','review'].includes(req.coverUp)?'Assess existing ink and coverage':'',
-  req.scope.integrity?.cover?'Cover-up selection and idea disagree':'',req.scope.integrity?.budget?'Clarify written and selected budget':!validBudget(req.pricing)?'Budget to discuss':'',
-  validBudget(req.pricing)&&req.pricing.basis==='session'?'Total project budget not established':'',...req.scope.gaps,'Artist to confirm price, fit and time'].filter(Boolean)
+  req.notes?'Client notes: '+req.notes:'',...compactReferences(refs)].filter(Boolean)
+ const undecided=[style?'style':'',color?'color':'',req.detailLevel==='unknown'?'detail':'',req.designSource==='unknown'?'design approach':'',
+  req.coverUp==='unknown'&&!req.scope.integrity?.cover?'cover-up status':''].filter(Boolean)
+ const open=[!req.idea?'Idea not supplied':'',!req.scope.knownPlace?'Placement to discuss':'',req.scope.openPlace?'Confirm exact placement: '+req.scope.openPlace:'',
+  size.review,undecided.length?'Decide '+naturalList(undecided):'', ['light','heavy','review'].includes(req.coverUp)?'Assess existing ink and coverage':'',
+  req.scope.integrity?.cover?'Cover-up selection and idea disagree':'',req.scope.integrity?.budget?'Clarify written and selected budget':'',
+  validBudget(req.pricing)&&req.pricing.basis==='session'?'Total project budget not established':'',
+  ...req.scope.gaps.filter(g=>!(req.scope.integrity?.cover&&g.startsWith('Your description mentions an existing tattoo'))&&!(req.scope.integrity?.budget&&g.startsWith('Your written idea mentions money'))),
+  !validBudget(req.pricing)?'Confirm budget, time and final price':'Confirm fit, time and final price'].filter(Boolean)
+ if(refs.some(r=>r.freedom==='inspire'&&/\b(?:exactly|identical|copy exactly)\b/i.test(r.note||'')))open.push('Clarify reference intent with client')
  if(req.scope.lettering){facts.push('Exact lettering: '+(req.scope.lettering.text.trim()?req.scope.lettering.text:'Not supplied'));open.push(letteringStanding(req.scope.lettering,req.scope.confirmed))}
  if(req.scope.artistContext){const context=req.scope.artistContext;facts.push('Artist / studio: '+context.profile.name);for(const row of context.rows.filter(r=>r.state!=='match'))open.push(row.label+': '+row.message+(row.state==='mismatch'?' · '+(ARTIST_RESOLUTION_LABELS[row.resolution]||'Discuss with artist'):''))}
  return {header,idea:req.idea||'Not provided',status:req.scope.confirmed?'Client selections confirmed':'Draft · selections not confirmed',facts,open:[...new Set(open)],notice:'Not a booking.'}
 }
 function buildMessage(req,brief,est){
  const t=compactTicket(req,brief)
- return [t.header,t.status,'Idea: '+t.idea,...t.facts,'Open items:\n'+t.open.map(x=>'• '+x).join('\n'),t.notice].join('\n\n')
+ return [t.header,t.status,'Idea: '+t.idea,...t.facts,'', 'Needs artist review:',...t.open.map(x=>'• '+x),t.notice].join('\n')
 }
 function renderCompactTicket(req,brief,est){
  const t=compactTicket(req,brief),box=$('packetText');box.replaceChildren()
  const add=(tag,cls,text,parent=box)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e}
  add('h3','ticket-header',t.header);add('p','ticket-status',t.status);add('h4','ticket-label','Idea');add('p','ticket-idea',t.idea)
  if(t.facts.length){const list=add('div','ticket-facts','');for(const line of t.facts)add('p','',line,list)}
- add('h4','ticket-label','Open items');const list=add('ul','ticket-open','');for(const line of t.open)add('li','',line,list)
+ add('h4','ticket-label','Needs artist review');const list=add('ul','ticket-open','');for(const line of t.open)add('li','',line,list)
  add('p','ticket-status',t.notice)
 }
 function renderBriefSections(box,sections){
