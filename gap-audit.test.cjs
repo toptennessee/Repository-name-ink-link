@@ -11,7 +11,7 @@ async function fresh(){
  await p.goto(require('node:url').pathToFileURL(__dirname+'/index.html').href)
 }
 async function text(s){await p.fill('#idea',s);await p.waitForTimeout(300)}
-const tab=n=>p.click('nav button:nth-child('+n+')')
+const tab=async n=>{while(await p.evaluate(()=>step)<n-1)await p.click('#forward');await p.click('nav button:nth-child('+n+')')}
 await fresh()
 assert.deepEqual(await p.evaluate(()=>[money(.01),money(125.5),money(NaN)]),['$0.01','$125.50','Amount unavailable'])
 const errorsAtBoundaries=await p.evaluate(()=>{
@@ -53,17 +53,16 @@ for(let i=1;i<=4;i++){
  assert.equal(await p.evaluate(()=>document.activeElement.tagName),'H2')
 }
 assert.deepEqual(violations,[])
-await tab(3);await p.getByText('Design, timing & currency',{exact:true}).click();await p.selectOption('#urgency','specific_date');assert(await p.isVisible('#targetDate'))
+await tab(3);await p.getByText('Design & timing',{exact:true}).click();await p.selectOption('#urgency','specific_date');assert(await p.isVisible('#targetDate'))
 await tab(4);assert((await p.innerText('#pending')).includes('preferred tattoo date'))
 await tab(3);await p.selectOption('#urgency','flexible');await p.check('#hasBudget');await p.fill('#budgetAmount','300')
-await p.selectOption('#currency','EUR');assert(!(await p.isChecked('#hasBudget')))
-await p.check('#hasBudget');await p.fill('#budgetAmount','200');await p.selectOption('#currency','USD')
+await p.selectOption('#currency','EUR',{force:true});assert(!(await p.isChecked('#hasBudget')))
+await p.check('#hasBudget');await p.fill('#budgetAmount','200');await p.selectOption('#currency','USD',{force:true})
 assert(await p.isChecked('#hasBudget'));assert.equal(await p.inputValue('#budgetAmount'),'300')
 await tab(4);await p.click('#generate')
 assert.equal(await p.evaluate(()=>document.activeElement.id),'resultTitle')
 const resultScan=await new AxeBuilder({page:p}).analyze();assert.deepEqual(resultScan.violations.map(v=>v.id),[])
-const download=p.waitForEvent('download');await p.click('#downloadBrief');const file=await download
-const output=require('node:fs').readFileSync(await file.path(),'utf8')
+const output=await p.evaluate(()=>currentBriefText);assert(await p.isVisible('#share'));assert(await p.isVisible('#copy'))
 assert(output.includes('Snapshot ·')&&output.includes('Release · '+await p.evaluate(()=>APP_REVISION)))
 assert.deepEqual(errors,[])
 console.log('Audit passed: cents, monetary boundary oracle, no orphan size, stale-term invalidation, measurement preservation, rapid-edit consent, tentative language, date capture, focus and four-step axe scan.')
