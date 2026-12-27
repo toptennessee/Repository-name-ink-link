@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  try{
   const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[]
   p.on('pageerror',e=>errors.push(e.message))
-  const tab=n=>p.click('nav button:nth-child('+n+')'),preset=s=>p.click('#sizeChoices button[data-size='+s+']')
+  const tab=async n=>{while(await p.evaluate(()=>step)<n-1)await p.click('#forward');await p.click('nav button:nth-child('+n+')')},preset=s=>p.click('#sizeChoices button[data-size='+s+']')
   const dims=()=>p.evaluate(()=>[$('widthIn').value,$('heightIn').value,$('size').value])
   const waitStatus=text=>p.waitForFunction(text=>$('draftStatus').textContent.includes(text),text)
   await p.goto('http://127.0.0.1:'+server.address().port)
