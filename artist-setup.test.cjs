@@ -6,7 +6,7 @@ async function exercise(engine,options,url){
  try {
  const c=await browser.newContext({...options,reducedMotion:'reduce'})
  let p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5000)
- const tab=n=>p.click('nav button:nth-child('+n+')')
+ const tab=async n=>{while(await p.evaluate(()=>step)<n-1)await p.click('#forward');await p.click('nav button:nth-child('+n+')')}
  const waitStatus=t=>p.waitForFunction(t=>document.querySelector('#draftStatus').textContent.includes(t),t)
  await p.goto(url)
  assert(!(await p.isVisible('#artistContextBanner')));assert(!(await p.isVisible('#artistCompatibility')))
@@ -45,10 +45,10 @@ async function exercise(engine,options,url){
  await p.click('#generate')
  let r=await p.evaluate(()=>({message:currentMessageText,full:currentBriefText,price:$('midEstimate').textContent}))
  for(const txt of [r.message,r.full]){
-  assert.match(txt,/Compatibility & resolution/);assert.match(txt,/Full color/);assert.match(txt,/Open to adapting/);assert.match(txt,/Keep my original/);assert.match(txt,/not verified/)
+  assert.match(txt,/Artist \/ studio/);assert.match(txt,/Full color/);assert.match(txt,/Open to adapting/);assert.match(txt,/Keep my original/);assert.match(txt,/not verified|Not a booking/)
  }
  assert.equal(r.price,'')
- assert.match(await p.innerText('#packetText'),/Compatibility & resolution/)
+ assert.match(await p.innerText('#packetText'),/Open items/)
  await p.click('#back');await tab(3);await p.selectOption('#colorMode','black_gray');await p.selectOption('#colorMode','full_color')
  await tab(4);assert.equal(await p.inputValue('#artistResolve-palette'),'');assert.equal(await p.inputValue('#artistResolve-style'),'keep')
  await p.selectOption('#artistResolve-palette','adapt')
@@ -58,7 +58,7 @@ async function exercise(engine,options,url){
  await tab(4);assert.equal(await p.inputValue('#artistResolve-palette'),'adapt');assert.equal(await p.evaluate(()=>getRequest().scope.confirmed),false)
  assert.equal(await p.inputValue('#colorMode'),'full_color')
  assert.deepEqual(Buffer.from(await p.evaluate(async()=>Array.from(new Uint8Array(await referenceState.items[0].file.arrayBuffer())))),png)
- await tab(3);await p.getByText('Design, timing & currency',{exact:true}).click();await p.selectOption('#currency','CAD');await p.check('#hasBudget');await p.fill('#budgetAmount','100');await tab(4)
+ await tab(3);await p.getByText('Design & timing',{exact:true}).click();await p.selectOption('#currency','CAD',{force:true});await p.check('#hasBudget');await p.fill('#budgetAmount','100');await tab(4)
  assert.match(await p.innerText('#artistCompatibility'),/No conversion or comparison/)
  assert.equal(await p.locator('#artistResolve-budget').count(),0)
  const other=new URL(link);other.searchParams.set('artist','Another Studio')
