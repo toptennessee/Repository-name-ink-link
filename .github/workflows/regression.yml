@@ -23,6 +23,7 @@ jobs:
           node draft-logic.test.cjs
           node budget-logic.test.cjs
           node artist-logic.test.cjs
+          node --test mobile-declutter.test.cjs
       - name: Browser regressions
         run: |
           node brief-assist.test.cjs
