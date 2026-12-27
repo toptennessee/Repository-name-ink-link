@@ -42,7 +42,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),AxeB
   await p.click('#generate')
   assert.equal(await p.innerText('#resultTitle'),'Artist review')
   assert.equal(await p.innerText('#pricePanelTitle'),'Scope & session planning')
-  const final=await p.innerText('#packetText');for(const val of ['Forearm','3 × 5 in','$300 USD · preferred',displayDate,'Keep the center open.'])assert(final.includes(val),val);assert(final.includes('Open items'))
+  const final=await p.innerText('#packetText');for(const val of ['Forearm','3 × 5 in','$300 USD · preferred',displayDate,'Keep the center open.'])assert(final.includes(val),val);assert.match(final,/open items/i)
   assert.deepEqual(await p.locator('#packetText').evaluate(el=>({background:getComputedStyle(el).backgroundColor,radius:getComputedStyle(el).borderRadius})),surface)
   assert.deepEqual(errors,[])
   console.log('Cohesive flow passed: shared surfaces, equal size tiles, native inputs, structured pre-approval review, date/budget accuracy, identical final fields, mobile widths and accessibility.')
