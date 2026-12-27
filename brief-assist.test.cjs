@@ -9,7 +9,7 @@ const apply=async()=>{if(await p.isVisible('#assist'))await p.click('#applyBrief
 const region=()=>p.evaluate(()=>JSON.parse(JSON.stringify(areas)))
 await idea('A fine-line moon on my inner left forearm, 4 x 6 inches, black and grey. No cover-up.')
 await apply();assert.deepEqual(await region(),[{name:'Arm',spot:'Forearm',side:'Left',face:'Inner'}]);assert.equal(await p.inputValue('#widthIn'),'4');assert.equal(await p.inputValue('#colorMode'),'black_gray')
-await tab(4);await p.click('#generate');assert((await p.innerText('#packetText')).includes('fine-line'));assert((await p.evaluate(()=>currentBriefText)).includes('Suggested fields checked'))
+await tab(4);assert((await p.innerText('#packetText')).includes('fine-line'));assert((await p.evaluate(()=>currentBriefText)).includes('Suggested fields checked'))
 await p.click('#back');await p.click('nav button:first-child');await idea('A fine-line moon on my outer right forearm, 4 x 6 inches, black and grey.')
 await tab(4);assert(await p.evaluate(()=>getRequest().scope.gaps.length>0));await p.click('nav button:first-child');await apply();assert.equal((await region())[0].side,'Right')
 await p.click('#undoBrief');assert.equal((await region())[0].side,'Left')
@@ -27,3 +27,4 @@ assert(!alt.suggestions.some(x=>x.field==='areas'))
 for(const width of [320,375,390,430]){await p.setViewportSize({width,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)}
 assert.deepEqual(errors,[]);console.log('Brief extraction, changed-source hold, safe revision, undo, cm, negation, ambiguous alternatives, manual edit preservation and mobile layout passed.')
 }finally{await browser.close()}})()
+

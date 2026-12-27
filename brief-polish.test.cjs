@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),AxeB
   await p.fill('#targetDate',tomorrow);assert.equal(await p.isVisible('#sameDayLabel'),false)
   assert.equal(await p.isChecked('#sameDayOK'),false)
   await p.check('#hasBudget');await p.fill('#budgetAmount','150')
-  await tab(4);await p.click('#generate')
+  await tab(4);
   assert.match(await p.innerText('#packetText .ticket-header'),/Wrist.*Size open.*\$150 USD/)
   const humanDate=await p.evaluate(date=>calendarDateText(date),tomorrow)
   const visible=await p.innerText('#packetText')
