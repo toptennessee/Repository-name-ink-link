@@ -42,8 +42,8 @@ async function exercise(engine,options,url){
  await p.selectOption('#artistResolve-palette','adapt');await p.selectOption('#artistResolve-style','keep')
  await p.selectOption('#artistResolve-cover','keep');await p.selectOption('#artistResolve-budget','adapt')
  assert.equal(await p.inputValue('#colorMode'),'full_color');assert.equal(await p.inputValue('#budgetAmount'),'100')
- await p.click('#generate')
- let r=await p.evaluate(()=>({message:currentMessageText,full:currentBriefText,price:$('midEstimate').textContent}))
+ 
+ let r=await p.evaluate(()=>({message:currentMessageText,full:currentBriefText,price:document.querySelector('#midEstimate')?.textContent||''}))
  for(const txt of [r.message,r.full]){
   assert.match(txt,/Artist \/ studio/);assert.match(txt,/Full color/);assert.match(txt,/Open to adapting/);assert.match(txt,/Keep my original/);assert.match(txt,/not verified|Not a booking/)
  }

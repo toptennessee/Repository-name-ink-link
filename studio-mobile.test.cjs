@@ -57,15 +57,15 @@ async function verify(engine,options){
   await tab(4)
   for(const [width,height,fontScale] of [[320,568,1],[375,667,1],[390,844,1],[430,932,1],[320,568,1.5],[844,390,1]]){
    await p.setViewportSize({width,height})
-   await p.evaluate(scale=>{document.querySelector('#generate').style.fontSize=(16*scale)+'px'},fontScale)
-   await p.locator('#generate').scrollIntoViewIfNeeded()
-   assert(await p.locator('#generate').isEnabled());assert(!(await p.locator('.dock').isVisible()))
-   assert(await p.locator('#generate').evaluate(btn=>{
+   await p.evaluate(scale=>{document.querySelector('#share').style.fontSize=(16*scale)+'px'},fontScale)
+   await p.locator('#share').scrollIntoViewIfNeeded()
+   assert(await p.locator('#share').isEnabled());assert(!(await p.locator('.dock').isVisible()))
+   assert(await p.locator('#share').evaluate(btn=>{
     const r=btn.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
     return r.width>0&&r.height>=44&&(hit===btn||btn.contains(hit))
    }),engine.name()+' reachable unoccluded action at '+width+'x'+height)
   }
-  await p.locator('#generate').tap()
+  assert(await p.isVisible('#copy'));assert.equal(await p.locator('#generate').count(),0)
   assert(await p.isVisible('#packetCard'))
   assert.equal(await p.innerText('#resultTitle'),'Project draft')
   await p.click('#back')
@@ -83,3 +83,4 @@ async function verify(engine,options){
  await verify(chromium,{viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  await verify(webkit,devices['iPhone 13'])
 })().catch(e=>{console.error(e);process.exitCode=1})
+

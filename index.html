@@ -357,6 +357,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 #letteringPanel label:last-of-type{margin-bottom:0}
 .brief-field.verbatim .brief-value{white-space:pre-wrap;font-size:17px}
 #formSteps button:disabled{opacity:.48;cursor:default}#packetCard #share{margin:12px 0 8px;min-height:48px}#packetCard .copy-secondary{width:100%;min-height:46px}#packetCard .edit-link{display:block;margin:12px auto 0;border:0;background:none;color:var(--muted);font-size:13px}#manualCopy{margin-top:14px;min-height:160px}.ticket-header{margin:0 0 8px;font-size:18px;line-height:1.35;overflow-wrap:anywhere}.ticket-status{margin:0 0 14px;font-size:12px;color:var(--muted)}.ticket-label{margin:14px 0 4px;font-size:12px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}.ticket-idea{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px}.ticket-facts p{margin:4px 0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.ticket-open{margin:4px 0 10px;padding-left:20px;font-size:13px}.ticket-open li{margin:4px 0}#packetText{padding:18px}#staleAssist[hidden],#assist[hidden],#currency[hidden]{display:none!important}@media print{#share,#copy,#back,#manualCopy{display:none!important}.ticket-status,.ticket-label{color:#333!important}}
+#packetCard{padding-top:0;min-width:0}#packetCard .review-edits{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}#packetCard .review-edits button{min-height:44px;font-size:12px}
+#packetCard #pending{margin:12px 0 6px}#packetCard #briefActionNote{margin:6px 0}
+#packetCard #shareStatus:empty{display:none}
+@media print{#requestCard:has(.page:not([hidden]) #packetText){display:block!important}#requestCard>.page[hidden],#requestCard>.page>h2,#requestCard>.page>p,#formSteps,#scope>*:not(#packetCard),#conflict,#integrityReview,#packetCard>*:not(#packetText){display:none!important}}
 </style>
 </head>
 <body>
@@ -562,60 +566,41 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
       <label for="notes" class="flow-title">Optional notes</label><textarea id="notes" placeholder="Describe the idea, references, mood, must-haves, or concerns."></textarea>
     </div>
 
-</div></div><div class="page"><h2>one last look.</h2><p>Check your request before preparing the brief for your artist.</p><div class="grid">
+</div></div><div class="page"><h2 id="resultTitle">Your brief.</h2><p>Review the brief your artist will receive. Edit anything before sharing.</p><div class="grid">
 <div id="conflict" hidden><p id="warning"></p><label><input type="checkbox" id="resolved"> I checked the wording and the selected placement is correct.</label></div>
 <div id="integrityReview" class="flow-panel" hidden><p id="integrityReviewText" role="status"></p><button type="button" onclick="go(2)">Check design &amp; budget</button></div>
 <div id="scope">
- <div id="review" class="brief-card"></div>
- <div id="reviewTimeDrivers" class="flow-panel" hidden><strong>What adds time here?</strong><span id="reviewTimeDriverText"></span></div>
  <div id="budgetAwareBox" class="flow-panel" hidden>
  <label for="budgetPriority">What matters most?</label><select id="budgetPriority" aria-describedby="budgetAwareText"><option value="discuss">Help me balance scope and budget</option><option value="budget">Stay within my budget</option></select>
  <p id="budgetAwareText" role="status"></p><p id="reviewEnteredFit" hidden></p><ul id="reviewOptions" hidden></ul>
  </div>
  <section id="artistCompatibility" class="flow-panel" aria-labelledby="artistCompatibilityTitle" hidden><h3 id="artistCompatibilityTitle" class="flow-title">Artist compatibility</h3><p class="hint">Your request stays as entered. Choosing to adapt does not change your selections or budget. These preferences are not a booking decision.</p><div id="artistCompatibilityRows"></div></section>
+ <div id="packetCard">
+  <div id="packetText" class="packet brief-card"></div>
+  <div id="resultReferences" role="group" aria-label="Reference photos"></div>
+  <p id="pending" role="status"></p>
+  <p class="hint" id="briefActionNote"></p>
+  <p id="briefActionError" role="alert" hidden></p>
+  <button type="button" class="primary" id="share" aria-describedby="briefActionNote">Send Brief</button>
+  <button type="button" id="copy" class="copy-secondary" aria-describedby="briefActionNote">Copy Text</button>
+  <p id="shareStatus" role="status"></p>
+  <p class="hint" id="originalPrivacy" hidden>Sharing can attach originals and marked copies. Originals may include camera metadata such as location. Check your photo sharing settings before sending.</p>
+  <textarea id="manualCopy" readonly hidden aria-label="Brief text to copy"></textarea>
+  <div class="row review-edits"><button type="button" onclick="go(0)">Edit idea</button><button type="button" onclick="go(1)">Edit placement</button><button type="button" id="back" onclick="go(2)">Edit design</button></div>
+ </div>
+ <div id="reviewTimeDrivers" class="flow-panel" hidden><strong>What adds time here?</strong><span id="reviewTimeDriverText"></span></div>
  <div id="reviewPricingContext" class="flow-panel"><h3 class="flow-title">What goes into your tattoo?</h3><p>Custom drawing, fitting the design to your body, stencil preparation and sterile setup all take skill and time before tattooing begins.</p><p>Artists may price by the piece, hour or session. A shop minimum is the smallest charge for an appointment, even for a tiny tattoo, because setup and supplies are still needed. Detail, size and body placement can add work. Your artist confirms your price.</p></div>
- <div class="flow-panel review-approval"><p id="pending" role="status"></p><div class="row"><button onclick="go(1)">Edit placement</button><button onclick="go(2)">Edit design</button></div>
- <p class="hint" id="briefActionNote">Creating your brief confirms the selections you made. Undecided details remain open for discussion. This is not a booking.</p>
- <button type="button" class="primary" id="generate" aria-describedby="pending briefActionNote">Create my tattoo brief</button>
- <p id="briefActionError" role="alert" hidden></p></div>
 </div>
-<p class="hint">Share your brief when you’re ready. Your artist confirms the price and availability.</p>
 </div>
 </div><div class="dock"><div><button id="prev" aria-label="Previous step">←</button><button class="primary" id="forward">Choose placement →</button>
 </div></div></section>
-
-<section class="card hide" id="packetCard">
-  <h2 id="resultTitle">Estimate</h2><p class="hint">For artist review. This does not reserve an appointment.</p>
-  <div class="packet brief-card" id="packetText"></div>
-  <section id="resultPricing" aria-label="Pricing details">
-  <h3 id="pricePanelTitle" class="flow-title">Pricing details</h3>
-
-  <div class="total" id="midEstimate">—</div>
-  <div class="hint" id="rangeEstimate">—</div>
-
-  <p id="priceBasis"></p><p id="budgetFit" role="status"></p><div class="divider"></div>
-
-  <dl>
-    <dt>Deposit toward total</dt><dd id="deposit">—</dd>
-    <dt>Session expectation</dt><dd id="session">—</dd>
-    <dt>Pricing basis</dt><dd id="confidence">—</dd><dt>Balance after deposit</dt><dd id="balance">—</dd>
-    
-  </dl>
-
-  </section>
-  <details id="compare" hidden></details><div id="resultReferences" role="group" aria-label="Reference photos"></div><button class="primary" id="share">Send Brief</button><p id="shareStatus" role="status"></p><p class="hint" id="originalPrivacy" hidden>Sharing can attach the original files and any marked copies. Originals may include camera metadata such as location. Check your photo sharing settings before sending.</p>
-
-  <div class="divider"></div>
-
-  <button id="copy" class="copy-secondary">Copy Text</button><button id="back" class="edit-link">← Edit request</button><textarea id="manualCopy" readonly hidden aria-label="Brief text to copy"></textarea>
-</section>
 
 <dialog id="referenceDialog" aria-labelledby="referenceCaption"><button id="closeReference" type="button">Close ×</button><img id="referenceLarge" alt="Selected reference"><p id="referenceCaption"></p><a id="originalDownload" download>Download original</a></dialog>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-27-human-artist-ticket";
+const APP_REVISION="2026-12-27-unified-review";
 
 const BASE = {
   apprentice: {
@@ -1272,15 +1257,14 @@ function check(){
  if(flags.length&&!$('resolved').checked)gaps.push('Review the wording above.')
  const place=[...z,edge,adding?'Extension pending':''].filter(Boolean).join('\n')||'Placement pending'
  $('pending').textContent=gaps.join(' ')||'Your artist will use this brief to discuss scope and confirm pricing.'
- $('pending').classList.toggle('attention',!!gaps.length)
- $('generate').disabled=!!referenceState?.loading
- $('generate').textContent=referenceState?.loading?'Opening photos…':gaps.length?'Create draft · needs review':'Create my tattoo brief'
- $('briefActionNote').textContent=gaps.length?'You can edit the details above, or create an unconfirmed draft for discussion. Missing or conflicting information will be identified in the brief.':'Creating your brief confirms the selections you made. Undecided details remain open for discussion. This is not a booking.'
+ $('pending').classList.toggle('attention',!!gaps.length);$('pending').hidden=!gaps.length
+
+ $('briefActionNote').textContent=gaps.length?'You can edit your request or share this unconfirmed draft for discussion.':'Sharing or copying confirms the selections you made. Undecided details remain open for discussion.'
  const integrity=integrityState(pricing)
  const artistContext=artistContextFor({integrity,styleCategory:$('style').value,colorMode:$('colorMode').value,coverUp:$('coverUp').value,currency:$('currency').value,pricing})
  renderArtistCompatibility(artistContext)
  const scope={key,place,knownPlace,openPlace,edge,measure,gaps,flags,integrity,resolved:$('resolved').checked,dateProblem,confirmed:false,...(artistContext?{artistContext}:{}),...(lettering?{lettering}:{})}
- if(pricingReady&&!$('review').closest('.page').hidden)renderReview(getRequest(scope))
+ if(pricingReady&&!$('packetCard').closest('.page').hidden)renderReview(getRequest(scope))
  return scope
 }
 $('requestCard').addEventListener('input',e=>{
@@ -1502,114 +1486,49 @@ function compactTicket(req,brief){
  if(refs.some(r=>r.freedom==='inspire'&&/\b(?:exactly|identical|copy exactly)\b/i.test(r.note||'')))open.push('Clarify reference intent with client')
  if(req.scope.lettering){facts.push('Exact lettering: '+(req.scope.lettering.text.trim()?req.scope.lettering.text:'Not supplied'));open.push(letteringStanding(req.scope.lettering,req.scope.confirmed))}
  if(req.scope.artistContext){const context=req.scope.artistContext;facts.push('Artist / studio: '+context.profile.name);for(const row of context.rows.filter(r=>r.state!=='match'))open.push(row.label+': '+row.message+(row.state==='mismatch'?' · '+(ARTIST_RESOLUTION_LABELS[row.resolution]||'Discuss with artist'):''))}
- return {header,idea:req.idea||'Not provided',status:req.scope.confirmed?'Client selections confirmed':'Draft · selections not confirmed',facts,open:[...new Set(open)],notice:'Not a booking.'}
+ return {header,idea:req.idea||'Not provided',status:req.scope.confirmed?'Client selections as entered':'Draft · selections not confirmed',facts,open:[...new Set(open)],notice:'Not a booking.'}
 }
-function buildMessage(req,brief,est){
- const t=compactTicket(req,brief)
+function ticketMessage(t){
  return [t.header,t.status,'Idea: '+t.idea,...t.facts,'', 'Needs artist review:',...t.open.map(x=>'• '+x),t.notice].join('\n')
 }
-function renderCompactTicket(req,brief,est){
- const t=compactTicket(req,brief),box=$('packetText');box.replaceChildren()
+function buildMessage(req,brief,est){return ticketMessage(compactTicket(req,brief))}
+function renderCompactTicket(t){
+ const box=$('packetText');box.replaceChildren()
  const add=(tag,cls,text,parent=box)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e}
  add('h3','ticket-header',t.header);add('p','ticket-status',t.status);add('h4','ticket-label','Idea');add('p','ticket-idea',t.idea)
  if(t.facts.length){const list=add('div','ticket-facts','');for(const line of t.facts)add('p','',line,list)}
  add('h4','ticket-label','Needs artist review');const list=add('ul','ticket-open','');for(const line of t.open)add('li','',line,list)
  add('p','ticket-status',t.notice)
 }
-function renderBriefSections(box,sections){
- box.replaceChildren()
- for(const group of sections){
-  const fields=group.fields.filter(f=>f.value&&!f.exportOnly)
-  if(!fields.length)continue
-  const section=document.createElement('section');section.className='brief-section'
-  const title=document.createElement('h3');title.textContent=group.title;section.append(title)
-  const container=document.createElement('div');container.className='brief-fields';section.append(container)
-  for(const entry of fields){
-   const tile=document.createElement('div');tile.className='brief-field '+entry.kind
-   if(entry.label){const label=document.createElement('span');label.className='brief-label';label.textContent=entry.label;tile.append(label)}
-   const value=document.createElement('span');value.className='brief-value';value.textContent=entry.value;tile.append(value);container.append(tile)
-  }
-  box.append(section)
- }
-}
-function renderReview(req){
- const brief=buildBrief(req,null)
- // The priority control and validation messages are shown next to the actual approval.
- const primary=brief.sections.slice(0,3).map(group=>({...group,fields:group.fields.filter(f=>f.label!=='Client priority')}))
- const notes=brief.sections[3].fields.find(f=>f.label==='Client notes')
- if(notes?.value)primary.push({title:'Client notes',fields:[{...notes,label:''}]})
- if(req.scope.lettering)primary.push(brief.sections.find(section=>section.title==='Exact lettering'))
- if(req.references)primary.push({title:'Reference images',fields:[{label:'',value:req.references,kind:'wide note'}]})
- renderBriefSections($('review'),primary)
-}
-function renderBrief(brief){
- const box=$('packetText');renderBriefSections(box,brief.sections)
- const footer=document.createElement('footer');footer.className='brief-footer'
- const notice=document.createElement('p');notice.textContent=brief.notice;footer.append(notice)
- if(brief.snapshot){
-  const info=document.createElement('details'),summary=document.createElement('summary'),meta=document.createElement('div')
-  const date=new Date(brief.snapshot.created)
-  summary.textContent='Prepared '+new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}).format(date)+' · Technical details'
-  meta.className='technical';meta.textContent='Snapshot · '+brief.snapshot.id+'\nCreated · '+brief.snapshot.created+'\nRelease · '+brief.snapshot.release
-  info.append(summary,meta);footer.append(info)
- }
- box.append(footer)
-}
 let currentBriefText='',currentMessageText=''
-
-function generate(){
-  const req = getRequest()
-  // Generate from the state at the actual click, never from an earlier checkbox.
-  // A draft can be shared for discussion but cannot assert confirmation.
-  const draft=!!req.scope.gaps.length
-  req.scope.confirmed=!draft
-  req.snapshot={id:crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),created:new Date().toISOString(),release:APP_REVISION}
-  const est = null; // This client flow never calculates an artist's price.
-  const guidance=req.pricing.mode==='unknown'?scopeGuidance(req):null;
-  const brief=buildBrief(req,est);currentMessageText=buildMessage(req,brief,est);currentBriefText=buildPacket(brief);
-
-  $('resultTitle').textContent=est?(req.pricing.mode==='example'?'Example estimate':'Your entered terms'):draft?'Project draft':'Artist review'
-  $('pricePanelTitle').textContent=est?(req.pricing.mode==='example'?'Illustrative pricing':'Entered pricing'):guidance?'Scope & session planning':'Pricing details'
-  $('midEstimate').textContent=est?money(est.mid):''
-  $('rangeEstimate').textContent=est?(est.low===est.high?'Total '+money(est.low):'Range '+money(est.low)+' – '+money(est.high))+' · '+req.currency:guidance?guidance.title:'Price and deposit pending artist review.'
-  $('packetCard').querySelector('dl').classList.toggle('hide',!est)
-  $('resultPricing').querySelector('.divider').hidden=!est
-  $('deposit').textContent=est?(est.depositLow===null?'Ask the artist':est.depositLow===est.depositHigh?money(est.depositLow):money(est.depositLow)+' – '+money(est.depositHigh)):''
-  $('session').textContent=est?est.session:''
-  $('confidence').textContent=est?est.confidence:''
-  $('priceBasis').textContent=est?est.basis:''
-  $('budgetFit').textContent=guidance?planningMessage(req):budgetFit(req,est)
-  $('priceBasis').hidden=!est
-  $('resultPricing').hidden=true
-  $('balance').textContent=est&&est.balanceLow!=null?(est.balanceLow===est.balanceHigh?money(est.balanceLow):money(est.balanceLow)+' – '+money(est.balanceHigh)):'Ask the artist'
-  renderCompactTicket(req,brief,est);
-   try{preparedPDF=compactPDF(currentMessageText)}catch{preparedPDF=null}
-  renderResultReferences();$('originalPrivacy').hidden=!referenceState.items.length;
-  $('shareStatus').textContent='';
-
-  $("formSteps").hidden=true;
-  $("requestCard").classList.add("hide");
-  $("packetCard").classList.remove("hide");window.scrollTo(0,0);
-  $('resultTitle').tabIndex=-1;$('resultTitle').focus({preventScroll:true});
-}
-
-$("generate").addEventListener("click",()=>{
+function renderReview(req){
  const error=$('briefActionError');error.hidden=true
- try{generate()}catch(e){
-  $('packetCard').classList.add('hide');$('requestCard').classList.remove('hide');$('formSteps').hidden=false
-  error.textContent='Could not create your brief. Your work is still here. Try again or save your draft.';error.hidden=false
-  console.error('Brief creation failed',e)
+ $('share').disabled=$('copy').disabled=true
+ try{
+  const draft=!!req.scope.gaps.length
+  req={...req,scope:{...req.scope,confirmed:!draft}}
+  req.snapshot={id:crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),created:new Date().toISOString(),release:APP_REVISION}
+  const brief=buildBrief(req,null),ticket=compactTicket(req,brief),message=ticketMessage(ticket)
+  $('resultTitle').textContent=draft?'Project draft':'Your brief.'
+  if(message!==currentMessageText||!$('packetText').childElementCount){
+   renderCompactTicket(ticket)
+   currentMessageText=message
+   $('manualCopy').hidden=true;$('manualCopy').value='';$('shareStatus').textContent=''
+   $('copy').textContent='Copy Text'
+   try{preparedPDF=compactPDF(message)}catch{preparedPDF=null}
+  }
+  currentBriefText=buildPacket(brief)
+  renderResultReferences();$('originalPrivacy').hidden=!referenceState.items.length
+  $('share').disabled=$('copy').disabled=!!referenceState.loading
+ }catch(e){
+  currentMessageText='';currentBriefText='';preparedPDF=null;$('packetText').replaceChildren()
+  error.textContent='Could not prepare your brief. Your work is still here. Edit your request or save your draft.';error.hidden=false
+  console.error('Brief preparation failed',e)
  }
-});
-
-$("back").addEventListener("click",()=>{
-  $("packetCard").classList.add("hide");
-  $("requestCard").classList.remove("hide");
-  for(let id of ['midEstimate','rangeEstimate','packetText','deposit','session','confidence'])$(id).textContent=''
-  currentBriefText='';currentMessageText='';$('manualCopy').hidden=true;$('manualCopy').value='';check();window.scrollTo(0,0);
-});
+}
 
 $("copy").addEventListener("click", async ()=>{
+  if(!currentMessageText||$("copy").disabled)return;
   const text = currentMessageText;
   try{
     await navigator.clipboard.writeText(text);
@@ -1629,6 +1548,7 @@ const screens=[...document.querySelectorAll('.page')]
 const tabs=[...document.querySelectorAll('nav button')]
 function go(n,{focusHeading=true}={}){
  step=n
+ if(n!==3){currentMessageText='';currentBriefText='';$('manualCopy').hidden=true;$('manualCopy').value='';$('shareStatus').textContent=''}
  screens.forEach((x,i)=>{x.hidden=i!==n;tabs[i].setAttribute('aria-current',i===n?'step':'false');tabs[i].disabled=i>n})
  $('prev').hidden=!n
  $('forward').hidden=n===3
@@ -1644,26 +1564,6 @@ function go(n,{focusHeading=true}={}){
 tabs.forEach((b,i)=>b.onclick=()=>{if(i<=step)go(i)})
 $('prev').onclick=()=>go(step-1)
 $('forward').onclick=()=>go(step+1)
-$('back').addEventListener('click',()=>{$('formSteps').hidden=false;go(3)})
-$('share').hidden=false
-function compare(req,est){
- $('formSteps').hidden=true
- let box=$('compare');box.replaceChildren();box.hidden=!est||req.pricing.mode!=='example'
- if(!est||req.pricing.mode!=='example')return
- const summary=document.createElement('summary');summary.textContent='What would change the price?';box.append(summary)
- const note=document.createElement('p');note.textContent='Each option changes one choice. Tap to review it before recalculating.';box.append(note)
- for(let [field,id,title] of [['colorMode','colorMode','Palette'],['detailLevel','detail','Detail'],['designSource','designSource','Design']]){
-  for(let opt of $(id).options){
-   if(opt.value===req[field])continue
-   let alt=projectEstimate({...req,[field]:opt.value});if(!alt)continue;let diff=alt.mid-est.mid
-   let b=document.createElement('button'),small=document.createElement('small')
-   b.textContent=title+' · '+opt.textContent
-   small.textContent=money(alt.low)+' – '+money(alt.high)+'  ·  '+(diff?money(Math.abs(diff))+(diff>0?' higher':' lower')+' midpoint':'Same midpoint')
-   b.append(small);box.append(b)
-   b.onclick=()=>{$('back').click();$(id).value=opt.value;invalidate();go(2);$(id).focus()}
-  }
- }
-}
 go(0,{focusHeading:false})
 $('zones').addEventListener('click',e=>{
  if(e.target.tagName!=='BUTTON')return
@@ -2221,6 +2121,7 @@ function compactPDF(text){
 }
 let preparedPDF=null;
 $('share').onclick=async()=>{
+ if(!currentMessageText||$('share').disabled)return
  const files=referenceState.items.flatMap(r=>r.markedFile?[r.file,r.markedFile]:[r.file]),text=currentMessageText
  if(!navigator.share){$('shareStatus').textContent='Native sharing is unavailable here. Copy Text, then attach photos using their download links.';return}
  try{
@@ -2464,10 +2365,9 @@ $('resumeLocalDraft').onclick=async()=>{
   displayMeasurements();drawAreas();renderReferences();renderTerms();previewBrief()
   // A saved draft is not approval or booking.
   $('resolved').checked=false;$('sameDayOK').checked=false;$('letteringChecked').checked=false
-  $('packetCard').classList.add('hide');$('requestCard').classList.remove('hide');$('formSteps').hidden=false
   setDraftBusy(false,true);invalidate();go(d.step)
   draftActions(d);activeSavedId=d.id;lastSavedFingerprint=draftFingerprint()
-  draftStatus('Draft restored. Review your selections before creating a new brief.'+(legacyPricingValues.billing&&legacyPricingValues.billing!=='unknown'?' Previous pricing entries are preserved in saved data but no longer used.':'')+(d.values.budgetPriority==='design'?' The previous design-first choice was retired; review your budget priority.':''))
+  draftStatus('Draft restored. Review your selections before sharing your brief.'+(legacyPricingValues.billing&&legacyPricingValues.billing!=='unknown'?' Previous pricing entries are preserved in saved data but no longer used.':'')+(d.values.budgetPriority==='design'?' The previous design-first choice was retired; review your budget priority.':''))
  }catch(e){
   staged.forEach(releaseReference)
   draftStatus('Could not restore: '+e.message)

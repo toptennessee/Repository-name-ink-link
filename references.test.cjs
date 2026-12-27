@@ -20,12 +20,12 @@ await p.getByRole('button',{name:'Open reference 1',exact:true}).click();assert(
 await p.fill('#idea','Moon');await tab(2);await p.getByRole('button',{name:'Arm',exact:true}).click();await p.locator('.spot').selectOption('Whole arm');await p.locator('.side').selectOption('Left');await p.locator('.face').selectOption('Wraps around');await p.fill('#edges','From wrist to shoulder all around')
 await tab(3);await p.check('#hasBudget');await p.fill('#budgetAmount','300')
 assert((await p.innerText('#planningNote')).includes('multiple appointments'));assert(!(await p.locator('#planningCard').textContent()).includes('$180'));assert((await p.innerText('#planningTotal')).includes('Plan the sessions'));assert(!(await p.innerText('#planningTotal')).includes('$300'))
-await tab(4);assert(await p.isVisible('#budgetAwareBox'));await p.selectOption('#budgetPriority','budget');await p.click('#generate')
+await tab(4);assert(await p.isVisible('#budgetAwareBox'));await p.selectOption('#budgetPriority','budget');
 assert(!(await p.innerText('#packetText')).includes('idea.png'));assert((await p.innerText('#packetText')).includes('Reference (1 photo)'));assert((await p.innerText('#packetText')).includes('Keep the moon'));assert((await p.innerText('#packetText')).includes('Stay within my budget'))
 await p.click('#share');assert.deepEqual((await p.evaluate(()=>window.shared)).files,['Ink-Link-brief.pdf','idea.png']);assert(!(await p.evaluate(()=>window.shared.text)).includes('idea.png'))
 await p.click('#back');await tab(3);assert.equal(await p.locator('#billing,#terms').count(),0)
 await p.click('nav button:first-child');await add('other.png');await p.getByRole('button',{name:'Remove reference 2',exact:true}).click();assert.equal(await p.locator('#referenceList article').count(),1)
-await tab(4);await p.click('#generate');assert.equal(await p.innerText('#midEstimate'),'');assert(!(await p.evaluate(()=>currentBriefText)).includes('other.png'))
+await tab(4);assert.equal(await p.locator('#midEstimate,#resultPricing').count(),0);assert(!(await p.evaluate(()=>currentBriefText)).includes('other.png'))
 await p.emulateMedia({media:'print'});assert(await p.isVisible('#packetText'));await p.emulateMedia({media:'screen'});await p.click('#back');await p.click('nav button:first-child')
 for(const w of [320,375,390,430]){await p.setViewportSize({width:w,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w)}
 await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);

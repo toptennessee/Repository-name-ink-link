@@ -12,12 +12,12 @@ await p.fill('#measureWidth','10.16');await p.fill('#measureHeight','15.24')
 await click('#sizeChoices button[data-size=unknown]');assert.equal(await p.inputValue('#widthIn'),'4');await click('#clearDimensions');assert.equal(await p.inputValue('#widthIn'),'');await tab(1);await p.fill('#idea','A fine-line moon on my inner left forearm, black and grey.');await p.waitForTimeout(350);await click('#applyBrief');await tab(3)
 await click('#sizeChoices button:nth-child(2)');assert.equal(await p.inputValue('#size'),'small')
 await p.check('#hasBudget');await p.fill('#budgetAmount','350')
-await tab(4);await click('#generate')
+await tab(4);
 let text=await p.evaluate(()=>currentBriefText);assert(text.includes('Budget · $350 USD · preferred'));assert(!text.includes('Total · $'));assert(text.includes('Approximate dimensions · 5.08 × 8.89 cm'))
 await click('#back');await tab(3)
 assert.equal(await p.locator('#billing,#terms,#hourRate,#piecePrice,#sessionPrice').count(),0)
-await p.selectOption('#colorMode','full_color');await tab(4);await click('#generate')
-assert((await p.evaluate(()=>currentBriefText)).includes('Full color'));assert.equal(await p.innerText('#midEstimate'),'')
+await p.selectOption('#colorMode','full_color');await tab(4);
+assert((await p.evaluate(()=>currentBriefText)).includes('Full color'));assert.equal(await p.locator('#midEstimate,#resultPricing').count(),0)
 assert(!(await p.isVisible('#compare')));await click('#back');await tab(3)
 for(let w of [320,375,390,430,768]){await p.setViewportSize({width:w,height:844});for(let i=1;i<=4;i++){await tab(i);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w)}}
 await tab(3);await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);
@@ -29,3 +29,4 @@ const calculations=await p.evaluate(()=>{
 assert.deepEqual(calculations.map(e=>e&&[e.low,e.high,e.depositLow,e.balanceLow]),[[600,650,120,480],[750,750,null,null],[1500,1500,0,1500],[100,100,100,0],[188.25,251,null,null],null])
 assert.deepEqual(errors,[]);console.log('Visual and measured sizing, unit conversion, auto band, budget separation, hourly/minimum/fee, piece, sessions, deposits, client-only budget, retained pure estimator and mobile passed.')
 }finally{await browser.close()}})()
+

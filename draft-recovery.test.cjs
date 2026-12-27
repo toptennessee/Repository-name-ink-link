@@ -46,7 +46,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   assert.deepEqual(await p.evaluate(async()=>{const r=referenceState.items[0];return [r.file.name,r.purpose,r.note,Array.from(new Uint8Array(await r.file.arrayBuffer()))]}),['moon.png','placement','Keep the moon shape',Array.from(png)])
   assert.equal(await p.evaluate(()=>hasUnsavedDraft()),false)
   assert((await p.evaluate(()=>helperState.appliedText)).includes('forearm'))
-  await tab(4);await p.click('#generate');assert.match(await p.evaluate(()=>currentBriefText),/Pricing · To be confirmed by artist/);assert(!(await p.evaluate(()=>currentBriefText)).includes('$400'));await p.click('#back')
+  await tab(4);assert.match(await p.evaluate(()=>currentBriefText),/Pricing · To be confirmed by artist/);assert(!(await p.evaluate(()=>currentBriefText)).includes('$400'));await p.click('#back')
   // Seed the old record format in Chromium, where File structured clone worked.
   // The new application must still restore it intact before rewriting on save.
   await p.evaluate(async()=>{const current=await draftTransaction('read');const legacy={...draftData(),id:current.id,savedAt:current.savedAt};delete legacy.measurementOrigins;legacy.values.designSource='custom';legacy.values.coverUp='none';await draftTransaction('save',legacy,current.id)})

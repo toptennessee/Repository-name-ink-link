@@ -33,8 +33,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   await p.selectOption('#coverUp','none');assert(!(await p.innerText('#timeDriverText')).includes('Cover-up'))
   await p.check('#hasBudget');await p.fill('#budgetAmount','300')
   await tab(4);assert(await p.isVisible('#reviewTimeDrivers'))
-  assert.match(await p.innerText('#review'),/Approximate dimensions · 3 × 5 in/)
-  await p.click('#generate')
+  assert.match(await p.innerText('#packetText'),/~3 × 5 in \(size example\)/)
+  
   assert.match(await p.evaluate(()=>currentBriefText),/Size · Approximate dimensions · 3 × 5 in/)
   await p.click('#back');await tab(3)
   assert.equal(await p.locator('#terms,#billing,#piecePrice').count(),0)
@@ -53,3 +53,4 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   console.log('Client flow passed: editable tier dimensions, units, blank size, live time drivers, review/export, no client rate inputs, draft recovery and full-coverage exception.')
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
 })().catch(e=>{console.error(e);process.exitCode=1})
+

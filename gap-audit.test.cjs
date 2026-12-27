@@ -32,7 +32,7 @@ await text('Full sleeve on my left arm');await p.click('#applyBrief');await p.cl
 assert.deepEqual(await p.evaluate(()=>[areas,$('size').value]),[[],'unknown'])
 await text('Moon on inner left forearm');await p.click('#applyBrief');await tab(3);assert.equal(await p.locator('#terms,#billing').count(),0)
 await p.fill('#notes','Add a dragon and more coverage.');await tab(2);await p.fill('#edges','Wrap to the elbow')
-await tab(4);await p.click('#generate');assert.match(await p.evaluate(()=>currentMessageText),/Wrap to the elbow/);assert.match(await p.evaluate(()=>currentMessageText),/Add a dragon/);await p.click('#back')
+await tab(4);assert.match(await p.evaluate(()=>currentMessageText),/Wrap to the elbow/);assert.match(await p.evaluate(()=>currentMessageText),/Add a dragon/);await p.click('#back')
 await fresh();await text('Moon, 4 by 6 cm, black and grey');await p.click('#applyBrief')
 const width=await p.inputValue('#widthIn');assert(Math.abs(+width-4/2.54)<1e-12)
 await tab(3);await p.selectOption('#measureUnit','cm');await p.fill('#measureHeight','7');assert.equal(await p.inputValue('#widthIn'),width)
@@ -59,7 +59,7 @@ await tab(3);await p.selectOption('#urgency','flexible');await p.check('#hasBudg
 await p.selectOption('#currency','EUR',{force:true});assert(!(await p.isChecked('#hasBudget')))
 await p.check('#hasBudget');await p.fill('#budgetAmount','200');await p.selectOption('#currency','USD',{force:true})
 assert(await p.isChecked('#hasBudget'));assert.equal(await p.inputValue('#budgetAmount'),'300')
-await tab(4);await p.click('#generate')
+await tab(4);
 assert.equal(await p.evaluate(()=>document.activeElement.id),'resultTitle')
 const resultScan=await new AxeBuilder({page:p}).analyze();assert.deepEqual(resultScan.violations.map(v=>v.id),[])
 const output=await p.evaluate(()=>currentBriefText);assert(await p.isVisible('#share'));assert(await p.isVisible('#copy'))
@@ -68,3 +68,4 @@ assert.deepEqual(errors,[])
 console.log('Audit passed: cents, monetary boundary oracle, no orphan size, stale-term invalidation, measurement preservation, rapid-edit consent, tentative language, date capture, focus and four-step axe scan.')
 }finally{await b.close()}
 })()
+
