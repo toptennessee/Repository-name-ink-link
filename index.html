@@ -955,10 +955,11 @@ function setupArtistLink(){
   if(location.hash!=='#artists'){const url=new URL(location.href);url.hash='artists';history.replaceState(null,'',url)}
  }
  $('artistEntry').onclick=openArtistSetup
- $('artistSetupClose').onclick=()=>setup.close()
- setup.addEventListener('close',()=>{
-  if(location.hash==='#artists'){const url=new URL(location.href);url.hash='';history.replaceState(null,'',url)}
- })
+ function clearArtistRoute(){
+  if(!setup.open&&location.hash==='#artists'){const url=new URL(location.href);url.hash='';history.replaceState(null,'',url)}
+ }
+ $('artistSetupClose').onclick=()=>{setup.close();clearArtistRoute()}
+ setup.addEventListener('close',clearArtistRoute)
  if(location.hash==='#artists'&&!artistProfile)window.addEventListener('DOMContentLoaded',openArtistSetup,{once:true})
  window.addEventListener('hashchange',()=>{if(location.hash==='#artists'&&!artistProfile)openArtistSetup()})
  $('artistStartSetup').onclick=event=>{event.preventDefault();$('artistSetupForm').scrollIntoView({block:'start'});$('artistName').focus({preventScroll:true})}

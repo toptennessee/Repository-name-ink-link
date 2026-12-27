@@ -43,7 +43,7 @@ async function exercise(engine,options,url){
  await p.fill('#artistAvailability','February bookings');await p.click('#artistCopyLink');assert.equal(await p.inputValue('#artistLinkOutput'),link)
  const [clientTab]=await Promise.all([c.waitForEvent('page'),p.click('#artistPreviewLink')])
  await clientTab.waitForLoadState('domcontentloaded');assert.equal(clientTab.url(),link);assert(await clientTab.isVisible('#artistContextBanner'));assert.equal(await clientTab.inputValue('#idea'),'');await clientTab.close()
- const direct=await c.newPage();await direct.goto(url+'#artists');assert(await direct.isVisible('#artistSetup'));await direct.click('#artistSetupClose');assert.equal(new URL(direct.url()).hash,'');await direct.close()
+ const direct=await c.newPage();await direct.goto(url+'#artists');assert(await direct.isVisible('#artistSetup'));await direct.click('#artistSetupClose');await direct.waitForFunction(()=>location.hash==='');assert(!(await direct.isVisible('#artistSetup')));await direct.close()
  for(const w of [320,390,768]){await p.setViewportSize({width:w,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w);assert(await p.locator('#artistSetup').evaluate(el=>el.scrollWidth<=el.clientWidth+1))}
  await p.click('#artistSetupClose');assert.equal(await p.inputValue('#idea'),'General intake stays separate')
  await p.goto(link);assert(await p.isVisible('#artistContextBanner'));assert.match(await p.innerText('#artistContextTitle'),/Example Studio & Ink/)
