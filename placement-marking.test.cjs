@@ -12,7 +12,7 @@ async function exercise(engine,options,url){
    }})
   })
   let p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000)
-  const tab=n=>p.click('nav button:nth-child('+n+')')
+  const tab=async n=>{while(await p.evaluate(()=>step)<n-1)await p.click('#forward');await p.click('nav button:nth-child('+n+')')}
   const waitStatus=t=>p.waitForFunction(t=>document.querySelector('#draftStatus').textContent.includes(t),t)
   const marking=()=>p.evaluate(()=>referenceState.items[0].marks)
   const source=()=>p.evaluate(async()=>[...new Uint8Array(await referenceState.items[0].file.arrayBuffer())])
@@ -47,7 +47,7 @@ async function exercise(engine,options,url){
   await ref.locator('.ref-intent summary').click();await ref.locator('.ref-focus button[data-value=flow]').click();await ref.locator('.ref-freedom button[data-value=inspire]').click()
   assert.match(await ref.locator('.photo-summary').innerText(),/Placement \/ body flow.*Circle shows the shoulder edge.*original artwork/s)
   assert.doesNotMatch(await ref.locator('.photo-summary').innerText(),/pixels|\d+ px/)
-  await tab(3);await p.getByText('Design, timing & currency',{exact:true}).click();assert.equal(await p.inputValue('#paymentMethod'),'');assert.equal(await p.inputValue('#currency'),'USD')
+  await tab(3);await p.getByText('Design & timing',{exact:true}).click();assert.equal(await p.inputValue('#paymentMethod'),'');assert.equal(await p.inputValue('#currency'),'USD')
   await tab(4);await p.click('#generate');assert(!await p.evaluate(()=>currentMessageText.includes('Preferred payment')));await p.click('#back')
   await tab(3);await p.selectOption('#paymentMethod','split')
   await p.click('#saveLocalDraft');await waitStatus('Draft saved')
@@ -57,10 +57,10 @@ async function exercise(engine,options,url){
   assert.equal(await p.inputValue('#paymentMethod'),'split')
   await tab(4);await p.click('#generate')
   const brief=await p.evaluate(()=>({message:currentMessageText,full:currentBriefText,name:referenceState.items[0].markedFile.name}))
-  for(const t of [brief.message,brief.full]){assert.match(t,/Preferred payment · Cash \+ Digital/);assert(t.includes('body.png'));assert(t.includes(brief.name));assert(t.includes('Client-drawn placement guide (not measured)'))}
+  for(const t of [brief.message,brief.full]){assert.match(t,/Preferred payment [·:] Cash \+ Digital/);assert(t.includes('body.png'));assert(t.includes(brief.name));assert(t.includes('Client-drawn placement guide (not measured)'))}
   assert.equal(await p.locator('#resultReferences .photo-download').count(),2)
   await p.click('#share');await p.waitForFunction(()=>!!window.sharedBrief)
-  const shared=await p.evaluate(()=>window.sharedBrief);assert.deepEqual(shared.names,['body.png',brief.name]);assert.deepEqual(Buffer.from(shared.bytes[0]),png);assert.deepEqual(shared.bytes[1],firstMarked)
+  const shared=await p.evaluate(()=>window.sharedBrief);assert.deepEqual(shared.names,['Ink-Link-brief.pdf','body.png',brief.name]);assert.deepEqual(Buffer.from(shared.bytes[1]),png);assert.deepEqual(shared.bytes[2],firstMarked)
   await p.click('#back');await tab(2);await p.locator('#placementPhotos summary').click();await p.getByRole('button',{name:'Edit marking',exact:true}).click();await p.click('#markClear');await p.click('#markDone');await p.waitForFunction(()=>!referenceState.loading&&!document.querySelector('#placementMarkDialog').open)
   assert.deepEqual(await marking(),[]);assert.equal(await p.evaluate(()=>referenceState.items[0].markedFile),null);assert.deepEqual(Buffer.from(await source()),png)
   await p.evaluate(async()=>{const d=await draftTransaction('read');delete d.values.paymentMethod;delete d.references[0].marks;await draftTransaction('save',d,d.id)})
