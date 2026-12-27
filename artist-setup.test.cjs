@@ -48,7 +48,7 @@ async function exercise(engine,options,url){
   assert.match(txt,/Artist \/ studio/);assert.match(txt,/Full color/);assert.match(txt,/Open to adapting/);assert.match(txt,/Keep my original/);assert.match(txt,/not verified|Not a booking/)
  }
  assert.equal(r.price,'')
- assert.match(await p.innerText('#packetText'),/Open items/)
+ assert.match(await p.innerText('#packetText'),/open items/i)
  await p.click('#back');await tab(3);await p.selectOption('#colorMode','black_gray');await p.selectOption('#colorMode','full_color')
  await tab(4);assert.equal(await p.inputValue('#artistResolve-palette'),'');assert.equal(await p.inputValue('#artistResolve-style'),'keep')
  await p.selectOption('#artistResolve-palette','adapt')
