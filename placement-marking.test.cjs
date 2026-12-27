@@ -57,7 +57,7 @@ async function exercise(engine,options,url){
   assert.equal(await p.inputValue('#paymentMethod'),'split')
   await tab(4);await p.click('#generate')
   const brief=await p.evaluate(()=>({message:currentMessageText,full:currentBriefText,name:referenceState.items[0].markedFile.name}))
-  for(const t of [brief.message,brief.full]){assert.match(t,/Preferred payment [·:] Cash \+ Digital/);assert(t.includes('body.png'));assert(t.includes(brief.name));assert(t.includes('Client-drawn placement guide (not measured)'))}
+  for(const t of [brief.message,brief.full]){assert.match(t,/Preferred payment(?: ·|:) Cash \+ Digital/);assert(t.includes('body.png'));assert(t.includes(brief.name));assert(t.includes('Client-drawn placement guide (not measured)'))}
   assert.equal(await p.locator('#resultReferences .photo-download').count(),2)
   await p.click('#share');await p.waitForFunction(()=>!!window.sharedBrief)
   const shared=await p.evaluate(()=>window.sharedBrief);assert.deepEqual(shared.names,['Ink-Link-brief.pdf','body.png',brief.name]);assert.deepEqual(Buffer.from(shared.bytes[1]),png);assert.deepEqual(shared.bytes[2],firstMarked)
