@@ -3,7 +3,7 @@ const pw=require('playwright'),assert=require('node:assert/strict')
 ;(async()=>{const browser=await pw.chromium.launch({});try{
 let p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});p.setDefaultTimeout(2500);let errors=[];p.on('pageerror',e=>errors.push(e.message))
 await p.goto(require('node:url').pathToFileURL(__dirname+'/index.html').href)
-const click=s=>p.locator(s).click(),tab=async n=>click('nav button:nth-child('+n+')')
+const click=s=>p.locator(s).click(),tab=async n=>{while(await p.evaluate(()=>step)<n-1)await p.click('#forward');await p.click('nav button:nth-child('+n+')')}
 await p.fill('#idea','A fine-line moon on my inner left forearm, 4 x 6 inches, black and grey.');await p.waitForTimeout(350);await click('#applyBrief')
 await tab(3);assert.equal(await p.locator('#artistClass:visible').count(),0);assert.equal(await p.locator('#size:visible').count(),0)
 assert.equal(await p.inputValue('#measureWidth'),'4');await p.selectOption('#measureUnit','cm');assert.equal(await p.inputValue('#measureWidth'),'10.16');assert.equal(await p.inputValue('#widthIn'),'4')
