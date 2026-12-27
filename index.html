@@ -414,6 +414,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
  #artistSetupForm .artist-fields,#artistSetup .artist-preview-actions{grid-template-columns:1fr}
  #artistSetupForm{padding:14px}
 }
+#prepCard{margin:0;overflow-wrap:anywhere}#prepCard summary{display:list-item;cursor:pointer;min-height:44px;padding:10px 0;font-weight:650;color:var(--ink)}#prepCard>summary .hint{float:right;font-size:12px;font-weight:400}#prepCard ul{padding-left:20px;color:var(--ink);font-size:14px;line-height:1.45}#prepCard li{margin:6px 0}#prepCard h3.flow-title{margin:14px 0 6px}#prepCard a{color:var(--ink)}#artistPrepCard{border:1px solid var(--surface-line);border-radius:12px;padding:12px;margin-top:14px}#artistPrepCard h3.flow-title{margin-top:0}#prepCard .prep-email{display:flex;justify-content:center;align-items:center;min-height:48px;border:1px solid var(--surface-line);border-radius:12px;text-align:center;text-decoration:none;padding:10px;font-weight:650}#prepEmail[aria-disabled="true"]{opacity:.5;pointer-events:none}#prepEmailFallback{margin-top:12px}#prepEmailText{font-size:14px;white-space:pre-wrap}#prepCopyEmail{width:100%;min-height:44px}
 </style>
 </head>
 <body>
@@ -481,7 +482,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 <label for="artistCurrency">Currency<select id="artistCurrency"><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option></select></label>
 </div>
 <label for="artistAvailability">Availability or booking note (optional)<textarea id="artistAvailability" maxlength="240" placeholder="Booking for February; flash takes priority."></textarea></label>
-<p class="hint">Anyone with the link can read or change its settings. Only include public booking preferences. A minimum is not a quote.</p>
+<label for="artistPrep">Prep / aftercare URL or note (optional)<textarea id="artistPrep" maxlength="500" placeholder="https://your-studio.com/aftercare or a short public note"></textarea></label>
+<p class="hint">Use an HTTPS link or a short note. Clients see this in their optional prep card, not in the artist brief. Anyone with the link can read or change its settings. Only include public booking preferences. A minimum is not a quote.</p>
 <button class="primary" id="artistCopyLink" type="submit">Create my custom link</button>
 <p id="artistSetupStatus" role="status" class="hint"></p>
 </form>
@@ -692,6 +694,22 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   <textarea id="manualCopy" readonly hidden aria-label="Brief text to copy"></textarea>
   <div class="row review-edits"><button type="button" onclick="go(0)">Edit idea</button><button type="button" onclick="go(1)">Edit placement</button><button type="button" id="back" onclick="go(2)">Edit design</button></div>
  </div>
+ <details id="prepCard" class="flow-panel">
+ <summary>Session Prep &amp; Aftercare <span class="hint">Optional</span></summary>
+ <p class="hint">For when you have an appointment confirmed. This request is not a booking.</p>
+ <h3 class="flow-title">Before your session</h3>
+ <ul id="prepChecklist"></ul>
+ <h3 class="flow-title">Healing basics</h3>
+ <ul id="healingChecklist"></ul>
+ <p class="hint">General guidance only; follow your artist’s specific instructions and contact a healthcare professional if you suspect infection or a reaction.</p>
+ <p class="hint">Safety guidance: <a href="https://www.fda.gov/consumers/consumer-updates/think-you-ink-tattoo-safety" target="_blank" rel="noopener noreferrer">FDA</a> · <a href="https://www.dshs.texas.gov/sites/default/files/tattoo-piercing/PDF/Tat_Care%20SV.pdf" target="_blank" rel="noopener noreferrer">Texas DSHS</a></p>
+ <section id="artistPrepCard" hidden aria-labelledby="artistPrepTitle"><h3 class="flow-title" id="artistPrepTitle">From your artist</h3><p id="artistPrepNote" hidden></p><a id="artistPrepUrl" hidden target="_blank" rel="noopener noreferrer">Open artist prep / aftercare link ↗</a><p class="hint">Public instructions supplied by the artist link; not verified by Ink Link.</p></section>
+ <p id="artistPrepWarning" class="hint" hidden>The artist’s prep information could not be read. Ask them directly for their instructions.</p>
+ <div class="divider"></div>
+ <a id="prepEmail" class="prep-email" aria-disabled="true">Email copy to myself</a>
+ <p class="hint">Opens a draft in your default email app. Enter your own email address and send when ready. Reference photos and PDFs are not attached.</p>
+ <details id="prepEmailFallback"><summary>Mail app not opening? Copy the email text.</summary><label for="prepEmailText">Email contents</label><textarea readonly id="prepEmailText" rows="6"></textarea><button type="button" id="prepCopyEmail" disabled>Copy email contents</button><p id="prepEmailStatus" class="hint" role="status"></p></details>
+ </details>
  <div id="reviewTimeDrivers" class="flow-panel" hidden><strong>What adds time here?</strong><span id="reviewTimeDriverText"></span></div>
  <div id="reviewPricingContext" class="flow-panel"><h3 class="flow-title">What goes into your tattoo?</h3><p>Custom drawing, fitting the design to your body, stencil preparation and sterile setup all take skill and time before tattooing begins.</p><p>Artists may price by the piece, hour or session. A shop minimum is the smallest charge for an appointment, even for a tiny tattoo, because setup and supplies are still needed. Detail, size and body placement can add work. Your artist confirms your price.</p></div>
 </div>
@@ -704,7 +722,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-27-artist-showcase";
+const APP_REVISION="2026-12-27-prep-aftercare";
 
 const BASE = {
   apprentice: {
@@ -791,7 +809,7 @@ function money(n,currency=$("currency").value){
 
 
 // Artist rules are a public, unverified URL snapshot. No artist setting writes to client fields.
-const ARTIST_PARAMS=['artist_v','artist','styles','palette','coverups','min','min_currency','note']
+const ARTIST_PARAMS=['artist_v','artist','styles','palette','coverups','min','min_currency','note','prep']
 const ARTIST_STYLE_LABELS={fine_line:'Fine line',blackwork:'Blackwork',traditional:'Traditional',illustrative:'Illustrative',realism:'Realism',lettering:'Lettering',geometric:'Geometric',japanese:'Japanese'}
 const ARTIST_PALETTE_LABELS={all:'Open to any color',black_gray:'Black & grey / black ink only',color:'Color work only'}
 const ARTIST_COVER_LABELS={yes:'Accepting cover-up requests',case:'Cover-ups case by case',no:'Not accepting cover-ups'}
@@ -802,23 +820,37 @@ function cleanArtistText(value,max){
  if(text.length>max||/[\u0000-\u001f\u007f]/.test(text))throw Error('Use a short, single-line public preference.')
  return text
 }
+const artistOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key)
+function cleanArtistPrep(value){
+ const text=cleanArtistText(String(value||'').replace(/\r?\n/g,' '),500)
+ if(!text)return null
+ if(/^(?:https?:|javascript:|data:|file:|blob:|mailto:|vbscript:|ftp:|\/\/)/i.test(text)||/^[a-z][a-z0-9+.-]*:\/\//i.test(text)){
+  let url
+  try{url=new URL(text)}catch{throw Error('Use a valid HTTPS prep link or a short plain-text note.')}
+  if(url.protocol!=='https:'||!url.hostname||url.username||url.password||url.href.length>500||/\s/.test(text))throw Error('Use a public HTTPS prep link without login details, or a short note.')
+  return {kind:'url',value:url.href}
+ }
+ return {kind:'note',value:text}
+}
 function parseArtistProfile(query){
  const params=new URLSearchParams(query)
  if(!ARTIST_PARAMS.some(k=>params.has(k)))return {profile:null,error:false}
  try{
-  if(ARTIST_PARAMS.some(k=>params.getAll(k).length>1))throw Error()
+  if(ARTIST_PARAMS.some(k=>k!=='prep'&&params.getAll(k).length>1))throw Error()
   if(params.has('artist_v')&&params.get('artist_v')!=='1')throw Error()
   const name=cleanArtistText(params.get('artist'),80)
   if(!name)throw Error()
   const rawStyles=params.get('styles')||'all'
   const styles=rawStyles==='all'?[]:rawStyles.split(',')
-  if(rawStyles!=='all'&&(!styles.length||styles.some(x=>!Object.hasOwn(ARTIST_STYLE_LABELS,x))||new Set(styles).size!==styles.length))throw Error()
+  if(rawStyles!=='all'&&(!styles.length||styles.some(x=>!artistOwn(ARTIST_STYLE_LABELS,x))||new Set(styles).size!==styles.length))throw Error()
   const palette=params.get('palette')||'all',coverups=params.get('coverups')||'case'
-  if(!Object.hasOwn(ARTIST_PALETTE_LABELS,palette)||!Object.hasOwn(ARTIST_COVER_LABELS,coverups))throw Error()
+  if(!artistOwn(ARTIST_PALETTE_LABELS,palette)||!artistOwn(ARTIST_COVER_LABELS,coverups))throw Error()
   const rawMin=params.get('min')||'',currency=params.get('min_currency')||'USD'
   if(!ARTIST_CURRENCIES.includes(currency)||rawMin&&(!/^\d+(?:\.\d{1,2})?$/.test(rawMin)||+rawMin<=0||+rawMin>1000000))throw Error()
   const minimum=rawMin?Number(rawMin):null,note=cleanArtistText(params.get('note'),240)
-  return {profile:{name,styles:Object.keys(ARTIST_STYLE_LABELS).filter(x=>styles.includes(x)),palette,coverups,minimum,currency,note},error:false}
+  let prep=null,prepError=false
+  try{if(params.getAll('prep').length>1)throw Error();prep=cleanArtistPrep(params.get('prep'))}catch{prepError=true}
+  return {profile:{name,styles:Object.keys(ARTIST_STYLE_LABELS).filter(x=>styles.includes(x)),palette,coverups,minimum,currency,note},error:false,...(prep?{prep}:{}),...(prepError?{prepError:true}:{})}
  }catch{return {profile:null,error:true}}
 }
 function artistLinkFor(profile,base){
@@ -829,8 +861,9 @@ function artistLinkFor(profile,base){
  p.set('coverups',profile.coverups)
  if(profile.minimum!==null)p.set('min',String(profile.minimum));if(profile.currency!=='USD'||profile.minimum!==null)p.set('min_currency',profile.currency)
  if(profile.note)p.set('note',profile.note)
+ const prep=cleanArtistPrep(profile.prep);if(prep)p.set('prep',prep.value)
  const parsed=parseArtistProfile(url.search)
- if(parsed.error)throw Error('Check your artist settings.')
+ if(parsed.error||parsed.prepError)throw Error('Check your artist settings.')
  return url.href
 }
 function artistRuleLines(profile){
@@ -977,7 +1010,7 @@ function setupArtistLink(){
    if(!name)throw Error('Enter your artist or studio name.')
    const styles=$('artistAllStyles').checked?[]:[...choices.querySelectorAll('input:checked')].map(x=>x.value)
    if(!$('artistAllStyles').checked&&!styles.length)throw Error('Choose at least one style, or select Open to all styles.')
-   const url=artistLinkFor({name,styles,palette:$('artistPalette').value,coverups:$('artistCoverups').value,minimum:$('artistMinimum').value?Number($('artistMinimum').value):null,currency:$('artistCurrency').value,note:cleanArtistText($('artistAvailability').value,240)},location.href)
+   const url=artistLinkFor({name,styles,palette:$('artistPalette').value,coverups:$('artistCoverups').value,minimum:$('artistMinimum').value?Number($('artistMinimum').value):null,currency:$('artistCurrency').value,note:cleanArtistText($('artistAvailability').value,240),prep:$('artistPrep').value},location.href)
    kitProfile=parseArtistProfile(new URL(url).search).profile
    const kit=artistShareKit(url)
    $('artistLinkOutput').value=kit.link;$('artistBioOutput').value=kit.bio;$('artistReplyOutput').value=kit.reply
@@ -1660,6 +1693,47 @@ function renderCompactTicket(t){
  add('h4','ticket-label','Needs artist review');const list=add('ul','ticket-open','');for(const line of t.open)add('li','',line,list)
  add('p','ticket-status',t.notice)
 }
+const SESSION_PREP=[
+ 'Bring a valid government-issued photo ID and check your studio’s requirements.',
+ 'Eat a normal meal and hydrate before your appointment.',
+ 'Protect the intended area from sunburn; let your artist know if the skin is irritated or injured.',
+ 'Wear comfortable clothing that gives the artist easy access to the area.'
+]
+const HEALING_BASICS=[
+ 'Follow the artist’s specific cleaning and dressing instructions; ask before using a new product.',
+ 'Avoid picking or scratching and protect healing skin from sun and soaking.',
+ 'Seek medical advice promptly if you notice worsening redness, pain, swelling, drainage, fever, or a suspected reaction.'
+]
+for(const [id,items] of [['prepChecklist',SESSION_PREP],['healingChecklist',HEALING_BASICS]]){
+ for(const item of items){const li=document.createElement('li');li.textContent=item;$(id).append(li)}
+}
+if(artistLink.prep){
+ $('artistPrepCard').hidden=false
+ if(artistLink.prep.kind==='url'){$('artistPrepUrl').href=artistLink.prep.value;$('artistPrepUrl').hidden=false}
+ else{$('artistPrepNote').textContent=artistLink.prep.value;$('artistPrepNote').hidden=false}
+}
+$('artistPrepWarning').hidden=!artistLink.prepError
+function prepEmailBody(message,prep){
+ return [message,'','SESSION PREP (once booked)',...SESSION_PREP.map(x=>'• '+x),'','HEALING BASICS',...HEALING_BASICS.map(x=>'• '+x),'Follow your artist’s individual aftercare instructions. Seek medical advice for suspected infection or reaction.',...(prep?['','Artist-provided prep / aftercare (unverified):',prep.value]:[])].join('\n')
+}
+function mailEncode(value){
+ // Replace lone UTF-16 surrogates (e.g. truncated emoji) before encoding.
+ return encodeURIComponent(Array.from(String(value),c=>c.length===1&&/[\uD800-\uDFFF]/.test(c)?'\uFFFD':c).join(''))
+}
+function refreshPrepEmail(message){
+ const email=$('prepEmail'),field=$('prepEmailText'),enabled=!!message
+ email.setAttribute('aria-disabled',String(!enabled));$('prepCopyEmail').disabled=!enabled
+ const body=enabled?prepEmailBody(message,artistLink.prep):''
+ if(field.value!==body){field.value=body;$('prepEmailStatus').textContent=''}
+ if(enabled)email.href='mailto:?subject='+mailEncode('My Ink Link tattoo brief and session prep')+'&body='+mailEncode(body)
+ else email.removeAttribute('href')
+}
+$('prepCopyEmail').onclick=async()=>{
+ const field=$('prepEmailText'),value=field.value
+ if(!value)return
+ try{await navigator.clipboard.writeText(value);if(field.value===value)$('prepEmailStatus').textContent='Email contents copied.'}
+ catch{field.focus();field.select();$('prepEmailStatus').textContent='Select and copy the highlighted email contents.'}
+}
 let currentBriefText='',currentMessageText=''
 function renderReview(req){
  const error=$('briefActionError');error.hidden=true
@@ -1680,8 +1754,9 @@ function renderReview(req){
   currentBriefText=buildPacket(brief)
   renderResultReferences();$('originalPrivacy').hidden=!referenceState.items.length
   $('share').disabled=$('copy').disabled=!!referenceState.loading
+  refreshPrepEmail(referenceState.loading?'':message)
  }catch(e){
-  currentMessageText='';currentBriefText='';preparedPDF=null;$('packetText').replaceChildren()
+  currentMessageText='';currentBriefText='';preparedPDF=null;refreshPrepEmail('');$('packetText').replaceChildren()
   error.textContent='Could not prepare your brief. Your work is still here. Edit your request or save your draft.';error.hidden=false
   console.error('Brief preparation failed',e)
  }
@@ -1708,7 +1783,7 @@ const screens=[...document.querySelectorAll('.page')]
 const tabs=[...document.querySelectorAll('nav button')]
 function go(n,{focusHeading=true}={}){
  step=n
- if(n!==3){currentMessageText='';currentBriefText='';$('manualCopy').hidden=true;$('manualCopy').value='';$('shareStatus').textContent=''}
+ if(n!==3){refreshPrepEmail('');$('prepCard').open=false;currentMessageText='';currentBriefText='';$('manualCopy').hidden=true;$('manualCopy').value='';$('shareStatus').textContent=''}
  screens.forEach((x,i)=>{x.hidden=i!==n;tabs[i].setAttribute('aria-current',i===n?'step':'false');tabs[i].disabled=i>n})
  $('prev').hidden=!n
  $('forward').hidden=n===3
