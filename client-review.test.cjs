@@ -21,7 +21,7 @@ async function exercise(engine,options,url){
   assert.equal(await p.locator('#scopeOK').count(),0);assert.match(await p.innerText('#budgetAwareText'),/\$750 USD maximum/)
   await checkAction('Create my tattoo brief');assert.equal(await p.innerText('#resultTitle'),'Artist review')
   let message=await p.evaluate(()=>currentMessageText)
-  assert.match(message,/Client selections confirmed/);assert.match(message,/Artist to confirm price/);assert.match(message,/\$750 USD · maximum/)
+  assert.match(message,/Client selections confirmed/);assert.match(message,/Confirm fit, time and final price/);assert.match(message,/\$750 USD · maximum/)
   assert.equal(await p.innerText('#midEstimate'),'')
   await p.locator('#back').tap();await tab(1);await p.fill('#idea','Cover-up of an existing tattoo on my forearm. Budget $200 maximum.');await tab(3);await p.selectOption('#coverUp','none')
   await tab(4);assert.match(await p.innerText('#pending'),/cover-up/i)
