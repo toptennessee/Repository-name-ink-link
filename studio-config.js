@@ -1,3 +1,2 @@
-// Set ONLY a public Supabase URL and anon/publishable key after applying the migration.
-// No service-role or secret keys in this file.
-window.INK_STUDIO_CONFIG = Object.freeze({url:"",key:""});
+// Public Supabase URL and publishable key; no privileged credentials.
+window.INK_STUDIO_CONFIG = Object.freeze({"url":"https://sqwycflwedmhplkgjgdh.supabase.co","key":"sb_publishable_MDMtpvhjLJHQgyEMgmi4lw_rFDqV3Sb"});
