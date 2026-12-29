@@ -8,14 +8,35 @@
  async function run(control,fn){if(control.disabled)return;control.disabled=true;status('Working…');try{await fn();if($('status').textContent==='Working…')status('Ready.')}catch(e){status(e.message||'Studio unavailable. Try again.')}finally{control.disabled=false}}
  if(!cfg){show('unconfigured');return}
  const api=S.client(cfg),slug=new URLSearchParams(location.search).get('profile');
- const img=f=>{let i=el('img');i.alt=f.title;i.loading='lazy';i.src=api.image(f.image_path);return i};
+ const img=(f,eager=false)=>{let i=el('img');i.alt=f.title;i.loading=eager?'eager':'lazy';i.src=api.image(f.image_path);return i};
+ const availability=s=>({available:'Available',requested:'On hold',reserved:'Reserved',archived:'Archived'}[s]||'Unavailable');
+ const type=f=>f.availability_type==='exclusive'?'Exclusive':'Repeatable';
+ const dialog=$('flashDetail'),closeDetail=()=>dialog.close();
+ $('closeFlashDetail').onclick=closeDetail;
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDetail()}});
+ function openDetail(f,a,publicPage){
+  const s=S.effectiveStatus(f),content=$('flashDetailContent'),meta=el('div',undefined,'detail-meta');
+  $('flashDetailTitle').textContent=f.title;
+  const image=img(f,true);image.className='detail-art';
+  const state=el('p',availability(s)+' · '+type(f),'detail-state');meta.append(state);
+  if(f.suggested_size)meta.append(el('p','Suggested size: '+f.suggested_size));
+  if(f.style)meta.append(el('p',S.styles[f.style]||f.style));
+  if(f.notes)meta.append(el('p',f.notes,'detail-notes'));
+  if(publicPage&&s==='available')meta.append(link('Request this flash',S.intakeURL(location.href,a,f),'primary'));
+  if(publicPage&&s!=='available')meta.append(el('p',s==='requested'?'This design is currently on hold.':'This design is not available for requests.','hint'));
+  if(!publicPage&&['available','archived'].includes(s)){
+   const error=el('p',undefined,'hint');error.setAttribute('role','status');
+   const action=el('button',s==='available'?'Archive':'Make available','primary');action.type='button';
+   action.onclick=async()=>{action.disabled=true;error.textContent='Updating…';try{await api.setFlash(f.id,s==='available'?'archived':'available');closeDetail();await refresh();status('Availability updated.');document.getElementById('flash-tile-'+f.id)?.focus()}catch(e){const message=e.message||'Unable to update availability.';if(dialog.open)error.textContent=message;else status(message)}finally{action.disabled=false}};
+   meta.append(action,error);
+  }
+  content.replaceChildren(image,meta);dialog.showModal();dialog.scrollTop=0;
+ }
  function tile(f,a,publicPage){
-  const s=S.effectiveStatus(f),node=el('article',undefined,'tile'),body=el('div',undefined,'tile-body');
-  node.append(img(f),body);body.append(el('p',s==='requested'?'On hold':s,'state'),el('h3',f.title),el('p',f.availability_type==='exclusive'?'Exclusive · one client':'Repeatable'));
-  if(f.suggested_size)body.append(el('p','Suggested size: '+f.suggested_size));if(f.style)body.append(el('p',S.styles[f.style]||f.style));if(f.notes)body.append(el('p',f.notes));
-  if(publicPage&&s==='available')body.append(link('Request this flash',S.intakeURL(location.href,a,f),'primary'));
-  if(!publicPage&&['available','archived'].includes(s))body.append(btn(s==='available'?'Archive':'Make available',async()=>{await api.setFlash(f.id,s==='available'?'archived':'available');await refresh();status('Availability updated.')}));
-  return node;
+  const s=S.effectiveStatus(f),node=el('button',undefined,'tile'),badge=el('span',undefined,'tile-badge');
+  node.type='button';node.id='flash-tile-'+f.id;node.setAttribute('aria-label',f.title+' · '+availability(s)+' · '+type(f));node.setAttribute('aria-haspopup','dialog');
+  badge.append(el('span',availability(s),'tile-status'),el('span',type(f),'tile-type'));badge.dataset.state=s;badge.setAttribute('aria-hidden','true');
+  node.append(img(f),badge);node.onclick=()=>openDetail(f,a,publicPage);return node;
  }
  if(slug!==null){
   show('publicView');
@@ -65,7 +86,7 @@
   if(d.status!=='declined'){const note=el('textarea');note.setAttribute('aria-label','Artist decision note');note.maxLength=1000;note.value=d.artist_note||'';const actions=el('div',undefined,'actions');for(const [label,state] of (d.status==='accepted'?[['Release','declined']]:[['Accept','accepted'],['Discuss','discussing'],['Decline','declined']]))actions.append(btn(label,async()=>{await api.decide(r.id,state,note.value);await refresh();status('Decision saved. No message sent automatically.')}));n.append(note,actions)}
   return n;
  }
- async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(requestCard));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}
+ async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(requestCard));if(!fs.length)$('ownFlash').append(el('p','Your flash designs will appear here.','hint'));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}
  $('refresh').onclick=()=>run($('refresh'),refresh);
  $('signout').onclick=()=>run($('signout'),async()=>{try{await api.logout()}finally{api.token('');store('');user=profile=null;$('requests').replaceChildren();$('ownFlash').replaceChildren();show('authView');status('Signed out.')}})
  $('authForm').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await api.signIn($('email').value,$('password').value);$('password').value='';await enter(r.access_token)})}
