@@ -6,9 +6,11 @@ async function exercise(engine,opts,url){
  const browser=await engine.launch({headless:true}),ctx=await browser.newContext(opts),page=await ctx.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
+ await ctx.route('**/studio-config.js',r=>r.fulfill({contentType:'text/javascript',body:"window.INK_STUDIO_CONFIG={url:'',key:''}"}));
  await page.goto(url+'studio.html');await page.locator('#unconfigured').waitFor({state:'visible'});await page.getByRole('link',{name:'Open tattoo planner'}).click();await page.locator('#idea').waitFor();
  await page.goto(url+'index.html?studio_profile=sample.artist&artist=Example%20Studio');await page.getByText('Studio is not connected.',{exact:false}).waitFor();await page.locator('#idea').fill('Fallback works');for(let i=0;i<3;i++)await page.locator('#forward').click();assert(await page.locator('#copy').isVisible());
  let profile=null,flash=[],requests=[],files=[],upload=false;
+ await ctx.unroute('**/studio-config.js');
  await ctx.route('**/studio-config.js',r=>r.fulfill({contentType:'text/javascript',body:"window.INK_STUDIO_CONFIG={url:'https://mock.example',key:'sb_publishable_synthetic'}"}));
  await ctx.route('https://mock.example/**',async route=>{
   const req=route.request(),u=new URL(req.url()),method=req.method(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,DELETE,OPTIONS'};
