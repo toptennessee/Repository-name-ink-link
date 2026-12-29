@@ -1,0 +1,75 @@
+'use strict';
+(async()=>{
+ const S=window.InkStudio,$=id=>document.getElementById(id),cfg=S.config(window.INK_STUDIO_CONFIG);
+ const status=t=>{$('status').textContent=t},el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+ const show=id=>{for(const x of ['unconfigured','publicView','authView','dashboard'])$(x).hidden=x!==id};
+ const link=(text,url,cls)=>{const a=el('a',text,cls);a.href=url;return a};
+ const btn=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=()=>run(b,fn);return b};
+ async function run(control,fn){if(control.disabled)return;control.disabled=true;status('Working…');try{await fn();if($('status').textContent==='Working…')status('Ready.')}catch(e){status(e.message||'Studio unavailable. Try again.')}finally{control.disabled=false}}
+ if(!cfg){show('unconfigured');return}
+ const api=S.client(cfg),slug=new URLSearchParams(location.search).get('profile');
+ const img=f=>{let i=el('img');i.alt=f.title;i.loading='lazy';i.src=api.image(f.image_path);return i};
+ function tile(f,a,publicPage){
+  const s=S.effectiveStatus(f),node=el('article',undefined,'tile'),body=el('div',undefined,'tile-body');
+  node.append(img(f),body);body.append(el('p',s==='requested'?'On hold':s,'state'),el('h3',f.title),el('p',f.availability_type==='exclusive'?'Exclusive · one client':'Repeatable'));
+  if(f.suggested_size)body.append(el('p','Suggested size: '+f.suggested_size));if(f.style)body.append(el('p',S.styles[f.style]||f.style));if(f.notes)body.append(el('p',f.notes));
+  if(publicPage&&s==='available')body.append(link('Request this flash',S.intakeURL(location.href,a,f),'primary'));
+  if(!publicPage&&['available','archived'].includes(s))body.append(btn(s==='available'?'Archive':'Make available',async()=>{await api.setFlash(f.id,s==='available'?'archived':'available');await refresh();status('Availability updated.')}));
+  return node;
+ }
+ if(slug!==null){
+  show('publicView');
+  try{
+   if(!S.handle(slug))throw Error('Invalid artist handle.');
+   const a=await api.artist(slug);if(!a)throw Error('Artist page is not published.');
+   const p=$('publicProfile');p.append(el('p','Artist / studio','eyebrow'),el('h1',a.display_name),el('p','@'+a.handle,'hint'));
+   if(a.bio)p.append(el('p',a.bio));
+   p.append(el('p','Styles: '+(a.styles?.length?a.styles.map(x=>S.styles[x]).join(', '):'Open to all styles')),el('p','Color: '+({all:'Any color',black_gray:'Black & grey / black ink only',color:'Color only'}[a.palette])),el('p','Cover-ups: '+({yes:'Accepting',case:'Case by case',no:'Not accepting'}[a.coverup_policy])));
+   if(a.minimum_amount)p.append(el('p','Appointment minimum: '+a.currency+' '+a.minimum_amount+' (not a quote)'));
+   if(a.booking_note)p.append(el('p',a.booking_note));
+   p.append(link('Plan a custom tattoo',S.intakeURL(location.href,a),'primary'));
+   const fs=await api.flashes(a.id);function list(){const filter=$('flashFilter').value,items=fs.filter(f=>f.status!=='archived'&&(filter==='all'||S.effectiveStatus(f)===filter));$('publicFlash').replaceChildren(...items.map(f=>tile(f,a,true)));if(!items.length)$('publicFlash').append(el('p','No designs in this view.','hint'))} $('flashFilter').onchange=list;list();
+  }catch(e){$('publicProfile').replaceChildren(el('h1','Artist page unavailable'),el('p',e.message),link('Continue with general intake','index.html','primary'))}
+  return;
+ }
+ for(const [v,t] of Object.entries(S.styles)){const l=el('label',undefined,'check'),i=el('input');i.type='checkbox';i.value=v;l.append(i,document.createTextNode(t));$('styles').append(l);const o=el('option',t);o.value=v;$('flashStyle').append(o)}
+ let user,profile;
+ const sessionKey='ink-studio-session:'+cfg.url,store=v=>{try{if(v)sessionStorage.setItem(sessionKey,v);else sessionStorage.removeItem(sessionKey)}catch{}};
+ async function enter(token){api.token(token);user=await api.user();if(!S.isId(user.id))throw Error('Invalid artist session.');store(token);show('dashboard');profile=await api.own(user.id);loadProfile();await refresh()}
+ function loadProfile(){
+  const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare','']])$(id).value=a[k]??def;
+  $('published').checked=!!a.published;for(const i of $('styles').querySelectorAll('input'))i.checked=a.styles?.includes(i.value)||false;
+  $('profileLink').hidden=!a.published;if(a.published){$('profileLink').href='studio.html?profile='+encodeURIComponent(a.handle)}
+ }
+ function safePublic(v){if(/[\u0000-\u001f\u007f]/.test(v))throw Error('Use single-line public preferences.');return v.trim()}
+ $('profilePanel').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{
+  const prep=safePublic($('prep').value);if(/^[a-z][a-z0-9+.-]*:|^\/\//i.test(prep)){const u=new URL(prep);if(u.protocol!=='https:'||u.username||u.password)throw Error('Use a public HTTPS aftercare URL or plain note.')}
+  const a={id:user.id,handle:$('handle').value.trim(),display_name:safePublic($('displayName').value),bio:$('bio').value.trim(),styles:[...$('styles').querySelectorAll('input:checked')].map(i=>i.value),palette:$('palette').value,coverup_policy:$('coverups').value,minimum_amount:$('minimum').value?Number($('minimum').value):null,currency:$('currency').value,booking_note:safePublic($('booking').value),prep_aftercare:prep,published:$('published').checked};
+  if(!S.handle(a.handle)||!a.display_name)throw Error('Enter a valid handle and display name.');
+  await api.saveProfile(a);profile=await api.own(user.id);loadProfile();status('Profile saved.');await refresh();
+ })}
+ $('flashForm').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{
+  if(!profile)throw Error('Save your profile first.');const file=$('flashImage').files[0],ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file?.type];if(!ext||file.size>5*1024*1024)throw Error('Choose a JPEG, PNG or WebP up to 5 MB.');
+  const object=URL.createObjectURL(file);try{const i=new Image();i.src=object;await i.decode();if(i.naturalWidth*i.naturalHeight>50000000)throw Error('Image dimensions too large.')}finally{URL.revokeObjectURL(object)}
+  const id=S.uuid(),path=user.id+'/'+id+'.'+ext;
+  await api.upload(path,file);
+  try{await api.addFlash({p_id:id,p_title:$('flashTitle').value.trim(),p_image_path:path,p_type:$('flashType').value,p_size:$('flashSize').value.trim(),p_style:$('flashStyle').value,p_notes:$('flashNotes').value.trim()})}catch(e){try{await api.remove(path)}catch{}throw e}
+  $('flashForm').reset();await refresh();status('Flash uploaded.');
+ })}
+ function requestCard(r){
+  const d=Array.isArray(r.studio_decisions)?r.studio_decisions[0]:r.studio_decisions||{},n=el('article',undefined,'request');
+  n.append(el('p',(d.status||'pending')+' · '+new Date(r.created_at).toLocaleString(),'state'),el('h3',r.flash_id?'Flash request':'Custom request'),el('p','Contact: '+r.contact_info),el('pre',r.brief_payload.message||'Brief unavailable'));
+  const details=el('details'),summary=el('summary','Structured request');details.append(summary,el('pre',JSON.stringify(r.brief_payload,null,2)));n.append(details);
+  const attachments=el('div');n.append(btn('View private attachments',async()=>{attachments.replaceChildren();const files=await api.attachments(r.id);for(const f of files){if(!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(f.type))continue;const raw=Uint8Array.from(atob(f.data),x=>x.charCodeAt(0));const url=URL.createObjectURL(new Blob([raw],{type:f.type}));const a=link('Download '+f.role+' · '+f.name,url);a.download=f.name;attachments.append(a);if(['image/jpeg','image/png','image/webp'].includes(f.type)){const i=el('img');i.src=url;i.alt=f.role+' photo';attachments.append(i)}setTimeout(()=>URL.revokeObjectURL(url),300000)}if(!files.length)attachments.append(el('p','No attachments.'));status('Private attachments loaded.')}),attachments);
+  if(d.artist_note)n.append(el('p','Artist note: '+d.artist_note));
+  if(d.status!=='declined'){const note=el('textarea');note.setAttribute('aria-label','Artist decision note');note.maxLength=1000;note.value=d.artist_note||'';const actions=el('div',undefined,'actions');for(const [label,state] of (d.status==='accepted'?[['Release','declined']]:[['Accept','accepted'],['Discuss','discussing'],['Decline','declined']]))actions.append(btn(label,async()=>{await api.decide(r.id,state,note.value);await refresh();status('Decision saved. No message sent automatically.')}));n.append(note,actions)}
+  return n;
+ }
+ async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(requestCard));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}
+ $('refresh').onclick=()=>run($('refresh'),refresh);
+ $('signout').onclick=()=>run($('signout'),async()=>{try{await api.logout()}finally{api.token('');store('');user=profile=null;$('requests').replaceChildren();$('ownFlash').replaceChildren();show('authView');status('Signed out.')}})
+ $('authForm').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await api.signIn($('email').value,$('password').value);$('password').value='';await enter(r.access_token)})}
+ $('register').onclick=()=>{if(!$('authForm').reportValidity())return;run($('register'),async()=>{const redirect=new URL('studio.html',location.href).href;const r=await api.signUp($('email').value,$('password').value,redirect);$('password').value='';if(r.access_token)await enter(r.access_token);else status('Check your email to confirm your account, then sign in.')})}
+ show('authView');const hash=new URLSearchParams(location.hash.slice(1)),callback=hash.get('access_token');if(callback)history.replaceState(null,'',location.pathname+location.search);
+ try{const token=callback||sessionStorage.getItem(sessionKey);if(token)await enter(token)}catch(e){api.token('');store('');show('authView');status('Could not resume session. Sign in again.')}
+})();

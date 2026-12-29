@@ -1,0 +1,54 @@
+'use strict';
+(async()=>{
+ const getScript=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.append(s)});
+ const box=document.createElement('section');box.className='flow-panel';box.id='studioSubmitPanel';box.hidden=true;
+ const title=document.createElement('h3');title.textContent='Send request to artist';box.append(title);
+ const status=document.createElement('p');status.setAttribute('role','status');box.append(status);
+ document.querySelector('#prepCard').before(box);
+ const banner=document.createElement('div');banner.className='flow-panel';banner.id='studioBridgeBanner';banner.textContent='Loading selected artist…';document.querySelector('#requestCard').before(banner);
+ const fallback=message=>{banner.textContent=message+' You can still use Send Brief or Copy Text in the original planner.';box.hidden=true;};
+ try{
+ await getScript('studio-config.js');await getScript('studio-api.js');
+ const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG);if(!cfg){fallback('Studio is not connected.');return}
+ const params=new URLSearchParams(location.search),slug=params.get('studio_profile'),fid=params.get('studio_flash'),api=S.client(cfg);
+ if(!S.handle(slug)||(fid!==null&&!S.isId(fid))){fallback('Studio link is invalid.');return}
+ const a=await api.artist(slug);if(!a){fallback('Artist page is unavailable.');return}
+ let f=null;if(fid){f=(await api.flashes(a.id)).find(x=>x.id===fid&&x.status!=='archived');if(!f){fallback('Selected flash is unavailable.');return}}
+ banner.replaceChildren();
+ const label=document.createElement('strong');label.textContent=f?'Selected flash: '+f.title:'Custom request · '+a.display_name;banner.append(label);
+ const text=document.createElement('p');text.textContent=f?['Suggested size: '+(f.suggested_size||'Discuss with artist'),f.style?S.styles[f.style]:'Style to discuss',f.notes].filter(Boolean).join(' · '):'Your exact idea and selections will be sent only when you choose Submit request.';banner.append(text);
+ // The current database profile is the destination; existing URL preferences
+ // remain an editable snapshot. Never overwrite a restored client draft.
+ const expected=new URL(S.intakeURL(location.href,a,f));
+ const old=new URL(location.href);const pref=['artist','styles','palette','coverups','min','min_currency','note','prep'];
+ if(pref.some(k=>(expected.searchParams.get(k)||'')!==(old.searchParams.get(k)||''))){const warn=document.createElement('p');warn.textContent='Artist preferences may have changed since this link was generated. Review the latest artist page before sending.';banner.append(warn)}
+ const back=document.createElement('a');back.href='studio.html?profile='+encodeURIComponent(slug);back.textContent='View artist page';banner.append(back);
+ if(f){
+  const image=document.createElement('img');image.src=api.image(f.image_path);image.alt=f.title;image.style.cssText='display:block;max-width:160px;max-height:180px;object-fit:contain;margin:10px 0';banner.append(image);
+  const attach=document.createElement('button');attach.type='button';attach.textContent='Attach selected flash reference';banner.append(attach);
+  async function addFlash(){attach.disabled=true;try{
+   const response=await fetch(api.image(f.image_path));if(!response.ok)throw Error('Could not load flash image.');const blob=await response.blob();if(blob.size>5*1024*1024)throw Error('Flash image too large.');
+   const filename='studio-flash-'+f.id+'.'+({'image/png':'png','image/webp':'webp'}[blob.type]||'jpg');
+   if(!referenceState.items.some(x=>x.file.name===filename)){await addReferences([new File([blob],filename,{type:blob.type})]);if(!referenceState.items.some(x=>x.file.name===filename))throw Error('Flash could not be attached. Use the reference photo controls or reopen the artist page.')}
+   attach.textContent='Flash reference attached';
+  }catch(e){attach.textContent='Retry attaching flash';text.textContent+=' · '+e.message}finally{attach.disabled=false}}
+  attach.onclick=addFlash;await initialDraftReady;
+  if(!storedDraftId&&!referenceState.items.length&&!document.querySelector('#idea').value.trim()){await addFlash()}
+ }
+ const form=document.createElement('form'),cl=document.createElement('label');cl.textContent='Email, phone or Instagram handle';const contact=document.createElement('input');contact.required=true;contact.minLength=3;contact.maxLength=254;contact.autocomplete='off';cl.append(contact);
+ const consent=document.createElement('label'),checkBox=document.createElement('input');checkBox.type='checkbox';checkBox.required=true;consent.append(checkBox,document.createTextNode(' I agree to send the current brief, original reference photos and marked copies to this artist. Originals may contain location metadata. This is a request, not an appointment.'));
+ const submit=document.createElement('button');submit.type='submit';submit.className='primary';submit.textContent='Submit request';
+ form.append(cl,consent,submit);box.append(form);box.hidden=false;
+ let submissionId=S.uuid(),pending=false,attempt=null;
+ form.onsubmit=async e=>{e.preventDefault();if(pending||!currentMessageText||referenceState.loading)return;pending=true;submit.disabled=true;status.textContent='Preparing your request…';
+  try{if(!attempt){const req=studioReviewedRequest;const message=currentMessageText;const full=currentBriefText;const contactSnapshot=contact.value;const files=await S.encodeFiles(referenceState.items.slice());
+   const payload={message,full,structured:req,flash:f?{id:f.id,title:f.title,suggested_size:f.suggested_size,style:f.style,notes:f.notes,image_path:f.image_path}:null};
+   attempt={p_artist:a.id,p_flash:f?.id||null,p_submission:submissionId,p_brief:payload,p_contact:contactSnapshot,p_files:files};}
+   const id=await api.submit(attempt);
+   if(!S.isId(id))throw Error('Could not confirm request receipt. Retry with the same form.');
+   status.textContent='Request received. '+(f?.availability_type==='exclusive'?'The design is on hold pending artist review. ':'')+'No appointment is booked. Receipt: '+id;form.hidden=true;
+  }catch(e){status.textContent=e.message+' Your draft remains here. '+(attempt?'Retry sends the same captured request (to prevent duplicate submissions). To change it, save your draft and reload. ':'')+'Or use Send Brief.';submit.disabled=false}finally{pending=false}
+ };
+ if(f&&S.effectiveStatus(f)!=='available'){status.textContent='This design is no longer available for new requests. Send Brief is still available for discussion.';form.hidden=true}
+ }catch{fallback('Studio could not load.')}
+})();
