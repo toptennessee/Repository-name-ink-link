@@ -1,0 +1,33 @@
+# Ink Link Studio — Cycle 02 (2A + 2B)
+
+## Baseline
+Main at `7e95454df3c38d9d72d538a760e1fdb05098b28a` (Session Prep & Aftercare). Production: https://toptennessee.github.io/Repository-name-ink-link/. Exact dotted artist link and palette verified in the live browser before changes. The old regression files and workflow are unchanged. Studio is separate from the four-step intake, with a scoped draft key and a bridge only for Studio URLs.
+
+## Setup (no live credentials supplied)
+1. Create/select a Supabase project under your account. In its SQL editor run **only** `supabase/migrations/20261228_studio.sql` once (or apply via the Supabase CLI). The migration creates five RLS-protected tables, storage buckets, policies and narrowly scoped RPCs. Test bootstrap/seed are **not** production migrations.
+2. In Auth, enable email/password, email confirmation, and allow the exact URL `https://toptennessee.github.io/Repository-name-ink-link/studio.html` for email confirmation. Configure SMTP and Auth rate limits; use a test artist account first.
+3. In `studio-config.js` set `url` to SUPABASE_URL and `key` to SUPABASE_ANON_KEY (legacy anon JWT) or the publishable key. These are browser-public; **never** use a service-role/secret key. Commit and deploy only this public config. No secret is expected in GitHub Pages. Until then the Studio workspace explicitly says disconnected and normal intake works.
+4. Do the smoke test: register, confirm email, sign in, save profile privately, upload synthetic flash, publish, open public link from a second browser, select flash, edit intake, explicitly consent to submit, inspect private request in dashboard, discuss/accept/release. Use two simultaneous clients for exclusive, then repeat for repeatable. Check cross-artist RLS and private attachments using the real Data API. Do not enable a public launch until this passes and abuse controls/retention are agreed.
+
+## Architecture
+- Artist profile owns flash designs and incoming requests. Requests reference optional flash using a composite ownership FK; decision is one row per request; private attachments are a child row.
+- Exclusive claim is atomic on submitted request (not on browsing): lock artist row first, then flash. Check status, write request, pending decision, actual attachment bytes and 24h hold in one transaction. Repeatable flash remains available. Discuss extends hold, accept reserves, decline/release frees. Expired holds are logically available on public display and cleaned on next successful submit/dashboard refresh. Anonymous duplicate retries use a per-attempt UUID; a failed network acknowledgment can safely retry the same captured payload.
+- Public reads: published artist rows, nonarchived flash. Artists may write only their own profile; upload into their own flash path. Flash lifecycle and decisions are RPC-only. Private requests/decisions/attachments are owner-readable only; anonymous submission is RPC, never direct insert. SECURITY DEFINER functions use explicit schemas, empty search path and explicit grants. Public image paths are not access control: archived/unpublished artwork may remain accessible by previously shared public URL.
+- Private request payload stores compact message, original full and structured snapshot, selected flash metadata, exact original/marked image bytes in a private JSONB child row. This avoids orphaned unauthenticated objects and makes submission atomic. Limit: 8 MiB raw images / 12 MiB JSON; above that, keep original local intake and share separately or reduce photo sizes. A private bucket is defined for later server-controlled transfer but **not used** for these request photos. Public flash storage is limited to 5 MiB JPEG/PNG/WebP. Upload failure attempts orphan cleanup; ambiguous network failures may require manual audit. Image objects already associated with a flash cannot be deleted by the owner policy.
+- No client auth, discovery, payments or calendar. Artist session in sessionStorage (tab-scoped; re-sign-in on expiry); no persistent refresh token. Auth email verification is provider-controlled. No automatic artist/client emails or booking confirmations.
+- Existing planner intact: public page creates legacy-compatible profile URL plus studio_profile/studio_flash; separate script conditionally attaches flash reference and preserves artist size/style as suggestions, not client selections. Saved drafts isolated by artist + flash. Review card is separate, opt-in; original Send Brief/Copy Text remain. Backend missing/unreachable: fallback to normal intake. No silent truncation of attachments.
+
+## Five-perspective audit
+| Perspective | Finding / decision |
+|---|---|
+| Engineering | Atomic claim and decision RPC, FK ownership and RLS, idempotent retry; database service test with Supabase auth/storage stand-ins is not live Supabase verification. |
+| Client | No account. A hold begins only after submission. Explicit original-photo disclosure. Existing brief and share actions are preserved; stale preferences prompt review. |
+| Artist | Public handle, preferences, single image flash, availability type on upload, archive/restore and decision note. Accept/Discuss/Decline/Release change state but do not contact client; contact info is shown privately. |
+| Design | Separate mobile-first obsidian/bone workspace; public filters confined to one artist, no directory. |
+| Critical | Anonymous endpoint bounded per artist/contact (30/hour, 3/contact/hour), not bot-proof. Require edge CAPTCHA/IP rate limit, quotas, retention/deletion policy, and real-provider security audit before opening broad public registration/requests. Public flash not private; client attachments remain RLS-protected but larger than limit require existing share flow. Orphan audit/manual cleanup and email confirmation testing are required. |
+
+## Verification
+Existing regression workflow remains unchanged. Added `studio-api.test.cjs`, `studio-flow.test.cjs` (Chromium/WebKit synthetic REST mock), and actual PostgreSQL 16 service tests (`supabase/tests/run.sh`, using auth/storage stand-ins). GitHub Actions results are authoritative for execution, not this design document. Live backend and physical iPhone checks remain pending until wiring. No deployed real client/artist data.
+
+## Rollback
+Before any live Supabase data, revert Cycle 02 merge on main (do not force-push) to restore the original intake/site; GitHub Pages redeploys. If already connected, first blank the public config to disable new Studio requests, export/backup data and confirm rollback; do not drop tables/buckets or delete data as part of frontend rollback. Baseline commit above is recoverable.

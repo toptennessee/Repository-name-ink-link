@@ -440,6 +440,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 <h2 id="artistSetupTitle" tabindex="-1">Less back-and-forth.<br>Better tattoo inquiries.</h2>
 <p>Give clients one link to explain their idea, placement, budget and references. Get a compact brief before you start the conversation.</p>
 <a class="primary artist-cta" href="#artistSetupForm" id="artistStartSetup">Build my free intake link</a>
+<a href="studio.html" class="hint">Open artist workspace ↗</a>
 </section>
 <section class="artist-compare" aria-label="Example inquiry before and after Ink Link">
 <article class="artist-example"><h3>Before · in the DMs</h3><p class="hint">Illustrative conversation</p>
@@ -1734,7 +1735,7 @@ $('prepCopyEmail').onclick=async()=>{
  try{await navigator.clipboard.writeText(value);if(field.value===value)$('prepEmailStatus').textContent='Email contents copied.'}
  catch{field.focus();field.select();$('prepEmailStatus').textContent='Select and copy the highlighted email contents.'}
 }
-let currentBriefText='',currentMessageText=''
+let currentBriefText='',currentMessageText='',studioReviewedRequest=null
 function renderReview(req){
  const error=$('briefActionError');error.hidden=true
  $('share').disabled=$('copy').disabled=true
@@ -1752,6 +1753,7 @@ function renderReview(req){
    try{preparedPDF=compactPDF(message)}catch{preparedPDF=null}
   }
   currentBriefText=buildPacket(brief)
+  studioReviewedRequest=req
   renderResultReferences();$('originalPrivacy').hidden=!referenceState.items.length
   $('share').disabled=$('copy').disabled=!!referenceState.loading
   refreshPrepEmail(referenceState.loading?'':message)
@@ -2407,7 +2409,9 @@ $('currency').addEventListener('change',()=>{
 </script>
 <script>
 // One explicitly saved draft per browser. No network request or automatic image persistence.
-const DRAFT_DB='ink-link-draft-v1',DRAFT_STORE='draft',DRAFT_KEY=artistProfile?'artist-v1:'+JSON.stringify(artistProfile):'current'
+const DRAFT_DB='ink-link-draft-v1',DRAFT_STORE='draft'
+const studioRouteParams=(typeof location==='undefined'?null:new URLSearchParams(location.search)),studioRouteKey=studioRouteParams?.get('studio_profile')?.match(/^[a-z0-9][a-z0-9._-]{1,39}$/)?':studio:'+studioRouteParams.get('studio_profile')+':'+(studioRouteParams.get('studio_flash')||'custom').slice(0,36):'';
+const DRAFT_KEY=(artistProfile?'artist-v1:'+JSON.stringify(artistProfile):'current')+studioRouteKey
 const draftValueIds=['idea','edges','size','measureUnit','widthIn','heightIn','budgetAmount','budgetBasis','style','exactLettering','detail','colorMode','coverUp','designSource','urgency','targetDate','paymentMethod','currency','notes','budgetPriority']
 const retiredPricingIds=['billing','hourRate','timeFrom','timeTo','minimum','designFee','piecePrice','sessionPrice','sessionCount','artistClass','depositPercent']
 let legacyPricingValues={},legacyBudgetPriority=''
@@ -2622,7 +2626,10 @@ window.addEventListener('beforeunload',event=>{
  if(hasUnsavedDraft()){event.preventDefault();event.returnValue=''}
 })
 setDraftBusy(true)
-refreshDraftActions().finally(()=>setDraftBusy(false))
+const initialDraftReady=refreshDraftActions().finally(()=>setDraftBusy(false))
+if(studioRouteKey){
+ const entry=document.createElement("script");entry.src="studio-bridge.js";document.head.append(entry)
+}
 </script>
 </body>
 </html>

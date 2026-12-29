@@ -1,0 +1,45 @@
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{chromium,webkit,devices}=require('playwright');
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQklEQVR4nGPQ0NAwMDCwsLBwcHDw8PAICAiIiIhISEjIyMgoKCioqKhoaGjo6OiYMGHCjBkzFixYwDCqYVTD8NUAAIObLBDDNKseAAAAAElFTkSuQmCC','base64');
+const aid='00000000-0000-4000-8000-000000000001',fid='00000000-0000-4000-8000-000000000011',rid='00000000-0000-4000-8000-000000000021';
+const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://localhost').pathname.split('/').pop()||'index.html';if(!['index.html','studio.html','studio.css','studio.js','studio-api.js','studio-config.js','studio-bridge.js'].includes(name)){res.statusCode=404;return res.end()}res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html; charset=utf-8');res.end(fs.readFileSync(path.join(__dirname,name)))});
+async function exercise(engine,opts,url){
+ const browser=await engine.launch({headless:true}),ctx=await browser.newContext(opts),page=await ctx.newPage();
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+ await page.goto(url+'studio.html');await page.locator('#unconfigured').waitFor({state:'visible'});await page.getByRole('link',{name:'Open tattoo planner'}).click();await page.locator('#idea').waitFor();
+ await page.goto(url+'index.html?studio_profile=sample.artist&artist=Example%20Studio');await page.getByText('Studio is not connected.',{exact:false}).waitFor();await page.locator('#idea').fill('Fallback works');for(let i=0;i<3;i++)await page.locator('#forward').click();assert(await page.locator('#copy').isVisible());
+ let profile=null,flash=[],requests=[],files=[],upload=false;
+ await ctx.route('**/studio-config.js',r=>r.fulfill({contentType:'text/javascript',body:"window.INK_STUDIO_CONFIG={url:'https://mock.example',key:'sb_publishable_synthetic'}"}));
+ await ctx.route('https://mock.example/**',async route=>{
+  const req=route.request(),u=new URL(req.url()),method=req.method(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,DELETE,OPTIONS'};
+  const respond=(data,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)});
+  if(method==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.includes('/storage/v1/object/public/'))return route.fulfill({status:200,headers,contentType:'image/png',body:png});
+  if(u.pathname==='/auth/v1/token')return respond({access_token:'test-token'});
+  if(u.pathname==='/auth/v1/signup')return respond({user:{id:aid}});
+  if(u.pathname==='/auth/v1/user')return respond({id:aid,email:'artist@example.test'});
+  if(u.pathname==='/auth/v1/logout')return respond({});
+  if(u.pathname==='/rest/v1/studio_artists'){if(method==='POST'){profile=req.postDataJSON();return respond(null)}return respond(profile?[profile]:[])}
+  if(u.pathname==='/rest/v1/studio_flash')return respond(flash);
+  if(u.pathname==='/rest/v1/studio_requests')return respond(requests);
+  if(u.pathname==='/rest/v1/studio_attachments')return respond([{files}]);
+  if(u.pathname.startsWith('/storage/v1/object/studio-flash/')){upload=true;return respond({Key:'image'})}
+  const p=req.postDataJSON()||{};
+  switch(u.pathname.split('/').pop()){
+   case 'studio_refresh':return respond(null);
+   case 'studio_add_flash':assert(upload);flash.push({id:p.p_id,artist_id:aid,title:p.p_title,image_path:p.p_image_path,availability_type:p.p_type,status:'available',suggested_size:p.p_size,style:p.p_style,notes:p.p_notes});return respond(p.p_id);
+   case 'studio_submit':assert.equal(p.p_artist,aid);assert.equal(p.p_flash,flash[0].id);assert.match(p.p_brief.message,/Moth/);assert.match(p.p_brief.structured.idea,/Moth/);assert(p.p_files.length>=1);files=p.p_files;requests.push({id:rid,flash_id:p.p_flash,artist_id:aid,created_at:new Date().toISOString(),contact_info:p.p_contact,brief_payload:p.p_brief,studio_decisions:{status:'pending',artist_note:''}});flash[0].status='requested';flash[0].hold_until=new Date(Date.now()+86400000).toISOString();return respond(rid);
+   case 'studio_decide':requests[0].studio_decisions.status=p.p_status;flash[0].status=p.p_status==='accepted'?'reserved':'available';return respond(null);
+   case 'studio_set_flash':flash.find(f=>f.id===p.p_flash).status=p.p_status;return respond(null);
+   default:return respond({message:'Unexpected '+u.pathname},400);
+  }
+ });
+ await page.goto(url+'studio.html');await page.locator('#email').fill('artist@example.test');await page.locator('#password').fill('synthetic-password');await page.locator('#register').click();await page.getByText('Check your email',{exact:false}).waitFor();await page.locator('#password').fill('synthetic-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('#dashboard').waitFor();
+ await page.locator('#handle').fill('sample.artist');await page.locator('#displayName').fill('Example Studio');await page.locator('#published').check();await page.getByRole('button',{name:'Save profile'}).click();await page.locator('#profileLink').waitFor();
+ await page.locator('#flashTitle').fill('Moth flash');await page.locator('#flashSize').fill('3 × 5 in');await page.locator('#flashImage').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:png});await page.getByRole('button',{name:'Upload flash'}).click();await page.locator('#ownFlash .tile').waitFor();
+ const publicPage=await ctx.newPage();publicPage.on('pageerror',e=>errors.push(e.message));await publicPage.goto(url+'studio.html?profile=sample.artist');await publicPage.getByRole('link',{name:'Request this flash'}).click();await publicPage.getByText('Flash reference attached',{exact:true}).waitFor({timeout:15000});await publicPage.locator('#idea').fill('Moth with botanical details');for(let i=0;i<3;i++)await publicPage.locator('#forward').click();await publicPage.locator('#studioSubmitPanel input').first().fill('client@example.test');await publicPage.locator('#studioSubmitPanel input[type=checkbox]').check();await publicPage.getByRole('button',{name:'Submit request'}).click();await publicPage.getByText('Request received.',{exact:false}).waitFor();await page.locator('#refresh').click();await page.getByText('Contact: client@example.test').waitFor();await page.getByRole('button',{name:'View private attachments'}).click();await page.getByText('Download original',{exact:false}).waitFor();await page.getByRole('button',{name:'Accept',exact:true}).click();await page.locator('#requests .state').filter({hasText:'accepted'}).waitFor();assert.equal(flash[0].status,'reserved');
+ await publicPage.goto(url+'studio.html?profile=sample.artist');await publicPage.getByText('reserved',{exact:true}).waitFor();assert.equal(await publicPage.getByRole('link',{name:'Request this flash'}).count(),0);assert(await publicPage.getByRole('link',{name:'Plan a custom tattoo'}).isVisible());assert.equal(await publicPage.evaluate(()=>document.documentElement.scrollWidth),await publicPage.evaluate(()=>innerWidth));assert.deepEqual(errors,[]);
+ console.log(engine.name()+': disconnected fallback, artist registration/sign-in, profile, upload, public flash, exact intake attachment + submission, private mailbox and acceptance passed (mock API)');
+ }finally{await browser.close()}
+}
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';try{await exercise(chromium,{viewport:{width:390,height:844},isMobile:true,hasTouch:true},url);await exercise(webkit,devices['iPhone 13'],url)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
