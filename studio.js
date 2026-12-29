@@ -22,7 +22,9 @@
   if(f.suggested_size)meta.append(el('p','Suggested size: '+f.suggested_size));
   if(f.style)meta.append(el('p',S.styles[f.style]||f.style));
   if(f.notes)meta.append(el('p',f.notes,'detail-notes'));
-  if(publicPage&&s==='available')meta.append(link('Request this flash',S.intakeURL(location.href,a,f),'primary'));
+  if(publicPage&&s==='available'){
+   meta.append(link('Request this flash',S.intakeURL(location.href,a,f),'primary'),el('p',f.availability_type==='exclusive'?'An exclusive design is held only after you submit your request; not a confirmed booking.':'This repeatable design can be requested by multiple clients.','hint'));
+  }
   if(publicPage&&s!=='available')meta.append(el('p',s==='requested'?'This design is currently on hold.':'This design is not available for requests.','hint'));
   if(!publicPage&&['available','archived'].includes(s)){
    const error=el('p',undefined,'hint');error.setAttribute('role','status');
@@ -45,10 +47,11 @@
    const a=await api.artist(slug);if(!a)throw Error('Artist page is not published.');
    const p=$('publicProfile');p.append(el('p','Artist / studio','eyebrow'),el('h1',a.display_name),el('p','@'+a.handle,'hint'));
    if(a.bio)p.append(el('p',a.bio));
-   p.append(el('p','Styles: '+(a.styles?.length?a.styles.map(x=>S.styles[x]).join(', '):'Open to all styles')),el('p','Color: '+({all:'Any color',black_gray:'Black & grey / black ink only',color:'Color only'}[a.palette])),el('p','Cover-ups: '+({yes:'Accepting',case:'Case by case',no:'Not accepting'}[a.coverup_policy])));
-   if(a.minimum_amount)p.append(el('p','Appointment minimum: '+a.currency+' '+a.minimum_amount+' (not a quote)'));
+   const boundaries=el('div',undefined,'profile-boundaries');boundaries.append(el('span','Styles: '+(a.styles?.length?a.styles.map(x=>S.styles[x]).join(', '):'Open to all styles')),el('span','Color: '+({all:'Any color',black_gray:'Black & grey / black ink only',color:'Color only'}[a.palette])),el('span','Cover-ups: '+({yes:'Accepting',case:'Case by case',no:'Not accepting'}[a.coverup_policy])));
+   if(a.minimum_amount)boundaries.append(el('span','Appointment minimum: '+a.currency+' '+a.minimum_amount+' (not a quote)'));
+   p.append(boundaries);
    if(a.booking_note)p.append(el('p',a.booking_note));
-   p.append(link('Plan a custom tattoo',S.intakeURL(location.href,a),'primary'));
+   p.append(link('Plan a custom tattoo',S.intakeURL(location.href,a),'custom-link'));
    const fs=await api.flashes(a.id);function list(){const filter=$('flashFilter').value,items=fs.filter(f=>f.status!=='archived'&&(filter==='all'||S.effectiveStatus(f)===filter));$('publicFlash').replaceChildren(...items.map(f=>tile(f,a,true)));if(!items.length)$('publicFlash').append(el('p','No designs in this view.','hint'))} $('flashFilter').onchange=list;list();
   }catch(e){$('publicProfile').replaceChildren(el('h1','Artist page unavailable'),el('p',e.message),link('Continue with general intake','index.html','primary'))}
   return;

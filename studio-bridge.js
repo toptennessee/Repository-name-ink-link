@@ -24,16 +24,32 @@
  if(pref.some(k=>(expected.searchParams.get(k)||'')!==(old.searchParams.get(k)||''))){const warn=document.createElement('p');warn.textContent='Artist preferences may have changed since this link was generated. Review the latest artist page before sending.';banner.append(warn)}
  const back=document.createElement('a');back.href='studio.html?profile='+encodeURIComponent(slug);back.textContent='View artist page';banner.append(back);
  if(f){
+  // The server-side flash ID is authoritative. Suggested size/style remain artist guidance, not client answers.
+  tabs[0].textContent='01 flash';
+  const first=screens[0];first.querySelector('h2').textContent='your selected flash.';
+  first.querySelector('p').textContent='The artist’s design is already selected. Add any notes or extra references here if needed.';
+  first.querySelector('label[for="idea"]').textContent='Selected design and notes';
   const image=document.createElement('img');image.src=api.image(f.image_path);image.alt=f.title;image.style.cssText='display:block;max-width:160px;max-height:180px;object-fit:contain;margin:10px 0';banner.append(image);
   const attach=document.createElement('button');attach.type='button';attach.textContent='Attach selected flash reference';banner.append(attach);
   async function addFlash(){attach.disabled=true;try{
    const response=await fetch(api.image(f.image_path));if(!response.ok)throw Error('Could not load flash image.');const blob=await response.blob();if(blob.size>5*1024*1024)throw Error('Flash image too large.');
    const filename='studio-flash-'+f.id+'.'+({'image/png':'png','image/webp':'webp'}[blob.type]||'jpg');
    if(!referenceState.items.some(x=>x.file.name===filename)){await addReferences([new File([blob],filename,{type:blob.type})]);if(!referenceState.items.some(x=>x.file.name===filename))throw Error('Flash could not be attached. Use the reference photo controls or reopen the artist page.')}
-   attach.textContent='Flash reference attached';
-  }catch(e){attach.textContent='Retry attaching flash';text.textContent+=' · '+e.message}finally{attach.disabled=false}}
+   attach.textContent='Flash reference attached';return true;
+  }catch(e){attach.textContent='Retry attaching flash';text.textContent+=' · '+e.message;return false}finally{attach.disabled=false}}
   attach.onclick=addFlash;await initialDraftReady;
-  if(!storedDraftId&&!referenceState.items.length&&!document.querySelector('#idea').value.trim()){await addFlash()}
+  if(!storedDraftId&&!referenceState.items.length&&!document.querySelector('#idea').value.trim()){
+   // Skip Idea only for a fresh, untouched request after verified artwork attachment.
+   // A client editing during the network request or opening an existing draft keeps their work.
+   const before=JSON.parse(draftFingerprint()),pristine=step===0&&!draftBusy&&draftFingerprint()===initialDraftFingerprint;
+   const attached=await addFlash();
+   const after=JSON.parse(draftFingerprint());delete before.referenceRevision;delete after.referenceRevision;
+   if(attached&&pristine&&step===0&&!draftBusy&&!storedDraftId&&referenceState.items.length===1&&JSON.stringify(before)===JSON.stringify(after)&&S.effectiveStatus(f)==='available'){
+    document.querySelector('#idea').value='Selected artist flash: '+f.title;
+    document.querySelector('#designSource').value='flash';
+    go(1);
+   }
+  }
  }
  const form=document.createElement('form'),cl=document.createElement('label');cl.textContent='Email, phone or Instagram handle';const contact=document.createElement('input');contact.required=true;contact.minLength=3;contact.maxLength=254;contact.autocomplete='off';cl.append(contact);
  const consent=document.createElement('label'),checkBox=document.createElement('input');checkBox.type='checkbox';checkBox.required=true;consent.append(checkBox,document.createTextNode(' I agree to send the current brief, original reference photos and marked copies to this artist. Originals may contain location metadata. This is a request, not an appointment.'));

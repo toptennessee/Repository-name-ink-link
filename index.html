@@ -2628,7 +2628,7 @@ window.addEventListener('beforeunload',event=>{
 setDraftBusy(true)
 const initialDraftReady=refreshDraftActions().finally(()=>setDraftBusy(false))
 if(studioRouteKey){
- const entry=document.createElement("script");entry.src="studio-bridge.js";document.head.append(entry)
+ const entry=document.createElement("script");entry.src="studio-bridge.js?v=flash-flow-1";document.head.append(entry)
 }
 </script>
 </body>
