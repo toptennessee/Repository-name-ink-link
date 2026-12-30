@@ -54,6 +54,8 @@ function client(c,fetcher=root.fetch.bind(root)){
  arrivalSign:(token,name,checks,review,version)=>rpc('studio_arrival_sign',{p_token:token,p_name:name,p_checks:checks,p_review:review,p_version:version}),
  checkConsent:id=>rpc('studio_check_consent',{p_appointment:id},true),
  finishAppointment:(id,status)=>rpc('studio_finish_appointment',{p_appointment:id,p_status:status},true),
+ pushRegister:(token,endpoint,p256dh,auth)=>rpc('studio_push_register',{p_token:token,p_endpoint:endpoint,p_p256dh:p256dh,p_auth:auth},token===null),
+ pushRemove:(token,endpoint)=>rpc('studio_push_remove',{p_token:token,p_endpoint:endpoint},token===null),
  passView:token=>rpc('studio_pass_view',{p_token:token}),
  passArrival:(token,arrival)=>rpc('studio_pass_arrival',{p_token:token,p_arrival:arrival}),
  submit:body=>rpc('studio_submit',body)

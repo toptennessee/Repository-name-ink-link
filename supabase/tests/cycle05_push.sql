@@ -1,0 +1,21 @@
+begin;
+insert into auth.users(id) values('a217cb67-707a-44d5-8777-670f466fc211');
+insert into public.studio_artists(id,handle,display_name,studio_state,studio_address,consent_reviewed,consent_terms,published) values('a217cb67-707a-44d5-8777-670f466fc211','ink-push-synthetic','Synthetic Push Test','TX','Synthetic address',true,'Synthetic reviewed terms',true);
+select set_config('request.jwt.claim.sub','a217cb67-707a-44d5-8777-670f466fc211',true);
+set local role authenticated;
+select public.studio_push_register(null,'https://fcm.googleapis.com/ink-link-synthetic-artist',repeat('A',87),repeat('B',22));
+reset role;
+select set_config('request.jwt.claim.sub','',true);
+set local role anon;
+select public.studio_submit('a217cb67-707a-44d5-8777-670f466fc211',null,'a217cb67-707a-44d5-8777-670f466fc212',jsonb_build_object('message','Synthetic test','_pass_hash',encode(sha256(convert_to(repeat('a',64),'UTF8')),'hex')),'synthetic@example.invalid','[]');
+select public.studio_push_register(repeat('a',64),'https://web.push.apple.com/ink-link-synthetic-client',repeat('C',87),repeat('D',22));
+do $$begin
+ begin perform public.studio_push_register(repeat('a',64),'https://evil.example/push',repeat('A',87),repeat('B',22));raise exception 'bad endpoint allowed';exception when others then if SQLERRM<>'Invalid push subscription' then raise;end if;end;
+ begin perform public.studio_push_claim();raise exception 'anon claim allowed';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
+select set_config('request.jwt.claim.sub','a217cb67-707a-44d5-8777-670f466fc211',true);
+select public.studio_decide((select id from public.studio_requests where submission_id='a217cb67-707a-44d5-8777-670f466fc212'),'accepted','Synthetic');
+select public.studio_confirm_appointment((select id from public.studio_requests where submission_id='a217cb67-707a-44d5-8777-670f466fc212'),now()+interval '26 hours',60,'Synthetic address','America/Chicago',false,false);
+do $$begin if (select count(*) from public.studio_push_queue q join public.studio_requests r on r.id=q.request_id where r.submission_id='a217cb67-707a-44d5-8777-670f466fc212')<>5 then raise exception 'Expected five events';end if;end$$;
+rollback;

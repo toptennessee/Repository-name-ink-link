@@ -416,7 +416,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 }
 #prepCard{margin:0;overflow-wrap:anywhere}#prepCard summary{display:list-item;cursor:pointer;min-height:44px;padding:10px 0;font-weight:650;color:var(--ink)}#prepCard>summary .hint{float:right;font-size:12px;font-weight:400}#prepCard ul{padding-left:20px;color:var(--ink);font-size:14px;line-height:1.45}#prepCard li{margin:6px 0}#prepCard h3.flow-title{margin:14px 0 6px}#prepCard a{color:var(--ink)}#artistPrepCard{border:1px solid var(--surface-line);border-radius:12px;padding:12px;margin-top:14px}#artistPrepCard h3.flow-title{margin-top:0}#prepCard .prep-email{display:flex;justify-content:center;align-items:center;min-height:48px;border:1px solid var(--surface-line);border-radius:12px;text-align:center;text-decoration:none;padding:10px;font-weight:650}#prepEmail[aria-disabled="true"]{opacity:.5;pointer-events:none}#prepEmailFallback{margin-top:12px}#prepEmailText{font-size:14px;white-space:pre-wrap}#prepCopyEmail{width:100%;min-height:44px}
 </style>
-<meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="pwa.js"></script></head>
+<meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"></head>
 <body>
 
 <header><div class="row"><h1 class="brand">ink<i>link</i></h1><span class="eyebrow">tattoo planner</span></div>
@@ -2634,6 +2634,8 @@ const initialDraftReady=refreshDraftActions().finally(()=>setDraftBusy(false))
 if(studioRouteKey){
  const entry=document.createElement("script");entry.src="studio-bridge.js?v=cycle05";document.head.append(entry)
 }
+
+if(typeof navigator!=="undefined" && typeof location!=="undefined"){if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register(new URL("sw.js",location.href),{scope:"./",updateViaCache:"none"}).catch(()=>{});}
 </script>
 </body>
 </html>

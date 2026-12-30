@@ -152,7 +152,9 @@
   const pending=rs.filter(r=>['pending','discussing'].includes(first(r.studio_decisions)?.status));
   const upcoming=rs.filter(r=>{const a=first(r.studio_appointments);return a?.status==='confirmed'&&new Date(a.starts_at).toLocaleDateString()===new Date().toLocaleDateString()});
   list.replaceChildren(el('p',pending.length+' requests awaiting review · '+upcoming.length+' sessions today'));
-  for(const r of upcoming){const a=first(r.studio_appointments);list.append(link(new Date(a.starts_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' · '+(r.client_name||'Appointment')+(first(a.studio_consents)?' · consent signed':''),'#request-'+r.id));}
+  for(const r of upcoming){const a=first(r.studio_appointments);list.append(link(new Date(a.starts_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' · '+(r.client_name||'Appointment')+(first(a.studio_consents)?' · arrival form complete':''),'#request-'+r.id));}
+  const push=$('artistPush');
+  if(push&&!push.children.length&&window.INK_STUDIO_CONFIG?.vapidPublicKey&&window.InkPush?.supported())push.append(btn('Enable lock-screen alerts',async()=>{await InkPush.subscribe(api,null,window.INK_STUDIO_CONFIG.vapidPublicKey);status('Alerts enabled on this device.')}),btn('Turn off alerts',async()=>{await InkPush.unsubscribe(api,null);status('Alerts disabled.')}));
   const guide=$('artistInstall');if(guide)guide.textContent=window.InkInstall?.standalone()?'Installed on this device.':window.InkInstall?.guide()||'';
  }
  let nav=$('dashboard').querySelector('.studio-nav');
