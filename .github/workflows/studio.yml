@@ -43,3 +43,29 @@ jobs:
       - run: node --test studio-calendar.test.cjs
       - run: node --test studio-push.test.cjs site-access.test.cjs studio-cache.test.cjs
       - run: node studio-flow.test.cjs
+  production-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify Pages serves the recalibrated release
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://toptennessee.github.io/Repository-name-ink-link
+          for attempt in $(seq 1 18); do
+            if curl -fsSL --max-time 8 "$base/studio-api.js?v=audit1" -o /tmp/ink-api.js &&
+               curl -fsSL --max-time 8 "$base/sw.js?v=${GITHUB_SHA}" -o /tmp/ink-sw.js &&
+               curl -fsSL --max-time 8 "$base/pass.html?v=${GITHUB_SHA}" -o /tmp/ink-pass.html &&
+               curl -fsSL --max-time 8 "$base/index.html?v=${GITHUB_SHA}" -o /tmp/ink-index.html &&
+               grep -q "select:'id,handle,display_name,bio,styles,palette,coverup_policy,minimum_amount,currency,booking_note,prep_aftercare,published'" /tmp/ink-api.js &&
+               grep -q 'ink-link-shell-05-5' /tmp/ink-sw.js &&
+               grep -q 'openPreviousPass' /tmp/ink-pass.html &&
+               grep -q 'studio-bridge.js?v=audit1' /tmp/ink-index.html; then
+              echo "Production release markers verified."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Production release markers not confirmed."
+          exit 1
