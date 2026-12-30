@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs')
 ;(async()=>{
  const html=fs.readFileSync(__dirname+'/index.html')
- const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)})
+ const server=http.createServer((req,res)=>{if(new URL(req.url,'http://localhost').pathname.endsWith('/site-access.js')){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(__dirname+'/site-access.js'))}res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)})
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  const browser=await chromium.launch({})
  try{

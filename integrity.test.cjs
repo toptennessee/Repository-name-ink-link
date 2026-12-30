@@ -130,7 +130,7 @@ async function exercise(engine,options){
  }finally{await browser.close()}
 }
 ;(async()=>{
- const server=url?null:http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(__dirname+'/index.html'))})
+ const server=url?null:http.createServer((req,res)=>{if(new URL(req.url,'http://localhost').pathname.endsWith('/site-access.js')){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(__dirname+'/site-access.js'))}res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(__dirname+'/index.html'))})
  if(server){await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));url='http://127.0.0.1:'+server.address().port}
  try{await exercise(chromium,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});await exercise(webkit,devices['iPhone 13'])}
  finally{if(server)await new Promise(resolve=>server.close(resolve))}
