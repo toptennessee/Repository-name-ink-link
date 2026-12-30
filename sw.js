@@ -1,7 +1,7 @@
 'use strict';
-const VERSION='ink-link-shell-05-3';
+const VERSION='ink-link-shell-05-4';
 const BASE=new URL(self.registration.scope);
-const FILES=['studio.html','index.html','pass.html','arrival.html','studio.css','studio-config.js','studio-api.js','studio-calendar.js','studio.js','studio-bridge.js','arrival.js','pass.js','pwa.js','push.js','manifest.webmanifest','pass.webmanifest','icon-192.png','icon-512.png'];
+const FILES=['studio.html','index.html','pass.html','arrival.html','studio.css','studio-config.js','studio-api.js','studio-calendar.js','studio.js','studio-bridge.js','arrival.js','pass.js','pwa.js','site-access.js','push.js','manifest.webmanifest','pass.webmanifest','icon-192.png','icon-512.png'];
 const safe=new Set(FILES.map(p=>new URL(p,BASE).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(VERSION);await cache.addAll(FILES.map(p=>new URL(p,BASE).href));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const name of await caches.keys())if(name.startsWith('ink-link-shell-')&&name!==VERSION)await caches.delete(name);await self.clients.claim()})()));

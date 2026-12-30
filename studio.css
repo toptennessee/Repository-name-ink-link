@@ -12,3 +12,15 @@
  #dashboard[data-tab="flashPanel"]> :is(#todayPanel,#profilePanel,#requestPanel),
  #dashboard[data-tab="profilePanel"]> :is(#todayPanel,#flashPanel,#requestPanel){display:none}
 }
+
+/* Cycle 05.1: clear cross-page entry and optional installation. */
+header:has(.site-access){flex-wrap:wrap;gap:8px}
+.site-access{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.site-access a{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:7px 11px;text-decoration:none;border:1px solid var(--line);border-radius:9px;font-size:13px;font-weight:650;color:var(--bone)}
+.site-access a[aria-current="page"]{border-color:transparent;color:var(--muted)}
+.site-access a[data-session="true"]{background:var(--bone);color:#151514}
+.install-access{border:1px solid var(--line);border-radius:10px;margin:0 0 16px;padding:0 12px;color:var(--bone)}
+.install-access summary{min-height:44px;align-content:center;cursor:pointer;font-size:14px;font-weight:650}
+.install-access p{font-size:13px;color:var(--muted);margin:4px 0 12px}
+.install-access button{margin-bottom:12px}
+@media(max-width:540px){header:has(.site-access) .site-access{width:100%}.site-access a{padding-inline:8px}}

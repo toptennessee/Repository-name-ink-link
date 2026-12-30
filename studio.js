@@ -60,7 +60,7 @@
  const stateGuide=()=>{$('stateGuidance').textContent=$('studioState').value?InkCalendar.jurisdiction($('studioState').value).note:''};
  $('studioState').onchange=()=>{$('consentReviewed').checked=false;stateGuide()};$('consentTerms').oninput=()=>{$('consentReviewed').checked=false};
  let user,profile;
- const sessionKey='ink-studio-session:'+cfg.url,store=v=>{try{if(v)sessionStorage.setItem(sessionKey,v);else sessionStorage.removeItem(sessionKey)}catch{}};
+ const sessionKey='ink-studio-session:'+cfg.url,store=v=>{try{if(v)sessionStorage.setItem(sessionKey,v);else sessionStorage.removeItem(sessionKey);window.dispatchEvent(new Event('ink-access-changed'))}catch{}};
  async function enter(token){api.token(token);user=await api.user();if(!S.isId(user.id))throw Error('Invalid artist session.');store(token);show('dashboard');profile=await api.own(user.id);loadProfile();selectTab(location.hash.startsWith('#request-')?'requestPanel':profile?'todayPanel':'profilePanel');await refresh()}
  function loadProfile(){
   const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare',''],['studioAddress','studio_address',''],['preCare','pre_care_content',''],['afterCare','aftercare_content',''],['studioState','studio_state',''],['consentTerms','consent_terms','']])$(id).value=a[k]??def;

@@ -415,11 +415,21 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
  #artistSetupForm{padding:14px}
 }
 #prepCard{margin:0;overflow-wrap:anywhere}#prepCard summary{display:list-item;cursor:pointer;min-height:44px;padding:10px 0;font-weight:650;color:var(--ink)}#prepCard>summary .hint{float:right;font-size:12px;font-weight:400}#prepCard ul{padding-left:20px;color:var(--ink);font-size:14px;line-height:1.45}#prepCard li{margin:6px 0}#prepCard h3.flow-title{margin:14px 0 6px}#prepCard a{color:var(--ink)}#artistPrepCard{border:1px solid var(--surface-line);border-radius:12px;padding:12px;margin-top:14px}#artistPrepCard h3.flow-title{margin-top:0}#prepCard .prep-email{display:flex;justify-content:center;align-items:center;min-height:48px;border:1px solid var(--surface-line);border-radius:12px;text-align:center;text-decoration:none;padding:10px;font-weight:650}#prepEmail[aria-disabled="true"]{opacity:.5;pointer-events:none}#prepEmailFallback{margin-top:12px}#prepEmailText{font-size:14px;white-space:pre-wrap}#prepCopyEmail{width:100%;min-height:44px}
+/* One-tap access without exposing private pass tokens. */
+.site-access{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px}
+.site-access a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 11px;border:1px solid var(--surface-line);border-radius:10px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:650}
+.site-access a[aria-current="page"]{border-color:transparent;color:var(--muted);padding-left:0}
+.site-access a[data-session="true"]{background:var(--ink);color:var(--bg,#151514)}
+#savedPassBanner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:9px 0 4px;border:1px solid var(--surface-line);border-radius:12px;color:var(--ink);background:var(--surface);text-decoration:none;min-height:64px}
+#savedPassBanner strong{display:block;font-size:15px}#savedPassBanner small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+#savedPassBanner[hidden],#navPassLink[hidden]{display:none!important}
 </style>
-<meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"></head>
+<meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="site-access.js?v=051"></script></head>
 <body>
 
 <header><div class="row"><h1 class="brand">ink<i>link</i></h1><span class="eyebrow">tattoo planner</span></div>
+<nav class="site-access" aria-label="Ink Link pages"><a href="index.html" aria-current="page">Client planner</a><a id="navStudioLink" href="studio.html">Artist studio</a><a id="navPassLink" href="pass.html">My tattoo pass</a></nav>
+<a id="savedPassBanner" href="pass.html" hidden><span><strong>View my tattoo pass</strong><small>Status, appointment &amp; arrival consent</small></span><span aria-hidden="true">→</span></a>
 <button id="artistEntry" type="button">For artists · Build your intake link</button>
 <div id="draftTools" class="row" aria-label="Draft recovery">
 <button id="saveLocalDraft" type="button">Save draft</button>
@@ -2632,7 +2642,7 @@ window.addEventListener('beforeunload',event=>{
 setDraftBusy(true)
 const initialDraftReady=refreshDraftActions().finally(()=>setDraftBusy(false))
 if(studioRouteKey){
- const entry=document.createElement("script");entry.src="studio-bridge.js?v=cycle05";document.head.append(entry)
+ const entry=document.createElement("script");entry.src="studio-bridge.js?v=051";document.head.append(entry)
 }
 
 if(typeof navigator!=="undefined" && typeof location!=="undefined"){if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register(new URL("sw.js",location.href),{scope:"./",updateViaCache:"none"}).catch(()=>{});}

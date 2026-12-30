@@ -89,7 +89,7 @@
    const id=await api.submit(attempt);
    if(!S.isId(id))throw Error('Could not confirm request receipt. Retry with the same form.');
    status.textContent='Request received. '+(f?.availability_type==='exclusive'?'The design is on hold pending artist review. ':'')+'No appointment is booked. Receipt: '+id;form.hidden=true;
-   const passURL=new URL('pass.html',location.href);passURL.hash='pass='+passToken;try{localStorage.setItem('ink-link-private-pass-v1',passToken)}catch{}
+   const passURL=new URL('pass.html',location.href);passURL.hash='pass='+passToken;try{localStorage.setItem('ink-link-private-pass-v1',passToken);window.dispatchEvent(new Event('ink-access-changed'))}catch{}
    const open=document.createElement('a');open.href=passURL.href;open.className='primary';open.textContent='Open your private tattoo pass';box.append(open);
   }catch(e){status.textContent=e.message+' Your draft remains here. '+(attempt?'Retry sends the same captured request (to prevent duplicate submissions). To change it, save your draft and reload. ':'')+'Or use Send Brief.';submit.disabled=false}finally{pending=false}
  };
