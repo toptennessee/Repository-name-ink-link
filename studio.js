@@ -19,8 +19,7 @@
   $('flashDetailTitle').textContent=f.title;
   const image=img(f,true);image.className='detail-art';
   const state=el('p',availability(s)+' · '+type(f),'detail-state');meta.append(state);
-  if(f.suggested_size)meta.append(el('p','Suggested size: '+f.suggested_size));
-  if(f.style)meta.append(el('p',S.styles[f.style]||f.style));
+  for(const line of S.flashContext(f,a.currency))meta.append(el('p',line));
   if(f.notes)meta.append(el('p',f.notes,'detail-notes'));
   if(publicPage&&s==='available'){
    meta.append(link('Request this flash',S.intakeURL(location.href,a,f),'primary'),el('p',f.availability_type==='exclusive'?'An exclusive design is held only after you submit your request; not a confirmed booking.':'This repeatable design can be requested by multiple clients.','hint'));
@@ -30,7 +29,7 @@
    const error=el('p',undefined,'hint');error.setAttribute('role','status');
    const action=el('button',s==='available'?'Archive':'Make available','primary');action.type='button';
    action.onclick=async()=>{action.disabled=true;error.textContent='Updating…';try{await api.setFlash(f.id,s==='available'?'archived':'available');closeDetail();await refresh();status('Availability updated.');document.getElementById('flash-tile-'+f.id)?.focus()}catch(e){const message=e.message||'Unable to update availability.';if(dialog.open)error.textContent=message;else status(message)}finally{action.disabled=false}};
-   meta.append(action,error);
+   meta.append(btn("Edit listing",async()=>{closeDetail();editFlash(f)}),action,error);
   }
   content.replaceChildren(image,meta);dialog.showModal();dialog.scrollTop=0;
  }
@@ -61,28 +60,47 @@
  const sessionKey='ink-studio-session:'+cfg.url,store=v=>{try{if(v)sessionStorage.setItem(sessionKey,v);else sessionStorage.removeItem(sessionKey)}catch{}};
  async function enter(token){api.token(token);user=await api.user();if(!S.isId(user.id))throw Error('Invalid artist session.');store(token);show('dashboard');profile=await api.own(user.id);loadProfile();await refresh()}
  function loadProfile(){
-  const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare','']])$(id).value=a[k]??def;
+  const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare',''],['studioAddress','studio_address',''],['preCare','pre_care_content',''],['afterCare','aftercare_content','']])$(id).value=a[k]??def;
   $('published').checked=!!a.published;for(const i of $('styles').querySelectorAll('input'))i.checked=a.styles?.includes(i.value)||false;
   $('profileLink').hidden=!a.published;if(a.published){$('profileLink').href='studio.html?profile='+encodeURIComponent(a.handle)}
  }
  function safePublic(v){if(/[\u0000-\u001f\u007f]/.test(v))throw Error('Use single-line public preferences.');return v.trim()}
  $('profilePanel').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{
   const prep=safePublic($('prep').value);if(/^[a-z][a-z0-9+.-]*:|^\/\//i.test(prep)){const u=new URL(prep);if(u.protocol!=='https:'||u.username||u.password)throw Error('Use a public HTTPS aftercare URL or plain note.')}
-  const a={id:user.id,handle:$('handle').value.trim(),display_name:safePublic($('displayName').value),bio:$('bio').value.trim(),styles:[...$('styles').querySelectorAll('input:checked')].map(i=>i.value),palette:$('palette').value,coverup_policy:$('coverups').value,minimum_amount:$('minimum').value?Number($('minimum').value):null,currency:$('currency').value,booking_note:safePublic($('booking').value),prep_aftercare:prep,published:$('published').checked};
+  const a={id:user.id,handle:$('handle').value.trim(),display_name:safePublic($('displayName').value),bio:$('bio').value.trim(),styles:[...$('styles').querySelectorAll('input:checked')].map(i=>i.value),palette:$('palette').value,coverup_policy:$('coverups').value,minimum_amount:$('minimum').value?Number($('minimum').value):null,currency:$('currency').value,booking_note:safePublic($('booking').value),prep_aftercare:prep,studio_address:$('studioAddress').value.trim()||null,pre_care_content:$('preCare').value.trim()||null,aftercare_content:$('afterCare').value.trim()||null,published:$('published').checked};
   if(!S.handle(a.handle)||!a.display_name)throw Error('Enter a valid handle and display name.');
   await api.saveProfile(a);profile=await api.own(user.id);loadProfile();status('Profile saved.');await refresh();
  })}
+ let editing=null;
+ function resetFlash(){editing=null;$('flashForm').reset();$('flashImage').required=true;$('saveFlash').textContent='Upload flash';$('cancelFlashEdit').hidden=true;$('flashStatusLabel').hidden=true}
+ $('cancelFlashEdit').onclick=resetFlash;
+ function editFlash(f){
+  editing=f;for(const [id,key] of [['flashTitle','title'],['flashType','availability_type'],['flashSize','suggested_size'],['flashStyle','style'],['flashColor','color_mode'],['fixedWidth','fixed_width'],['fixedHeight','fixed_height'],['flashPlacements','preferred_placements'],['flashPrice','starting_price'],['flashNotes','notes'],['flashStatus','status']])$(id).value=f[key]??'';
+  $('fixedStyle').checked=!!f.fixed_style;$('fixedColor').checked=!!f.fixed_color;$('fixedSize').checked=f.fixed_width!=null;
+  $('flashImage').value='';$('flashImage').required=false;$('saveFlash').textContent='Save listing';$('cancelFlashEdit').hidden=false;$('flashStatusLabel').hidden=false;$('flashSpecs').open=true;$('flashTitle').focus();$('flashForm').scrollIntoView({block:'start'});
+ }
  $('flashForm').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{
-  if(!profile)throw Error('Save your profile first.');const file=$('flashImage').files[0],ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file?.type];if(!ext||file.size>5*1024*1024)throw Error('Choose a JPEG, PNG or WebP up to 5 MB.');
-  const object=URL.createObjectURL(file);try{const i=new Image();i.src=object;await i.decode();if(i.naturalWidth*i.naturalHeight>50000000)throw Error('Image dimensions too large.')}finally{URL.revokeObjectURL(object)}
-  const id=S.uuid(),path=user.id+'/'+id+'.'+ext;
-  await api.upload(path,file);
-  try{await api.addFlash({p_id:id,p_title:$('flashTitle').value.trim(),p_image_path:path,p_type:$('flashType').value,p_size:$('flashSize').value.trim(),p_style:$('flashStyle').value,p_notes:$('flashNotes').value.trim()})}catch(e){try{await api.remove(path)}catch{}throw e}
-  $('flashForm').reset();await refresh();status('Flash uploaded.');
+  if(!profile)throw Error('Save your profile first.');
+  const fixedSize=$('fixedSize').checked,w=Number($('fixedWidth').value),h=Number($('fixedHeight').value);
+  if(fixedSize&&(!(w>0&&w<=150)||!(h>0&&h<=150)))throw Error('Enter both fixed dimensions.');
+  if($('fixedStyle').checked&&!$('flashStyle').value||$('fixedColor').checked&&!$('flashColor').value)throw Error('Choose a value for each fixed specification.');
+  const file=$('flashImage').files[0],id=editing?.id||S.uuid();let path=editing?.image_path,uploaded=false;
+  if(file){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];if(!ext||file.size>5*1024*1024)throw Error('Choose a JPEG, PNG or WebP up to 5 MB.');
+   const object=URL.createObjectURL(file);try{const i=new Image();i.src=object;await i.decode();if(i.naturalWidth*i.naturalHeight>50000000)throw Error('Image dimensions too large.')}finally{URL.revokeObjectURL(object)}
+   path=user.id+'/'+S.uuid()+'.'+ext;await api.upload(path,file);uploaded=true;
+  }
+  if(!path)throw Error('Choose artwork.');
+  const specs={title:$('flashTitle').value.trim(),image_path:path,availability_type:$('flashType').value,status:editing?$('flashStatus').value:'available',suggested_size:$('flashSize').value.trim(),style:$('flashStyle').value,notes:$('flashNotes').value.trim(),fixed_style:$('fixedStyle').checked,color_mode:$('flashColor').value,fixed_color:$('fixedColor').checked,fixed_width:fixedSize?w:null,fixed_height:fixedSize?h:null,preferred_placements:$('flashPlacements').value.trim(),starting_price:$('flashPrice').value?Number($('flashPrice').value):null};
+  const wasEditing=!!editing;
+  try{if(editing||specs.fixed_style||specs.color_mode||fixedSize||specs.preferred_placements||specs.starting_price)await api.saveFlash(id,editing?.revision??(editing?1:null),specs);
+   else await api.addFlash({p_id:id,p_title:specs.title,p_image_path:path,p_type:specs.availability_type,p_size:specs.suggested_size,p_style:specs.style,p_notes:specs.notes})}
+  catch(e){if(uploaded){try{await api.remove(path)}catch{}}throw e}
+  resetFlash();await refresh();status(wasEditing?'Listing saved.':'Flash uploaded.');
  })}
  function requestCard(r){
   const d=Array.isArray(r.studio_decisions)?r.studio_decisions[0]:r.studio_decisions||{},n=el('article',undefined,'request');
-  n.append(el('p',(d.status||'pending')+' · '+new Date(r.created_at).toLocaleString(),'state'),el('h3',r.flash_id?'Flash request':'Custom request'),el('p','Contact: '+r.contact_info),el('pre',r.brief_payload.message||'Brief unavailable'));
+  n.append(el('p',(d.status==='accepted'?'Design accepted · appointment unscheduled':d.status==='discussing'?'Discussing':d.status==='declined'?'Declined':'Pending review')+' · '+new Date(r.created_at).toLocaleString(),'state'),el('h3',r.flash_id?'Flash request':'Custom request'),el('p','Contact: '+r.contact_info),el('pre',r.brief_payload.message||'Brief unavailable'));
+  if(r.client_email)n.append(el('p','Appointment email: '+r.client_email+(r.updates_consented_at?' · updates allowed':' · no update consent')));
   const details=el('details'),summary=el('summary','Structured request');details.append(summary,el('pre',JSON.stringify(r.brief_payload,null,2)));n.append(details);
   const attachments=el('div');n.append(btn('View private attachments',async()=>{attachments.replaceChildren();const files=await api.attachments(r.id);for(const f of files){if(!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(f.type))continue;const raw=Uint8Array.from(atob(f.data),x=>x.charCodeAt(0));const url=URL.createObjectURL(new Blob([raw],{type:f.type}));const a=link('Download '+f.role+' · '+f.name,url);a.download=f.name;attachments.append(a);if(['image/jpeg','image/png','image/webp'].includes(f.type)){const i=el('img');i.src=url;i.alt=f.role+' photo';attachments.append(i)}setTimeout(()=>URL.revokeObjectURL(url),300000)}if(!files.length)attachments.append(el('p','No attachments.'));status('Private attachments loaded.')}),attachments);
   if(d.artist_note)n.append(el('p','Artist note: '+d.artist_note));

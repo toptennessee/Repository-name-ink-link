@@ -43,6 +43,7 @@ function client(c,fetcher=root.fetch.bind(root)){
  upload:(path,file)=>call('/storage/v1/object/studio-flash/'+path,{method:'POST',body:file,auth:true,headers:{'Content-Type':file.type,'x-upsert':'false'}}),
  remove:path=>call('/storage/v1/object/studio-flash',{method:'DELETE',body:{prefixes:[path]},auth:true}),
  image:path=>cfg.url+'/storage/v1/object/public/studio-flash/'+path.split('/').map(encodeURIComponent).join('/'),
+ saveFlash:(id,revision,specs)=>rpc('studio_save_flash',{p_id:id,p_revision:revision,p_specs:specs},true),
  addFlash:body=>rpc('studio_add_flash',body,true),
  setFlash:(id,status)=>rpc('studio_set_flash',{p_flash:id,p_status:status},true),
  refresh:()=>rpc('studio_refresh',{},true),
@@ -69,6 +70,7 @@ async function encodeFiles(items){
   return {name:r.file.name.slice(0,255),type,role:r.role,index:r.index,data};
  }));
 }
-root.InkStudio={config,client,uuid,styles,isId,handle,effectiveStatus,intakeURL,encodeFiles};
+function flashContext(f,currency){return [f.fixed_width!=null?'Fixed size: '+f.fixed_width+' × '+f.fixed_height+' in':f.suggested_size?'Suggested size: '+f.suggested_size:'',f.style?(styles[f.style]||f.style)+(f.fixed_style?' (fixed)':' (suggested)'):'',f.color_mode?({blackwork:'Blackwork',black_gray:'Black & grey',limited_color:'Limited color',full_color:'Full color'}[f.color_mode])+(f.fixed_color?' (fixed)':' (suggested)'):'',f.preferred_placements?'Preferred placement: '+f.preferred_placements:'',f.starting_price?'From '+currency+' '+f.starting_price+' (not a quote)':''].filter(Boolean)}
+root.InkStudio={flashContext,config,client,uuid,styles,isId,handle,effectiveStatus,intakeURL,encodeFiles};
 if(typeof module!=='undefined')module.exports=root.InkStudio;
 })(typeof window!=='undefined'?window:globalThis);

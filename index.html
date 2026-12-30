@@ -1435,6 +1435,7 @@ function check(){
  const knownPlace=areas.map(a=>[a.name,a.spot,a.side,a.face].filter(Boolean).join(' / ')).join('; ')
  const openPlace=areas.map(a=>{const missing=[!a.spot?'exact area':'',!a.side?'side':'',needsFace(a)&&!a.face?'surface':''].filter(Boolean);return missing.length?[a.name,a.spot].filter(Boolean).join(' / ')+': '+missing.join(' and '):''}).filter(Boolean).join('; ')
  const gaps=reviewScope($('size').selectedIndex,$('idea').value.trim(),z)
+ if(window.studioConstraintIssue?.())gaps.push(window.studioConstraintIssue())
  if(lettering?.text.trim()&&!lettering.checked)gaps.push('Check the exact lettering in Design, or leave it blank to discuss with your artist.')
  const dateProblem=dateIssue();if(dateProblem)gaps.push(dateProblem)
  const pricing=pricingData();gaps.push(...pricing.issues,...renderIntegrity(pricing))
@@ -1474,6 +1475,7 @@ function getRequest(scope=check()){
     artistClass:"working_artist", pricing:pricingData(),
     placement:scope.key, areas:areas.map(a=>({...a})), scope, idea:$("idea").value.trim(), currency:$("currency").value,
     size:$("size").value,
+    ...(window.studioFixedDimensions?.()||{}),
     styleCategory:$("style").value,
     detailLevel:$("detail").value,
     colorMode:$("colorMode").value,
@@ -1655,13 +1657,14 @@ function compactReferences(items=[]){
 }
 function compactTicket(req,brief){
  const budget=brief.sections[2].fields, clean=s=>String(s||'').replace(/\s+/g,' ').trim()
- const size=compactSize(req.scope.measure)
+ const size=req.flashDimensions?{label:req.flashDimensions.width+' × '+req.flashDimensions.height+' in (artist fixed)',review:''}:compactSize(req.scope.measure)
  const style=req.styleCategory==='unknown',color=req.colorMode==='unknown'
- const styleColor=style&&color?'Style & color open':[style?'Style open':briefLabel(req.styleCategory),color?'Color open':briefLabel(req.colorMode)].join(' / ')
+ const styleColor=style&&color?'Style & color open':[...new Set([style?'Style open':briefLabel(req.styleCategory),color?'Color open':briefLabel(req.colorMode)])].join(' / ')
  const header=[clean(req.scope.knownPlace)||'Placement open',size.label,styleColor,
   req.scope.integrity?.budget?'Budget needs review':validBudget(req.pricing)?clean(budget[0].value):'Budget open'].join(' · ')
  const refs=req.referenceDetails||[]
- const facts=[req.scope.edge?'Placement notes: '+req.scope.edge:'',
+ const fixedLabels=[req.artistFixed?.includes('style')?'style':'',req.artistFixed?.includes('colorMode')?'color':''].filter(Boolean)
+ const facts=[fixedLabels.length?'Artist-fixed '+fixedLabels.join(' and '):'',req.scope.edge?'Placement notes: '+req.scope.edge:'',
   req.detailLevel!=='unknown'?'Detail: '+briefLabel(req.detailLevel):'',req.designSource!=='unknown'?'Design: '+briefLabel(req.designSource):'',
   req.coverUp!=='unknown'&&!req.scope.integrity?.cover?'Existing tattoo: '+briefLabel(req.coverUp):'',
   req.urgency!=='flexible'?'Timing: '+budget[1].value:'',paymentLabel(req.paymentMethod)?'Preferred payment: '+paymentLabel(req.paymentMethod):'',
@@ -1922,6 +1925,7 @@ $('zones').addEventListener('click',()=>manuallyEdited.add('areas'))
 $('parts').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')manuallyEdited.add('areas')})
 function previewBrief(){
  const raw=$('idea').value.trim(),result=readBrief(raw)
+ if(window.studioLockedFields)result.suggestions=result.suggestions.filter(s=>!window.studioLockedFields.has(s.field))
  assistance.pending=result
  assistance.pendingText=raw
  $('assistSummary').textContent=result.suggestions.length+' suggested details · review'
@@ -1963,7 +1967,7 @@ $('applyBrief').onclick=()=>{
  if(assistance.pendingText!==$('idea').value.trim()){
   previewBrief();$('assistStatus').textContent='Your description changed. Review the refreshed suggestions, then apply them.';return
  }
- const result=readBrief($('idea').value.trim()),chosen=[...document.querySelectorAll('#assistChoices input:checked')].map(b=>result.suggestions[+b.dataset.index]).filter(Boolean)
+ const result=readBrief($('idea').value.trim());if(window.studioLockedFields)result.suggestions=result.suggestions.filter(s=>!window.studioLockedFields.has(s.field));const chosen=[...document.querySelectorAll('#assistChoices input:checked')].map(b=>result.suggestions[+b.dataset.index]).filter(Boolean)
  assistance.before={state:captureBrief(),owned:JSON.parse(JSON.stringify(assistance.owned)),text:assistance.appliedText}
  // Withdraw earlier suggestions no longer supported, only while the current field is still owned.
 
@@ -2628,7 +2632,7 @@ window.addEventListener('beforeunload',event=>{
 setDraftBusy(true)
 const initialDraftReady=refreshDraftActions().finally(()=>setDraftBusy(false))
 if(studioRouteKey){
- const entry=document.createElement("script");entry.src="studio-bridge.js?v=flash-flow-1";document.head.append(entry)
+ const entry=document.createElement("script");entry.src="studio-bridge.js?v=cycle03-1";document.head.append(entry)
 }
 </script>
 </body>

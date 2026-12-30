@@ -8,7 +8,7 @@
  const banner=document.createElement('div');banner.className='flow-panel';banner.id='studioBridgeBanner';banner.textContent='Loading selected artist…';document.querySelector('#requestCard').before(banner);
  const fallback=message=>{banner.textContent=message+' You can still use Send Brief or Copy Text in the original planner.';box.hidden=true;};
  try{
- await getScript('studio-config.js');await getScript('studio-api.js');
+ await getScript('studio-config.js');await getScript('studio-api.js?v=cycle03-1');
  const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG);if(!cfg){fallback('Studio is not connected.');return}
  const params=new URLSearchParams(location.search),slug=params.get('studio_profile'),fid=params.get('studio_flash'),api=S.client(cfg);
  if(!S.handle(slug)||(fid!==null&&!S.isId(fid))){fallback('Studio link is invalid.');return}
@@ -16,7 +16,7 @@
  let f=null;if(fid){f=(await api.flashes(a.id)).find(x=>x.id===fid&&x.status!=='archived');if(!f){fallback('Selected flash is unavailable.');return}}
  banner.replaceChildren();
  const label=document.createElement('strong');label.textContent=f?'Selected flash: '+f.title:'Custom request · '+a.display_name;banner.append(label);
- const text=document.createElement('p');text.textContent=f?['Suggested size: '+(f.suggested_size||'Discuss with artist'),f.style?S.styles[f.style]:'Style to discuss',f.notes].filter(Boolean).join(' · '):'Your exact idea and selections will be sent only when you choose Submit request.';banner.append(text);
+ const text=document.createElement('p');text.textContent=f?[...S.flashContext(f,a.currency),f.notes].filter(Boolean).join(' · '):'Your exact idea and selections will be sent only when you choose Submit request.';banner.append(text);
  // The current database profile is the destination; existing URL preferences
  // remain an editable snapshot. Never overwrite a restored client draft.
  const expected=new URL(S.intakeURL(location.href,a,f));
@@ -38,6 +38,26 @@
    attach.textContent='Flash reference attached';return true;
   }catch(e){attach.textContent='Retry attaching flash';text.textContent+=' · '+e.message;return false}finally{attach.disabled=false}}
   attach.onclick=addFlash;await initialDraftReady;
+  const locks={...(f.fixed_style?{style:f.style}:{}),...(f.fixed_color?{colorMode:f.color_mode}:{}),...(f.fixed_width!=null?{widthIn:String(f.fixed_width),heightIn:String(f.fixed_height)}:{})};
+  const fixedKeys=Object.keys(locks),matches=()=>fixedKeys.every(k=>['widthIn','heightIn'].includes(k)?Number(document.getElementById(k).value)===Number(locks[k]):document.getElementById(k).value===locks[k]);
+  if(fixedKeys.length){
+   const card=document.createElement('div');card.className='flow-panel';card.id='fixedFlashContext';
+   const heading=document.createElement('strong');heading.textContent='Artist-fixed specifications';card.append(heading);
+   const note=document.createElement('p');note.textContent=S.flashContext(f,a.currency).filter(t=>t.includes('(fixed)')||t.startsWith('Fixed size')).join(' · ');card.append(note);
+   const apply=document.createElement('button');apply.type='button';apply.textContent='Apply artist-fixed specifications';card.append(apply);
+   screens[2].querySelector('h2').after(card);
+   const groups=fixedKeys.flatMap(k=>k==='style'||k==='colorMode'?[document.getElementById(k).parentElement]:k==='widthIn'?[document.querySelector('[aria-label="Size"]')]:[]);
+   // Never overwrite a saved or in-progress draft until the client explicitly applies.
+   const sync=()=>{const ok=matches();for(const g of groups)g.hidden=ok;apply.hidden=ok;return ok};
+   const applyLocks=()=>{for(const [k,v] of Object.entries(locks)){setField(k,v);manuallyEdited.add(k);delete assistance.owned[k]};if(f.fixed_width!=null){document.getElementById('size').value=bandFor(f.fixed_width,f.fixed_height);displayMeasurements()};sync();check();previewBrief()};
+   apply.onclick=applyLocks;
+   window.studioConstraintIssue=()=>sync()?'':'Artist-fixed flash details differ from your draft. Apply the listed specifications in Design before submitting.';
+   window.studioFixedDimensions=()=>matches()?{artistFixed:[...fixedKeys],...(f.fixed_width!=null?{flashDimensions:{width:Number(f.fixed_width),height:Number(f.fixed_height),source:'artist'}}:{})}:{};
+   // Block the automated suggestion helper from silently changing fixed data.
+   window.studioLockedFields=new Set([...fixedKeys,...(f.fixed_width!=null?['size']:[])]);
+   sync();
+   window.applyFreshFlashLocks=applyLocks;
+  }
   if(!storedDraftId&&!referenceState.items.length&&!document.querySelector('#idea').value.trim()){
    // Skip Idea only for a fresh, untouched request after verified artwork attachment.
    // A client editing during the network request or opening an existing draft keeps their work.
@@ -47,18 +67,22 @@
    if(attached&&pristine&&step===0&&!draftBusy&&!storedDraftId&&referenceState.items.length===1&&JSON.stringify(before)===JSON.stringify(after)&&S.effectiveStatus(f)==='available'){
     document.querySelector('#idea').value='Selected artist flash: '+f.title;
     document.querySelector('#designSource').value='flash';
+    if(window.applyFreshFlashLocks)window.applyFreshFlashLocks();
     go(1);
    }
   }
  }
  const form=document.createElement('form'),cl=document.createElement('label');cl.textContent='Email, phone or Instagram handle';const contact=document.createElement('input');contact.required=true;contact.minLength=3;contact.maxLength=254;contact.autocomplete='off';cl.append(contact);
- const consent=document.createElement('label'),checkBox=document.createElement('input');checkBox.type='checkbox';checkBox.required=true;consent.append(checkBox,document.createTextNode(' I agree to send the current brief, original reference photos and marked copies to this artist. Originals may contain location metadata. This is a request, not an appointment.'));
+ const emailLabel=document.createElement('label');emailLabel.textContent='Email for appointment updates (optional)';const email=document.createElement('input');email.type='email';email.maxLength=254;email.autocomplete='email';emailLabel.append(email);
+ const updateLabel=document.createElement('label'),updates=document.createElement('input');updates.type='checkbox';updates.disabled=true;updateLabel.append(updates,document.createTextNode(' I agree to appointment and care emails from this artist. No emails are sent automatically yet.'));email.oninput=()=>{updates.disabled=!email.value||!email.validity.valid;if(updates.disabled)updates.checked=false};
+ const trap=document.createElement('input');trap.type='text';trap.tabIndex=-1;trap.autocomplete='off';trap.hidden=true;trap.setAttribute('aria-hidden','true');
+ const consent=document.createElement('label'),checkBox=document.createElement('input');checkBox.type='checkbox';checkBox.required=true;checkBox.id='studioShareConsent';consent.append(checkBox,document.createTextNode(' I agree to send the current brief, original reference photos and marked copies to this artist. Originals may contain location metadata. This is a request, not an appointment.'));
  const submit=document.createElement('button');submit.type='submit';submit.className='primary';submit.textContent='Submit request';
- form.append(cl,consent,submit);box.append(form);box.hidden=false;
+ form.append(cl,emailLabel,updateLabel,consent,trap,submit);box.append(form);box.hidden=false;
  let submissionId=S.uuid(),pending=false,attempt=null;
- form.onsubmit=async e=>{e.preventDefault();if(pending||!currentMessageText||referenceState.loading)return;pending=true;submit.disabled=true;status.textContent='Preparing your request…';
+ form.onsubmit=async e=>{e.preventDefault();if(pending||!currentMessageText||referenceState.loading)return;if(trap.value){status.textContent='Unable to submit.';return}if(window.studioConstraintIssue?.()){status.textContent=window.studioConstraintIssue();return}pending=true;submit.disabled=true;status.textContent='Preparing your request…';
   try{if(!attempt){const req=studioReviewedRequest;const message=currentMessageText;const full=currentBriefText;const contactSnapshot=contact.value;const files=await S.encodeFiles(referenceState.items.slice());
-   const payload={message,full,structured:req,flash:f?{id:f.id,title:f.title,suggested_size:f.suggested_size,style:f.style,notes:f.notes,image_path:f.image_path}:null};
+   const payload={message,full,structured:req,contact:{email:email.value.trim()||null,appointment_updates:updates.checked},flash:f?{id:f.id,revision:f.revision??1,title:f.title,suggested_size:f.suggested_size,style:f.style,notes:f.notes,image_path:f.image_path}:null};
    attempt={p_artist:a.id,p_flash:f?.id||null,p_submission:submissionId,p_brief:payload,p_contact:contactSnapshot,p_files:files};}
    const id=await api.submit(attempt);
    if(!S.isId(id))throw Error('Could not confirm request receipt. Retry with the same form.');
