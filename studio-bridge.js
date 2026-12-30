@@ -8,7 +8,7 @@
  const banner=document.createElement('div');banner.className='flow-panel';banner.id='studioBridgeBanner';banner.textContent='Loading selected artist…';document.querySelector('#requestCard').before(banner);
  const fallback=message=>{banner.textContent=message+' You can still use Send Brief or Copy Text in the original planner.';box.hidden=true;};
  try{
- await getScript('studio-config.js');await getScript('studio-api.js?v=cycle03-1');
+ await getScript('studio-config.js');await getScript('studio-api.js?v=cycle04-1');
  const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG);if(!cfg){fallback('Studio is not connected.');return}
  const params=new URLSearchParams(location.search),slug=params.get('studio_profile'),fid=params.get('studio_flash'),api=S.client(cfg);
  if(!S.handle(slug)||(fid!==null&&!S.isId(fid))){fallback('Studio link is invalid.');return}
@@ -73,16 +73,17 @@
   }
  }
  const form=document.createElement('form'),cl=document.createElement('label');cl.textContent='Email, phone or Instagram handle';const contact=document.createElement('input');contact.required=true;contact.minLength=3;contact.maxLength=254;contact.autocomplete='off';cl.append(contact);
+ const nameLabel=document.createElement('label');nameLabel.textContent='Your name (optional)';const name=document.createElement('input');name.maxLength=120;name.autocomplete='name';nameLabel.append(name);
  const emailLabel=document.createElement('label');emailLabel.textContent='Email for appointment updates (optional)';const email=document.createElement('input');email.type='email';email.maxLength=254;email.autocomplete='email';emailLabel.append(email);
  const updateLabel=document.createElement('label'),updates=document.createElement('input');updates.type='checkbox';updates.disabled=true;updateLabel.append(updates,document.createTextNode(' I agree to appointment and care emails from this artist. No emails are sent automatically yet.'));email.oninput=()=>{updates.disabled=!email.value||!email.validity.valid;if(updates.disabled)updates.checked=false};
  const trap=document.createElement('input');trap.type='text';trap.tabIndex=-1;trap.autocomplete='off';trap.hidden=true;trap.setAttribute('aria-hidden','true');
  const consent=document.createElement('label'),checkBox=document.createElement('input');checkBox.type='checkbox';checkBox.required=true;checkBox.id='studioShareConsent';consent.append(checkBox,document.createTextNode(' I agree to send the current brief, original reference photos and marked copies to this artist. Originals may contain location metadata. This is a request, not an appointment.'));
  const submit=document.createElement('button');submit.type='submit';submit.className='primary';submit.textContent='Submit request';
- form.append(cl,emailLabel,updateLabel,consent,trap,submit);box.append(form);box.hidden=false;
+ form.append(cl,nameLabel,emailLabel,updateLabel,consent,trap,submit);box.append(form);box.hidden=false;
  let submissionId=S.uuid(),pending=false,attempt=null;
  form.onsubmit=async e=>{e.preventDefault();if(pending||!currentMessageText||referenceState.loading)return;if(trap.value){status.textContent='Unable to submit.';return}if(window.studioConstraintIssue?.()){status.textContent=window.studioConstraintIssue();return}pending=true;submit.disabled=true;status.textContent='Preparing your request…';
   try{if(!attempt){const req=studioReviewedRequest;const message=currentMessageText;const full=currentBriefText;const contactSnapshot=contact.value;const files=await S.encodeFiles(referenceState.items.slice());
-   const payload={message,full,structured:req,contact:{email:email.value.trim()||null,appointment_updates:updates.checked},flash:f?{id:f.id,revision:f.revision??1,title:f.title,suggested_size:f.suggested_size,style:f.style,notes:f.notes,image_path:f.image_path}:null};
+   const payload={message,full,structured:req,contact:{name:name.value.trim()||null,email:email.value.trim()||null,appointment_updates:updates.checked},flash:f?{id:f.id,revision:f.revision??1,title:f.title,suggested_size:f.suggested_size,style:f.style,notes:f.notes,image_path:f.image_path}:null};
    attempt={p_artist:a.id,p_flash:f?.id||null,p_submission:submissionId,p_brief:payload,p_contact:contactSnapshot,p_files:files};}
    const id=await api.submit(attempt);
    if(!S.isId(id))throw Error('Could not confirm request receipt. Retry with the same form.');

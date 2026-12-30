@@ -3,6 +3,7 @@ set -euo pipefail
 psql -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228_studio.sql
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261230_cycle03.sql
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261230_cycle04.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/seed.sql
 p1=$(mktemp);p2=$(mktemp)
 set +e
@@ -16,3 +17,4 @@ grep -q 'Flash is no longer available' "$p1" "$p2"
 psql -v ON_ERROR_STOP=1 -f supabase/tests/assertions.sql
 echo 'PostgreSQL: atomic exclusive race, repeatable, idempotency, RLS, decision and expiry passed'
 psql -v ON_ERROR_STOP=1 -f supabase/tests/cycle03.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/cycle04.sql

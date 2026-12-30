@@ -56,18 +56,21 @@
   return;
  }
  for(const [v,t] of Object.entries(S.styles)){const l=el('label',undefined,'check'),i=el('input');i.type='checkbox';i.value=v;l.append(i,document.createTextNode(t));$('styles').append(l);const o=el('option',t);o.value=v;$('flashStyle').append(o)}
+ for(const code of InkCalendar.states){const o=el('option',code);o.value=code;$('studioState').append(o)}
+ const stateGuide=()=>{$('stateGuidance').textContent=$('studioState').value?InkCalendar.jurisdiction($('studioState').value).note:''};
+ $('studioState').onchange=()=>{$('consentReviewed').checked=false;stateGuide()};$('consentTerms').oninput=()=>{$('consentReviewed').checked=false};
  let user,profile;
  const sessionKey='ink-studio-session:'+cfg.url,store=v=>{try{if(v)sessionStorage.setItem(sessionKey,v);else sessionStorage.removeItem(sessionKey)}catch{}};
  async function enter(token){api.token(token);user=await api.user();if(!S.isId(user.id))throw Error('Invalid artist session.');store(token);show('dashboard');profile=await api.own(user.id);loadProfile();await refresh()}
  function loadProfile(){
-  const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare',''],['studioAddress','studio_address',''],['preCare','pre_care_content',''],['afterCare','aftercare_content','']])$(id).value=a[k]??def;
-  $('published').checked=!!a.published;for(const i of $('styles').querySelectorAll('input'))i.checked=a.styles?.includes(i.value)||false;
+  const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare',''],['studioAddress','studio_address',''],['preCare','pre_care_content',''],['afterCare','aftercare_content',''],['studioState','studio_state',''],['consentTerms','consent_terms','']])$(id).value=a[k]??def;
+  $('consentReviewed').checked=!!a.consent_reviewed;stateGuide();$('published').checked=!!a.published;for(const i of $('styles').querySelectorAll('input'))i.checked=a.styles?.includes(i.value)||false;
   $('profileLink').hidden=!a.published;if(a.published){$('profileLink').href='studio.html?profile='+encodeURIComponent(a.handle)}
  }
  function safePublic(v){if(/[\u0000-\u001f\u007f]/.test(v))throw Error('Use single-line public preferences.');return v.trim()}
  $('profilePanel').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{
   const prep=safePublic($('prep').value);if(/^[a-z][a-z0-9+.-]*:|^\/\//i.test(prep)){const u=new URL(prep);if(u.protocol!=='https:'||u.username||u.password)throw Error('Use a public HTTPS aftercare URL or plain note.')}
-  const a={id:user.id,handle:$('handle').value.trim(),display_name:safePublic($('displayName').value),bio:$('bio').value.trim(),styles:[...$('styles').querySelectorAll('input:checked')].map(i=>i.value),palette:$('palette').value,coverup_policy:$('coverups').value,minimum_amount:$('minimum').value?Number($('minimum').value):null,currency:$('currency').value,booking_note:safePublic($('booking').value),prep_aftercare:prep,studio_address:$('studioAddress').value.trim()||null,pre_care_content:$('preCare').value.trim()||null,aftercare_content:$('afterCare').value.trim()||null,published:$('published').checked};
+  const a={id:user.id,handle:$('handle').value.trim(),display_name:safePublic($('displayName').value),bio:$('bio').value.trim(),styles:[...$('styles').querySelectorAll('input:checked')].map(i=>i.value),palette:$('palette').value,coverup_policy:$('coverups').value,minimum_amount:$('minimum').value?Number($('minimum').value):null,currency:$('currency').value,booking_note:safePublic($('booking').value),prep_aftercare:prep,studio_address:$('studioAddress').value.trim()||null,pre_care_content:$('preCare').value.trim()||null,aftercare_content:$('afterCare').value.trim()||null,studio_state:$('studioState').value||null,consent_terms:$('consentTerms').value.trim()||null,consent_reviewed:$('consentReviewed').checked&&!!$('studioState').value&&!!$('consentTerms').value.trim(),published:$('published').checked};
   if(!S.handle(a.handle)||!a.display_name)throw Error('Enter a valid handle and display name.');
   await api.saveProfile(a);profile=await api.own(user.id);loadProfile();status('Profile saved.');await refresh();
  })}
@@ -97,14 +100,50 @@
   catch(e){if(uploaded){try{await api.remove(path)}catch{}}throw e}
   resetFlash();await refresh();status(wasEditing?'Listing saved.':'Flash uploaded.');
  })}
+ function first(v){return Array.isArray(v)?v[0]:v}
+ function appointmentPanel(r,d,n){
+  if(d.status!=='accepted')return;
+  const ap=first(r.studio_appointments),panel=el('section',undefined,'panel');panel.append(el('h3','Appointment'));n.append(panel);
+  if(!ap){
+   const form=el('form'),field=(label,type,value)=>{const l=el('label',label),i=el('input');i.type=type;i.value=value||'';i.required=true;l.append(i);form.append(l);return i};
+   const start=field('Date and start time','datetime-local',''),duration=field('Duration (minutes)','number','120'),address=field('Studio address','text',profile.studio_address||'');
+   duration.min='1';duration.max='1440';duration.step='1';address.maxLength=500;
+   const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;form.append(el('p','Time zone: '+zone+' · device time. Check before confirming.','hint'));
+   const verified=el('input');verified.type='checkbox';verified.disabled=!(r.client_email&&r.updates_consented_at);const l=el('label',undefined,'check');l.append(verified,document.createTextNode(verified.disabled?' No email opt-in available; share calendar and care manually.':' I verified this email directly with the client and they agreed to appointment/care messages.'));form.append(l);
+   const follow=el('input');follow.type='checkbox';follow.disabled=verified.disabled;const fl=el('label',undefined,'check');fl.append(follow,document.createTextNode(' Optional next-morning aftercare check-in'));form.append(fl);
+   const action=el('button','Confirm appointment','primary');action.type='submit';form.append(action);panel.append(form);
+   if(!profile.studio_state||!profile.consent_reviewed||!profile.consent_terms)panel.append(el('p','Set studio jurisdiction and save reviewed consent terms in your profile before confirming.','hint'));
+   form.onsubmit=e=>{e.preventDefault();run(action,async()=>{const dt=new Date(start.value);if(!Number.isFinite(+dt)||+dt<=Date.now())throw Error('Choose a future appointment time.');await api.confirmAppointment(r.id,dt.toISOString(),Number(duration.value),address.value.trim(),zone,verified.checked,follow.checked);await refresh();status('Appointment confirmed. Calendar file available; email delivery depends on provider setup.')})};
+   return;
+  }
+  panel.append(el('p',ap.status==='confirmed'?'Appointment confirmed':ap.status==='completed'?'Session completed':'Appointment cancelled','state'),el('p',new Date(ap.starts_at).toLocaleString(undefined,{timeZone:ap.time_zone,timeZoneName:'short'})+' · '+ap.duration_minutes+' min'),el('p',ap.address));
+  const download=()=>{const blob=new Blob([InkCalendar.calendar(ap)],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=link('Calendar file',url);a.download='ink-link-appointment.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)};
+  if(ap.status==='confirmed'){panel.append(btn('Download calendar (.ics)',download),link('Open Google Calendar',InkCalendar.google(ap)));
+   const share=btn('Share calendar',async()=>{const f=new File([InkCalendar.calendar(ap)],'ink-link-appointment.ics',{type:'text/calendar'});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else download()});panel.append(share);
+   const care=el('details');care.append(el('summary','Care packet'),el('p','Pre-care: '+(ap.prep||'Ask artist for preparation instructions.')),el('p','Aftercare: '+(ap.aftercare||'Ask artist for written and verbal instructions.')));panel.append(care);
+  }
+  const mail=ap.studio_mail_queue||[];if(mail.length)panel.append(el('p','Email queue: '+mail.map(x=>x.kind+' · '+x.state).join(' | '),'hint'));else panel.append(el('p','No automated emails queued.','hint'));
+  const c=first(ap.studio_consents);
+  if(c){panel.append(el('p','Consent signed · '+new Date(c.signed_at).toLocaleString(),'state'));const rec=el('details');rec.append(el('summary','Private signed record'),el('p','Signed by '+c.signer_name),el('p',c.needs_review?'Private health/skin discussion requested':'Client reports no concerns'),el('pre',JSON.stringify(c.snapshot,null,2)));panel.append(rec);
+   if(c.artist_checked_at)panel.append(el('p','Artist ID and consent review recorded.'));
+   else if(ap.status==='confirmed')panel.append(btn('Verify ID & consent review',async()=>{if(!confirm('Confirm you checked government ID, discussed health concerns, reviewed the signed terms, and completed applicable required records.'))return;await api.checkConsent(ap.id);await refresh()}));
+  }else if(ap.status==='confirmed'){
+   if(!ap.terms_reviewed)panel.append(el('p','Arrival link unavailable: this appointment lacks studio-reviewed terms. Use your existing compliant process; do not rely on this form.','hint'));
+   else panel.append(btn('Create private arrival link',async()=>{const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');await api.arrivalLink(ap.id,token);const u=new URL('arrival.html',location.href);u.hash='arrival='+token;const result=el('div');result.append(link('Open arrival form',u.href),btn('Copy private link',async()=>{await navigator.clipboard.writeText(u.href);status('Private arrival link copied. Expires within two hours.')}),el('p','Only send to the intended client; creating another link invalidates the old one.','hint'));panel.append(result)}));
+  }
+  if(ap.status==='confirmed'){if(c?.artist_checked_at)panel.append(btn('Mark session completed',async()=>{if(!confirm('Mark this session completed?'))return;await api.finishAppointment(ap.id,'completed');await refresh();status('Session completed. Aftercare queued only if email consent and verification exist.')}));
+   panel.append(btn('Cancel appointment',async()=>{if(!confirm('Cancel this appointment? Notify the client and remove any manually imported calendars.'))return;await api.finishAppointment(ap.id,'cancelled');await refresh();status('Appointment cancelled. Notify client directly.')}));
+  }
+ }
  function requestCard(r){
   const d=Array.isArray(r.studio_decisions)?r.studio_decisions[0]:r.studio_decisions||{},n=el('article',undefined,'request');
-  n.append(el('p',(d.status==='accepted'?'Design accepted · appointment unscheduled':d.status==='discussing'?'Discussing':d.status==='declined'?'Declined':'Pending review')+' · '+new Date(r.created_at).toLocaleString(),'state'),el('h3',r.flash_id?'Flash request':'Custom request'),el('p','Contact: '+r.contact_info),el('pre',r.brief_payload.message||'Brief unavailable'));
+  n.append(el('p',(d.status==='accepted'?'Design accepted · appointment '+(d.appointment_status||'unscheduled'):d.status==='discussing'?'Discussing':d.status==='declined'?'Declined':'Pending review')+' · '+new Date(r.created_at).toLocaleString(),'state'),el('h3',r.flash_id?'Flash request':'Custom request'),el('p','Contact: '+r.contact_info),el('pre',r.brief_payload.message||'Brief unavailable'));
   if(r.client_email)n.append(el('p','Appointment email: '+r.client_email+(r.updates_consented_at?' · updates allowed':' · no update consent')));
   const details=el('details'),summary=el('summary','Structured request');details.append(summary,el('pre',JSON.stringify(r.brief_payload,null,2)));n.append(details);
   const attachments=el('div');n.append(btn('View private attachments',async()=>{attachments.replaceChildren();const files=await api.attachments(r.id);for(const f of files){if(!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(f.type))continue;const raw=Uint8Array.from(atob(f.data),x=>x.charCodeAt(0));const url=URL.createObjectURL(new Blob([raw],{type:f.type}));const a=link('Download '+f.role+' · '+f.name,url);a.download=f.name;attachments.append(a);if(['image/jpeg','image/png','image/webp'].includes(f.type)){const i=el('img');i.src=url;i.alt=f.role+' photo';attachments.append(i)}setTimeout(()=>URL.revokeObjectURL(url),300000)}if(!files.length)attachments.append(el('p','No attachments.'));status('Private attachments loaded.')}),attachments);
   if(d.artist_note)n.append(el('p','Artist note: '+d.artist_note));
-  if(d.status!=='declined'){const note=el('textarea');note.setAttribute('aria-label','Artist decision note');note.maxLength=1000;note.value=d.artist_note||'';const actions=el('div',undefined,'actions');for(const [label,state] of (d.status==='accepted'?[['Release','declined']]:[['Accept','accepted'],['Discuss','discussing'],['Decline','declined']]))actions.append(btn(label,async()=>{await api.decide(r.id,state,note.value);await refresh();status('Decision saved. No message sent automatically.')}));n.append(note,actions)}
+  appointmentPanel(r,d,n);
+  if(d.status!=='declined'&&!['confirmed','completed'].includes(d.appointment_status)){const note=el('textarea');note.setAttribute('aria-label','Artist decision note');note.maxLength=1000;note.value=d.artist_note||'';const actions=el('div',undefined,'actions');for(const [label,state] of (d.status==='accepted'?[['Release','declined']]:[['Accept','accepted'],['Discuss','discussing'],['Decline','declined']]))actions.append(btn(label,async()=>{await api.decide(r.id,state,note.value);await refresh();status('Decision saved. No message sent automatically.')}));n.append(note,actions)}
   return n;
  }
  async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(requestCard));if(!fs.length)$('ownFlash').append(el('p','Your flash designs will appear here.','hint'));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}

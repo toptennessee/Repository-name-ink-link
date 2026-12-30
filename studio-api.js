@@ -37,7 +37,7 @@ function client(c,fetcher=root.fetch.bind(root)){
  artist:async(slug)=>(await get('studio_artists',{handle:'eq.'+slug,published:'eq.true',select:'*'}))[0],
  own:async(id)=>(await get('studio_artists',{id:'eq.'+id,select:'*'},true))[0],
  flashes:(id,auth=false)=>get('studio_flash',{artist_id:'eq.'+id,select:'*',order:'title.asc'},auth),
- requests:id=>get('studio_requests',{artist_id:'eq.'+id,select:'*,studio_decisions(*)',order:'created_at.desc',limit:'100'},true),
+ requests:id=>get('studio_requests',{artist_id:'eq.'+id,select:'*,studio_decisions(*),studio_appointments(*,studio_consents(*),studio_mail_queue(*))',order:'created_at.desc',limit:'100'},true),
  attachments:async id=>(await get('studio_attachments',{request_id:'eq.'+id,select:'files'},true))[0]?.files||[],
  saveProfile:body=>call('/rest/v1/studio_artists?on_conflict=id',{method:'POST',body,auth:true,headers:{Prefer:'resolution=merge-duplicates,return=minimal'}}),
  upload:(path,file)=>call('/storage/v1/object/studio-flash/'+path,{method:'POST',body:file,auth:true,headers:{'Content-Type':file.type,'x-upsert':'false'}}),
@@ -48,6 +48,12 @@ function client(c,fetcher=root.fetch.bind(root)){
  setFlash:(id,status)=>rpc('studio_set_flash',{p_flash:id,p_status:status},true),
  refresh:()=>rpc('studio_refresh',{},true),
  decide:(id,status,note)=>rpc('studio_decide',{p_request:id,p_status:status,p_note:note},true),
+ confirmAppointment:(id,start,duration,address,zone,verified,followup)=>rpc('studio_confirm_appointment',{p_request:id,p_start:start,p_duration:duration,p_address:address,p_zone:zone,p_verified:verified,p_followup:followup},true),
+ arrivalLink:(id,token)=>rpc('studio_arrival_link',{p_appointment:id,p_token:token},true),
+ arrivalPreview:token=>rpc('studio_arrival_preview',{p_token:token}),
+ arrivalSign:(token,name,checks,review,version)=>rpc('studio_arrival_sign',{p_token:token,p_name:name,p_checks:checks,p_review:review,p_version:version}),
+ checkConsent:id=>rpc('studio_check_consent',{p_appointment:id},true),
+ finishAppointment:(id,status)=>rpc('studio_finish_appointment',{p_appointment:id,p_status:status},true),
  submit:body=>rpc('studio_submit',body)
  };
 }
