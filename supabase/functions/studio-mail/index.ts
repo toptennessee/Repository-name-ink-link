@@ -10,7 +10,7 @@ Deno.serve(async(req:Request)=>{
  const secret=env("STUDIO_WORKER_SECRET"),key=env("RESEND_API_KEY"),from=env("STUDIO_MAIL_FROM"),url=env("SUPABASE_URL"),service=env("SUPABASE_SERVICE_ROLE_KEY");
  if(!secret||!key||!from||!url||!service)return json({configured:false},503);
  if(!equal(req.headers.get("x-studio-worker-secret")||"",secret))return json({error:"unauthorized"},401);
- const rpc=async(name:string,body:unknown={})=>{const r=await fetch(url+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw Error("database operation failed");return r.json()};
+ const rpc=async(name:string,body:unknown={})=>{const r=await fetch(url+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw Error("database operation failed");const result=await r.text();return result.trim()?JSON.parse(result):null};
  let count=0,failed=0;
  for(let i=0;i<8;i++){
   let job:any;
