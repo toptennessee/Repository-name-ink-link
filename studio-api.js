@@ -34,7 +34,7 @@ function client(c,fetcher=root.fetch.bind(root)){
  return {cfg,token:v=>{token=v||''}, signIn:(email,password)=>call('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}}),
  signUp:(email,password,redirect)=>call('/auth/v1/signup?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:{email,password}}),
  logout:()=>call('/auth/v1/logout',{method:'POST',auth:true}),user:()=>call('/auth/v1/user',{auth:true}),
- artist:async(slug)=>(await get('studio_artists',{handle:'eq.'+slug,published:'eq.true',select:'*'}))[0],
+ artist:async(slug)=>(await get('studio_artists',{handle:'eq.'+slug,published:'eq.true',select:'id,handle,display_name,bio,styles,palette,coverup_policy,minimum_amount,currency,booking_note,prep_aftercare,published'}))[0],
  own:async(id)=>(await get('studio_artists',{id:'eq.'+id,select:'*'},true))[0],
  flashes:(id,auth=false)=>get('studio_flash',{artist_id:'eq.'+id,select:'*',order:'title.asc'},auth),
  requests:id=>get('studio_requests',{artist_id:'eq.'+id,select:'*,studio_decisions(*),studio_appointments(*,studio_consents(*),studio_mail_queue(*))',order:'created_at.desc',limit:'100'},true),

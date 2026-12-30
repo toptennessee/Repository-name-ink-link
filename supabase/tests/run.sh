@@ -23,3 +23,5 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/cycle05.sql
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261230_cycle05_push.sql
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261230_cycle05_push_late_optin.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/cycle05_push.sql
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261230_recalibrate_profile_privacy.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/recalibration.sql

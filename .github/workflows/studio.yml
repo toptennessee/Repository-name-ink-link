@@ -41,5 +41,5 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: node --test studio-api.test.cjs
       - run: node --test studio-calendar.test.cjs
-      - run: node --test studio-push.test.cjs site-access.test.cjs
+      - run: node --test studio-push.test.cjs site-access.test.cjs studio-cache.test.cjs
       - run: node studio-flow.test.cjs

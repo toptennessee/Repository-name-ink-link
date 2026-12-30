@@ -2642,7 +2642,7 @@ window.addEventListener('beforeunload',event=>{
 setDraftBusy(true)
 const initialDraftReady=refreshDraftActions().finally(()=>setDraftBusy(false))
 if(studioRouteKey){
- const entry=document.createElement("script");entry.src="studio-bridge.js?v=051";document.head.append(entry)
+ const entry=document.createElement("script");entry.src="studio-bridge.js?v=audit1";document.head.append(entry)
 }
 
 if(typeof navigator!=="undefined" && typeof location!=="undefined"){if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register(new URL("sw.js",location.href),{scope:"./",updateViaCache:"none"}).catch(()=>{});}

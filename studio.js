@@ -155,7 +155,7 @@
   for(const r of upcoming){const a=first(r.studio_appointments);list.append(link(new Date(a.starts_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',timeZone:a.time_zone})+' · '+(r.client_name||'Appointment')+(first(a.studio_consents)?' · arrival form complete':''),'#request-'+r.id));}
   const push=$('artistPush');
   if(push&&!push.children.length&&window.INK_STUDIO_CONFIG?.vapidPublicKey&&window.InkPush?.supported())push.append(btn('Enable lock-screen alerts',async()=>{await InkPush.subscribe(api,null,window.INK_STUDIO_CONFIG.vapidPublicKey);status('Alerts enabled on this device.')}),btn('Turn off alerts',async()=>{await InkPush.unsubscribe(api,null);status('Alerts disabled.')}));
-  const guide=$('artistInstall');if(guide)guide.textContent=window.InkInstall?.standalone()?'Installed on this device.':window.InkInstall?.guide()||'';
+  const guide=$('artistInstall');if(guide)guide.textContent=window.InkInstall?.standalone()?'Installed on this device.':window.InkPush?.supported()?'Alerts are optional.':'Install Ink Link to enable alerts on supported devices.';
  }
  let nav=$('dashboard').querySelector('.studio-nav');
  function selectTab(id){
