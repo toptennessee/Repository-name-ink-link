@@ -1,0 +1,40 @@
+'use strict';
+(()=>{
+ const $=id=>document.getElementById(id),hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join(''),key='ink-link-private-pass-v1',valid=t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t),p=new URLSearchParams(location.hash.slice(1));
+ let token=p.get('pass');if(token===null){try{token=localStorage.getItem(key)}catch{}}
+ if(valid(token)){try{localStorage.setItem(key,token)}catch{}}
+ // Fragments never reach the host; remove from active URL after reading, preserve explicit copy action.
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+ const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG),api=cfg?S.client(cfg):null;
+ const elem=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt||'';if(cls)e.className=cls;return e};
+ const link=(txt,url)=>{const e=elem('a',txt);e.href=url;return e};
+ const action=(txt,fn)=>{const e=elem('button',txt);e.type='button';e.onclick=async()=>{e.disabled=true;try{await fn()}catch(err){$('passStatus').textContent=err.message||'Unable to complete action.'}finally{e.disabled=false}};return e};
+ let busy=false,timer;
+ async function update(){if(busy||!valid(token)||!api)return;busy=true;try{
+  const data=await api.passView(token);
+  if(!data)throw Error('Pass unavailable.');
+  $('passCard').hidden=false;$('passArtist').textContent=data.artist;
+  const a=data.appointment,d=data.decision,st=a?.status;
+  const labels=['Request submitted',d==='declined'?'Request declined':d==='discussing'?'Discussing with artist':'Design accepted',st==='cancelled'?'Appointment cancelled':'Appointment confirmed','Arrival consent signed','Session complete · aftercare'];
+  const completed=[true,d==='accepted',!!a&&st!=='cancelled',!!a?.signed,st==='completed'];
+  let current=d==='declined'||d==='discussing'?1:st==='cancelled'?2:completed.lastIndexOf(true);
+  $('passTimeline').replaceChildren(...labels.map((v,i)=>{const e=elem('li',v,completed[i]?'done':'');if(i===current)e.setAttribute('aria-current','step');return e}));
+  const box=$('passAppointment');box.replaceChildren();
+  if(a){
+   box.append(elem('h3',st==='cancelled'?'Cancelled session':'Session details'),elem('p',new Date(a.starts_at).toLocaleString(undefined,{timeZone:a.time_zone,timeZoneName:'short'})+' · '+a.duration_minutes+' min'),elem('p',a.address));
+   if(st==='confirmed'){
+    box.append(action('Download calendar (.ics)',()=>{const u=URL.createObjectURL(new Blob([InkCalendar.calendar(a)],{type:'text/calendar;charset=utf-8'})),e=link('Calendar file',u);e.download='ink-link-appointment.ics';document.body.append(e);e.click();e.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}));
+    box.append(elem('h3','Preparation'),elem('p',a.prep||'Ask your artist for preparation instructions.'));
+    if(a.arrival_ready)box.append(action('Check in & sign arrival consent',async()=>{const t=hex();await api.passArrival(token,t);location.href='arrival.html#arrival='+t}));
+    else if(!a.signed)box.append(elem('p','Arrival form opens two hours before your appointment.','hint'));
+   }
+   if(st==='completed')box.append(elem('h3','Aftercare'),elem('p',a.aftercare||'Ask your artist for their written aftercare instructions.'));
+  }
+  $('passStatus').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 20 seconds while open.';
+ }catch(e){$('passCard').hidden=true;$('passStatus').textContent='Unable to open this pass. Check your connection or private link.'}finally{busy=false}}
+ $('copyPass').onclick=async()=>{if(!valid(token))return;const u=new URL('pass.html',location.href);u.hash='pass='+token;try{await navigator.clipboard.writeText(u.href);$('passStatus').textContent='Private link copied.'}catch{$('passStatus').textContent='Clipboard unavailable. Use your original private link.'}};
+ $('refreshPass').onclick=update;$('forgetPass').onclick=()=>{if(!confirm('Forget this pass on this device? Keep a private copy of its link first.'))return;try{localStorage.removeItem(key)}catch{}token=null;clearInterval(timer);$('passCard').hidden=true;$('passStatus').textContent='Pass forgotten on this device.'};
+ $('installGuide').textContent=InkInstall.standalone()?'Ink Link is running as an installed app.':InkInstall.guide();
+ if(!valid(token)||!api){$('passStatus').textContent='Open the private pass link from your request receipt. No account is required.';return}
+ update();timer=setInterval(()=>{if(!document.hidden)update()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+})();

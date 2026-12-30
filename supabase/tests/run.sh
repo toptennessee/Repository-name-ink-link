@@ -18,3 +18,5 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/assertions.sql
 echo 'PostgreSQL: atomic exclusive race, repeatable, idempotency, RLS, decision and expiry passed'
 psql -v ON_ERROR_STOP=1 -f supabase/tests/cycle03.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/cycle04.sql
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261230_cycle05.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/cycle05.sql

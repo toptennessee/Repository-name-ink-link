@@ -8,7 +8,7 @@
  const banner=document.createElement('div');banner.className='flow-panel';banner.id='studioBridgeBanner';banner.textContent='Loading selected artist…';document.querySelector('#requestCard').before(banner);
  const fallback=message=>{banner.textContent=message+' You can still use Send Brief or Copy Text in the original planner.';box.hidden=true;};
  try{
- await getScript('studio-config.js');await getScript('studio-api.js?v=cycle04-1');
+ await getScript('studio-config.js');await getScript('studio-api.js?v=cycle05');
  const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG);if(!cfg){fallback('Studio is not connected.');return}
  const params=new URLSearchParams(location.search),slug=params.get('studio_profile'),fid=params.get('studio_flash'),api=S.client(cfg);
  if(!S.handle(slug)||(fid!==null&&!S.isId(fid))){fallback('Studio link is invalid.');return}
@@ -80,14 +80,17 @@
  const consent=document.createElement('label'),checkBox=document.createElement('input');checkBox.type='checkbox';checkBox.required=true;checkBox.id='studioShareConsent';consent.append(checkBox,document.createTextNode(' I agree to send the current brief, original reference photos and marked copies to this artist. Originals may contain location metadata. This is a request, not an appointment.'));
  const submit=document.createElement('button');submit.type='submit';submit.className='primary';submit.textContent='Submit request';
  form.append(cl,nameLabel,emailLabel,updateLabel,consent,trap,submit);box.append(form);box.hidden=false;
- let submissionId=S.uuid(),pending=false,attempt=null;
+ let submissionId=S.uuid(),pending=false,attempt=null,passToken=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
  form.onsubmit=async e=>{e.preventDefault();if(pending||!currentMessageText||referenceState.loading)return;if(trap.value){status.textContent='Unable to submit.';return}if(window.studioConstraintIssue?.()){status.textContent=window.studioConstraintIssue();return}pending=true;submit.disabled=true;status.textContent='Preparing your request…';
   try{if(!attempt){const req=studioReviewedRequest;const message=currentMessageText;const full=currentBriefText;const contactSnapshot=contact.value;const files=await S.encodeFiles(referenceState.items.slice());
-   const payload={message,full,structured:req,contact:{name:name.value.trim()||null,email:email.value.trim()||null,appointment_updates:updates.checked},flash:f?{id:f.id,revision:f.revision??1,title:f.title,suggested_size:f.suggested_size,style:f.style,notes:f.notes,image_path:f.image_path}:null};
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(passToken))),b=>b.toString(16).padStart(2,'0')).join('');
+   const payload={_pass_hash:digest,message,full,structured:req,contact:{name:name.value.trim()||null,email:email.value.trim()||null,appointment_updates:updates.checked},flash:f?{id:f.id,revision:f.revision??1,title:f.title,suggested_size:f.suggested_size,style:f.style,notes:f.notes,image_path:f.image_path}:null};
    attempt={p_artist:a.id,p_flash:f?.id||null,p_submission:submissionId,p_brief:payload,p_contact:contactSnapshot,p_files:files};}
    const id=await api.submit(attempt);
    if(!S.isId(id))throw Error('Could not confirm request receipt. Retry with the same form.');
    status.textContent='Request received. '+(f?.availability_type==='exclusive'?'The design is on hold pending artist review. ':'')+'No appointment is booked. Receipt: '+id;form.hidden=true;
+   const passURL=new URL('pass.html',location.href);passURL.hash='pass='+passToken;try{localStorage.setItem('ink-link-private-pass-v1',passToken)}catch{}
+   const open=document.createElement('a');open.href=passURL.href;open.className='primary';open.textContent='Open your private tattoo pass';box.append(open);
   }catch(e){status.textContent=e.message+' Your draft remains here. '+(attempt?'Retry sends the same captured request (to prevent duplicate submissions). To change it, save your draft and reload. ':'')+'Or use Send Brief.';submit.disabled=false}finally{pending=false}
  };
  if(f&&S.effectiveStatus(f)!=='available'){status.textContent='This design is no longer available for new requests. Send Brief is still available for discussion.';form.hidden=true}

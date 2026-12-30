@@ -136,7 +136,7 @@
   }
  }
  function requestCard(r){
-  const d=Array.isArray(r.studio_decisions)?r.studio_decisions[0]:r.studio_decisions||{},n=el('article',undefined,'request');
+  const d=Array.isArray(r.studio_decisions)?r.studio_decisions[0]:r.studio_decisions||{},n=el('article',undefined,'request');n.id='request-'+r.id;
   n.append(el('p',(d.status==='accepted'?'Design accepted · appointment '+(d.appointment_status||'unscheduled'):d.status==='discussing'?'Discussing':d.status==='declined'?'Declined':'Pending review')+' · '+new Date(r.created_at).toLocaleString(),'state'),el('h3',r.flash_id?'Flash request':'Custom request'),el('p','Contact: '+r.contact_info),el('pre',r.brief_payload.message||'Brief unavailable'));
   if(r.client_email)n.append(el('p','Appointment email: '+r.client_email+(r.updates_consented_at?' · updates allowed':' · no update consent')));
   const details=el('details'),summary=el('summary','Structured request');details.append(summary,el('pre',JSON.stringify(r.brief_payload,null,2)));n.append(details);
@@ -146,7 +146,17 @@
   if(d.status!=='declined'&&!['confirmed','completed'].includes(d.appointment_status)){const note=el('textarea');note.setAttribute('aria-label','Artist decision note');note.maxLength=1000;note.value=d.artist_note||'';const actions=el('div',undefined,'actions');for(const [label,state] of (d.status==='accepted'?[['Release','declined']]:[['Accept','accepted'],['Discuss','discussing'],['Decline','declined']]))actions.append(btn(label,async()=>{await api.decide(r.id,state,note.value);await refresh();status('Decision saved. No message sent automatically.')}));n.append(note,actions)}
   return n;
  }
- async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(requestCard));if(!fs.length)$('ownFlash').append(el('p','Your flash designs will appear here.','hint'));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}
+ async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(requestCard));renderToday(rs);if(!fs.length)$('ownFlash').append(el('p','Your flash designs will appear here.','hint'));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}
+ function renderToday(rs){
+  const list=$('todayItems');if(!list)return;
+  const pending=rs.filter(r=>['pending','discussing'].includes(first(r.studio_decisions)?.status));
+  const upcoming=rs.filter(r=>{const a=first(r.studio_appointments);return a?.status==='confirmed'&&new Date(a.starts_at).toLocaleDateString()===new Date().toLocaleDateString()});
+  list.replaceChildren(el('p',pending.length+' requests awaiting review · '+upcoming.length+' sessions today'));
+  for(const r of upcoming){const a=first(r.studio_appointments);list.append(link(new Date(a.starts_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' · '+(r.client_name||'Appointment')+(first(a.studio_consents)?' · consent signed':''),'#request-'+r.id));}
+  const guide=$('artistInstall');if(guide)guide.textContent=window.InkInstall?.standalone()?'Installed on this device.':window.InkInstall?.guide()||'';
+ }
+ let nav=$('dashboard').querySelector('.studio-nav');
+ if(nav)nav.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;for(const x of nav.querySelectorAll('a'))x.removeAttribute('aria-current');a.setAttribute('aria-current','page')});
  $('refresh').onclick=()=>run($('refresh'),refresh);
  $('signout').onclick=()=>run($('signout'),async()=>{try{await api.logout()}finally{api.token('');store('');user=profile=null;$('requests').replaceChildren();$('ownFlash').replaceChildren();show('authView');status('Signed out.')}})
  $('authForm').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await api.signIn($('email').value,$('password').value);$('password').value='';await enter(r.access_token)})}
