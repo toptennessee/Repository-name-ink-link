@@ -18,4 +18,9 @@ select set_config('request.jwt.claim.sub','a217cb67-707a-44d5-8777-670f466fc211'
 select public.studio_decide((select id from public.studio_requests where submission_id='a217cb67-707a-44d5-8777-670f466fc212'),'accepted','Synthetic');
 select public.studio_confirm_appointment((select id from public.studio_requests where submission_id='a217cb67-707a-44d5-8777-670f466fc212'),now()+interval '26 hours',60,'Synthetic address','America/Chicago',false,false);
 do $$begin if (select count(*) from public.studio_push_queue q join public.studio_requests r on r.id=q.request_id where r.submission_id='a217cb67-707a-44d5-8777-670f466fc212')<>5 then raise exception 'Expected five events';end if;end$$;
+select set_config('request.jwt.claim.sub','',true);
+set local role anon;
+select public.studio_push_register(repeat('a',64),'https://web.push.apple.com/ink-link-synthetic-client-late',repeat('E',87),repeat('F',22));
+reset role;
+do $$begin if (select count(*) from public.studio_push_queue q join public.studio_requests r on r.id=q.request_id where r.submission_id='a217cb67-707a-44d5-8777-670f466fc212')<>7 then raise exception 'Expected seven events after late opt-in';end if;end$$;
 rollback;

@@ -33,12 +33,13 @@
   $('passStatus').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 20 seconds while open.';
  }catch(e){$('passCard').hidden=true;$('passStatus').textContent='Unable to open this pass. Check your connection or private link.'}finally{busy=false}}
  $('copyPass').onclick=async()=>{if(!valid(token))return;const u=new URL('pass.html',location.href);u.hash='pass='+token;try{await navigator.clipboard.writeText(u.href);$('passStatus').textContent='Private link copied.'}catch{$('passStatus').textContent='Clipboard unavailable. Use your original private link.'}};
- $('refreshPass').onclick=update;$('forgetPass').onclick=()=>{if(!confirm('Forget this pass on this device? Keep a private copy of its link first.'))return;try{localStorage.removeItem(key)}catch{}token=null;clearInterval(timer);$('passCard').hidden=true;$('passStatus').textContent='Pass forgotten on this device.'};
+ $('refreshPass').onclick=update;$('forgetPass').onclick=async()=>{if(!confirm('Forget this pass on this device? Keep a private copy of its link first.'))return;try{if(valid(token)&&api&&window.InkPush?.supported())await InkPush.unsubscribe(api,token)}catch{$('passStatus').textContent='Could not disable alerts. Try again while connected before forgetting the pass.';return}try{localStorage.removeItem(key)}catch{}token=null;clearInterval(timer);$('passCard').hidden=true;$('openSavedPass').hidden=false;$('passStatus').textContent='Pass forgotten on this device.'};
  $('installGuide').textContent=InkInstall.standalone()?'Ink Link is running as an installed app.':InkInstall.guide();
  if(valid(token)&&api&&window.INK_STUDIO_CONFIG?.vapidPublicKey&&window.InkPush?.supported()){
   $('pushFallback').textContent='Alerts are optional and may be delayed or denied. Keep your calendar and private pass.';
   $('clientPush').append(action('Enable lock-screen alerts',async()=>{await InkPush.subscribe(api,token,window.INK_STUDIO_CONFIG.vapidPublicKey);$('passStatus').textContent='Alerts enabled on this device.'}),action('Turn off alerts',async()=>{await InkPush.unsubscribe(api,token);$('passStatus').textContent='Alerts disabled.'}));
  }
- if(!valid(token)||!api){$('passStatus').textContent='Open the private pass link from your request receipt. No account is required.';return}
+ $('openSavedPass').onsubmit=e=>{e.preventDefault();try{const u=new URL($('savedPassLink').value),expected=new URL('pass.html',location.href),t=new URLSearchParams(u.hash.slice(1)).get('pass');if(u.origin!==expected.origin||u.pathname!==expected.pathname||!valid(t))throw Error();try{localStorage.setItem(key,t)}catch{}location.hash='pass='+t;location.reload()}catch{$('passStatus').textContent='Paste the private Ink Link pass URL from your receipt.'}};
+ if(!valid(token)||!api){$('openSavedPass').hidden=false;$('passStatus').textContent='Open the private pass link from your request receipt. No account is required.';return}
  update();timer=setInterval(()=>{if(!document.hidden)update()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
 })();
