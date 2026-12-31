@@ -1,0 +1,12 @@
+# Public artist storefront · mobile polish
+
+Baseline: 99f2455859dbf91c71c1c37188e3d0b3530c66f8. No database changes or migrations.
+
+- Public profile routes (`studio.html?profile=...`, plus `?artist=...` alias) show the artist first, with no workspace header/navigation/install prompt. Footer links to the planner. Private artist workspace retains original navigation and installation.
+- One shared, mobile-first hero: modern system sans, optional logo/monogram and city, profile style tags, full-width CTA. Booking constraints are still available in a disclosure. Live database identity and pricing/availability remain authoritative.
+- Two-column flash grid comes before portfolio and pricing. Genuine flash keeps existing availability, detail, and request behavior. No fake availability or booking claims.
+- TENNSTABS preview includes two original AI-generated sample concepts (ram skull and candle lantern), explicitly marked as samples and only shown in the preview route; not tattoo photos, portfolio work or published flash. No fake city or price. The shared preview image is a compressed WebP of a generated two-panel design sheet; each panel is displayed separately using CSS.
+- `preview=1` opens a presentation-only draft; if authenticated, only the exact matching owner profile can display their own unpublished flash, with archive filtering. Anonymous preview uses public sample config and never queries private data. Config-only draft previews are public by link, not private; do not put private work in static configuration.
+- Draft custom/flash request links open the existing four-step planner in a separate preview context with a scoped draft key. No live studio bridge or share/copy action is available and Finish preview is a local-only confirmation. Even a combined preview and live route does not mount the submission bridge.
+- Studio profile gets a preview link for saved profiles without requiring publication. Existing published link and signed records remain intact.
+- Verification: 23 Node unit checks plus standalone draft, artist and budget logic locally. CI includes existing browser and database suites, owner-only unpublished flash, no live draft submission, draft hero typography, mobile two-column artwork above fold, live request routing, invalid/missing profiles, and separate production smoke markers. Physical iPhone and actual TENNSTABS artwork/booking activation still require the artist. Rollback: revert this frontend commit, no database rollback.
