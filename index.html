@@ -4,6 +4,14 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"/>
 <title>Ink Link</title>
+<script>
+// Classify the entry before the first paint. The actual selection is verified later.
+(()=>{const p=new URLSearchParams(location.search),valid=h=>/^[a-z0-9][a-z0-9._-]{1,39}$/.test(h||'');
+ const preview=valid(p.get('preview_artist')),studio=!preview&&valid(p.get('studio_profile'));
+ if(preview||studio)document.documentElement.classList.add('artist-context-route');
+ if((preview&&p.has('preview_flash'))||(studio&&p.has('studio_flash')))document.documentElement.classList.add('selected-flash-pending');
+})();
+</script>
 <style>
 :root{
   --bg:#0b0b0c;--panel:#151516;--ink:#f5f4f0;--muted:#b8b5b0;
@@ -425,6 +433,12 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 #savedPassBanner[hidden],#navPassLink[hidden]{display:none!important}
 .selected-flash-card{display:flex;align-items:center;gap:14px;margin:10px 0}.selected-flash-card img{width:100px;height:112px;object-fit:contain;background:#fff;border-radius:8px;flex-shrink:0}.selected-flash-card p{margin:4px 0;font-size:13px;color:var(--muted)}
 .artist-draft-preview #share,.artist-draft-preview #copy,.artist-draft-preview #manualCopy,.artist-draft-preview #artistEntry,.artist-draft-preview .site-access,.artist-draft-preview #savedPassBanner,.artist-draft-preview #artistGeneralLink{display:none!important}.artist-draft-preview #draftPreviewBanner{margin:10px 0}.artist-draft-preview #previewComplete{width:100%}
+/* Keep artist-context navigation inside the active request and never paint generic fields on a flash entry. */
+.artist-context-route .site-access,.artist-context-route #artistEntry,.artist-context-route #artistGeneralLink{display:none!important}
+.artist-context-route:not(.artist-request-sent) #savedPassBanner{display:none!important}
+#flashEntryGate{display:none}
+.selected-flash-pending #flashEntryGate{display:block}
+.selected-flash-pending #requestCard,.selected-flash-pending #formSteps,.selected-flash-pending #draftTools,.selected-flash-pending #artistContextBanner,.selected-flash-pending #draftPreviewBanner,.selected-flash-pending #studioBridgeBanner,.selected-flash-pending #artistLinkWarning{display:none!important}
 </style>
 <meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="site-access.js?v=051"></script></head>
 <body>
@@ -440,6 +454,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 </div>
 <nav id="formSteps" aria-label="Plan your tattoo"><button>01 idea</button><button>02 place</button><button>03 design</button><button>04 review</button></nav></header><main class="wrap" id="mainContent">
 
+<section id="flashEntryGate" class="flow-panel" aria-live="polite"><strong>Opening your selected flash…</strong><p id="flashEntryStatus">Loading the artist and design before you choose placement.</p><a id="flashEntryBack" hidden>Back to artist page</a></section>
 <section id="draftPreviewBanner" class="flow-panel" hidden><strong>Draft request preview</strong><p id="draftPreviewDescription" class="hint">You can test the full planner. No request will be sent.</p><a id="draftPreviewBack">Back to artist preview</a></section>
 <section id="artistContextBanner" class="flow-panel" hidden aria-labelledby="artistContextTitle">
 <h2 id="artistContextTitle"></h2><ul id="artistRules"></ul><p class="hint" id="artistContextNote"></p>
@@ -2668,6 +2683,18 @@ window.addEventListener('beforeunload',event=>{
 })
 setDraftBusy(true)
 const initialDraftReady=refreshDraftActions().finally(()=>setDraftBusy(false))
+const flashEntryPending=()=>document.documentElement.classList.contains('selected-flash-pending');
+function finishFlashEntry(){if(!flashEntryPending())return;document.documentElement.classList.remove('selected-flash-pending');syncDockHeight();const heading=screens[step].querySelector('h2,h3');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}
+function failFlashEntry(message){
+ if(!flashEntryPending())return;
+ $('flashEntryGate').querySelector('strong').textContent='Unable to open this flash';
+ $('flashEntryStatus').textContent=message+' Return to the artist page and select an available design.';
+}
+if(flashEntryPending()){
+ const back=$('flashEntryBack');const h=isArtistDraftPreview?previewArtist:studioRouteParams.get('studio_profile');
+ back.href='studio.html?profile='+encodeURIComponent(h)+(isArtistDraftPreview?'&preview=1':'');back.hidden=false;
+}
+
 // Both live and draft flash routes use the same selected-design presentation.
 function configureSelectedFlash(f){
  window.selectedFlashContext={title:f.title,...(f.id?{id:f.id}:{}),preview:!!f.preview};
@@ -2700,6 +2727,7 @@ async function startSelectedFlash(f,{attach,applyLocks,available=true}={}){
  }
  if(attach&&!storedDraftId&&!referenceState.items.length)await attach();
  check();
+ finishFlashEntry();
 }
 function flashImageCard(container,title,source){
  const card=document.createElement('div');card.className='selected-flash-card';
@@ -2709,7 +2737,7 @@ function flashImageCard(container,title,source){
  meta.append(note);card.append(img,meta);container.append(card);return card;
 }
 async function prepareDraftFlash(){
- const title=previewParams.get('preview_flash');if(!isArtistDraftPreview||!title||title.length>100||/[\u0000-\u001f\u007f]/.test(title))return;
+ const title=previewParams.get('preview_flash');if(!isArtistDraftPreview||!title||title.length>100||/[\u0000-\u001f\u007f]/.test(title)){failFlashEntry('The selected design link is invalid.');return;}
  const loadScript=src=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=reject;document.head.append(script)});
  const banner=$('draftPreviewBanner'),status=document.createElement('p');status.setAttribute('role','status');status.textContent='Loading selected artwork…';banner.append(status);
  try{
@@ -2736,10 +2764,10 @@ async function prepareDraftFlash(){
   flashImageCard(banner,title,canvas.toDataURL('image/png'));status.textContent='Selected sample artwork — preview only.';
   const attach=async()=>{if(blob.size>10*1024*1024)return;await addReferences([new File([blob],'preview-selected-flash.png',{type:'image/png'})]);if(referenceState.items.some(r=>r.file.name==='preview-selected-flash.png'))status.textContent='Selected artwork attached to this preview. No request will be sent.'};
   if(!storedDraftId&&!referenceState.items.length)await attach();check();
- }catch(e){status.textContent=window.selectedFlashContext?'Selected design is retained. The image copy could not load. Return to the artist preview to retry.':'Selected preview artwork could not be loaded. Return to the artist preview and choose the design again.';}
+ }catch(e){if(!window.selectedFlashContext)failFlashEntry('Selected preview artwork could not be loaded.');status.textContent=window.selectedFlashContext?'Selected design is retained. The image copy could not load. Return to the artist preview to retry.':'Selected preview artwork could not be loaded. Return to the artist preview and choose the design again.';}
 }
 if(studioRouteKey){
- const entry=document.createElement("script");entry.src="studio-bridge.js?v=flash1";document.head.append(entry)
+ const entry=document.createElement("script");entry.src="studio-bridge.js?v=flash1";entry.onerror=()=>failFlashEntry("The request could not load.");document.head.append(entry)
 }else if(isArtistDraftPreview&&previewParams.has('preview_flash'))prepareDraftFlash();
 
 
