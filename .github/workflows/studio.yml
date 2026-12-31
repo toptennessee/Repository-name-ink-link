@@ -29,6 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash supabase/tests/run.sh
+      - if: github.event_name == 'pull_request'
+        run: node supabase/tests/pilot-packets.cjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -45,6 +47,8 @@ jobs:
       - run: node studio-flow.test.cjs
       - run: node --test artist-hub.test.cjs
       - run: node artist-hub-browser.test.cjs
+      - if: github.event_name == 'pull_request'
+        run: node pilot-onboarding.test.cjs
   production-smoke:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
