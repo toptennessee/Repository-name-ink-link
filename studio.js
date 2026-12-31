@@ -2,7 +2,7 @@
 (async()=>{
  const S=window.InkStudio,$=id=>document.getElementById(id),cfg=S.config(window.INK_STUDIO_CONFIG);
  const status=t=>{$('status').textContent=t},el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
- const show=id=>{for(const x of ['unconfigured','publicView','authView','dashboard'])$(x).hidden=x!==id};
+ const show=id=>{for(const x of ['unconfigured','publicView','authView','dashboard','studioLoading'])$(x).hidden=x!==id};
  const link=(text,url,cls)=>{const a=el('a',text,cls);a.href=url;return a};
  const btn=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=()=>run(b,fn);return b};
  async function run(control,fn){if(control.disabled)return;control.disabled=true;status('Working…');try{await fn();if($('status').textContent==='Working…')status('Ready.')}catch(e){status(e.message||'Studio unavailable. Try again.')}finally{control.disabled=false}}
@@ -10,7 +10,7 @@
  const portfolioKinds={healed:'Healed',fresh:'Fresh',practice:'Practice skin',design:'Past work / design'};
  async function galleryRows(a,auth=false){const rows=await api.portfolio(a.id,auth);return (await Promise.all(rows.map(async r=>{if(r.artist_id!==a.id)return null;try{return {...r,src:await api.portfolioURL(r.image_path,auth)}}catch(e){if(auth)throw e;return null}}))).filter(Boolean)}
  function publicPortfolio(items,container){if(!items.length)return;const section=container.querySelector('.hub-section:has(.hub-gallery)')||el('section',undefined,'hub-section');let grid=section.querySelector('.hub-gallery');if(!grid){grid=el('div',undefined,'hub-gallery');section.append(el('h2','Portfolio'),grid);container.append(section)}for(const item of items){const figure=el('figure'),image=el('img');image.src=item.src;image.alt=item.caption||portfolioKinds[item.kind];image.loading='eager';figure.append(image,el('figcaption',[item.caption,portfolioKinds[item.kind]].filter(Boolean).join(' · ')));grid.append(figure)}}
- if(slug!==null){document.body.classList.add('public-artist');show('publicView')}
+ if(slug!==null){document.body.classList.add('public-artist');$('studioLoading').lastElementChild.textContent='Loading artist page…';}
  if(!cfg&&slug===null){show('unconfigured');return}
  const api=cfg?S.client(cfg):null;
  const img=(f,eager=false)=>{let i=el('img');i.alt=f.title;i.loading=eager?'eager':'lazy';i.src=api.image(f.image_path);return i};
@@ -76,7 +76,7 @@
     if(api)try{const token=sessionStorage.getItem('ink-studio-session:'+cfg.url);if(token){api.token(token);const user=await api.user();if(S.isId(user.id)){const profile=await api.own(user.id);if(profile?.id===user.id&&profile.handle===slug){a=profile;owned=await api.flashes(user.id,true);portfolio=await galleryRows(profile,true).catch(()=>[])}}}}catch{/* Public config-only preview remains available. */}finally{api.token('')}
     const c=await loadConfig();if(!a&&!c)throw Error('Artist configuration not found.');
     if(a?.published)notice.firstChild.textContent='Draft preview — live profile is already published. Preview requests are not sent.';
-    render(a||c,c);
+    render(a||c,c);show('publicView');
     if(owned){renderFlash(owned,a);publicPortfolio(portfolio,extras);return}
     $('flashFilter').parentElement.hidden=true;
     if(c?.previewFlash.length){
@@ -94,8 +94,8 @@
    const a=await api.artist(slug);if(!a)throw Error('Artist page is not published.');
    if(a.handle!==slug)throw Error('Artist identity mismatch.');
    // Artist identity, pricing rules, flash availability and request destination remain verified by the database.
-   render(a,await loadConfig());renderFlash(await api.flashes(a.id).catch(()=>null),a);publicPortfolio(await galleryRows(a).catch(()=>[]),extras);
-  }catch(e){extras.replaceChildren();heading.hidden=true;p.replaceChildren(el('h1',preview?'Artist preview unavailable':'Artist page unavailable'),el('p',preview?'Check the artist configuration and try again.':e.message),link('Continue with general intake','index.html','primary'))}
+   render(a,await loadConfig());show('publicView');renderFlash(await api.flashes(a.id).catch(()=>null),a);publicPortfolio(await galleryRows(a).catch(()=>[]),extras);
+  }catch(e){show('publicView');extras.replaceChildren();heading.hidden=true;p.replaceChildren(el('h1',preview?'Artist preview unavailable':'Artist page unavailable'),el('p',preview?'Check the artist configuration and try again.':e.message),link('Continue with general intake','index.html','primary'))}
   return;
  }
  for(const [v,t] of Object.entries(S.styles)){const l=el('label',undefined,'check'),i=el('input');i.type='checkbox';i.value=v;l.append(i,document.createTextNode(t));$('styles').append(l);const o=el('option',t);o.value=v;$('flashStyle').append(o)}
@@ -104,7 +104,7 @@
  $('studioState').onchange=()=>{$('consentReviewed').checked=false;stateGuide()};$('consentTerms').oninput=()=>{$('consentReviewed').checked=false};
  let user,profile;
  const sessionKey='ink-studio-session:'+cfg.url,store=v=>{try{if(v)sessionStorage.setItem(sessionKey,v);else sessionStorage.removeItem(sessionKey);window.dispatchEvent(new Event('ink-access-changed'))}catch{}};
- async function enter(token){api.token(token);user=await api.user();if(!S.isId(user.id))throw Error('Invalid artist session.');store(token);show('dashboard');profile=await api.own(user.id);loadProfile();selectTab(location.hash.startsWith('#request-')?'requestPanel':profile?'todayPanel':'profilePanel');await refresh()}
+ async function enter(token){show('studioLoading');try{api.token(token);user=await api.user();if(!S.isId(user.id))throw Error('Invalid artist session.');profile=await api.own(user.id);store(token);loadProfile();show('dashboard');selectTab(location.hash.startsWith('#request-')?'requestPanel':profile?'todayPanel':'profilePanel');await refresh()}catch(e){if($('dashboard').hidden){api.token('');store('');show('authView')}throw e}}
  function loadProfile(){
   const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare',''],['studioAddress','studio_address',''],['preCare','pre_care_content',''],['afterCare','aftercare_content',''],['studioState','studio_state',''],['consentTerms','consent_terms','']])$(id).value=a[k]??def;
   $('consentReviewed').checked=!!a.consent_reviewed;stateGuide();$('published').checked=!!a.published;for(const i of $('styles').querySelectorAll('input'))i.checked=a.styles?.includes(i.value)||false;
@@ -225,6 +225,6 @@
  $('signout').onclick=()=>run($('signout'),async()=>{try{if(window.InkPush?.supported())try{await InkPush.unsubscribe(api,null)}catch{}await api.logout()}finally{api.token('');store('');user=profile=null;$('requests').replaceChildren();$('ownFlash').replaceChildren();show('authView');status('Signed out.')}})
  $('authForm').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await api.signIn($('email').value,$('password').value);$('password').value='';await enter(r.access_token)})}
  $('register').onclick=()=>{if(!$('authForm').reportValidity())return;run($('register'),async()=>{const redirect=new URL('studio.html',location.href).href;const r=await api.signUp($('email').value,$('password').value,redirect);$('password').value='';if(r.access_token)await enter(r.access_token);else status('Check your email to confirm your account, then sign in.')})}
- show('authView');const hash=new URLSearchParams(location.hash.slice(1)),callback=hash.get('access_token');if(callback)history.replaceState(null,'',location.pathname+location.search);
- try{const token=callback||sessionStorage.getItem(sessionKey);if(token)await enter(token)}catch(e){api.token('');store('');show('authView');status('Could not resume session. Sign in again.')}
+ const hash=new URLSearchParams(location.hash.slice(1)),callback=hash.get('access_token');if(callback)history.replaceState(null,'',location.pathname+location.search);
+ try{const token=callback||sessionStorage.getItem(sessionKey);if(token)await enter(token);else show('authView')}catch(e){api.token('');store('');show('authView');status('Could not resume session. Sign in again.')}
 })();
