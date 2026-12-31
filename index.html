@@ -1381,6 +1381,10 @@ $('budgetAmount').oninput=()=>{
  $('budgetSlider').max=String(Math.max(5000,Math.ceil(n/50)*50));$('budgetSlider').step=n%50===0?'50':'.01';$('budgetSlider').value=String(Math.max(0,n))
  renderTerms();invalidate()
 }
+function isSelectedFlashAttachment(item){
+ const f=window.selectedFlashContext;if(!f||!item?.file?.name)return false;
+ return f.preview?item.file.name==='preview-selected-flash.png':!!f.id&&['jpg','png','webp'].some(ext=>item.file.name==='studio-flash-'+f.id+'.'+ext);
+}
 function selectedFlashIdea(){
  const note=$('idea').value.trim(),f=window.selectedFlashContext;
  if(!f)return note;
@@ -1513,7 +1517,7 @@ function getRequest(scope=check()){
     designSource:window.selectedFlashContext?'flash':$("designSource").value,
     coverUp:$("coverUp").value,
     paymentMethod:$("paymentMethod").value, urgency:$("urgency").value, targetDate:$('targetDate').value,
-    references:referenceState?referencePacket():'', referenceDetails:referenceState?referenceState.items.map(r=>({purpose:r.purpose,freedom:r.freedom,note:r.note,intentTags:[...(r.intentTags||[])],marked:!!r.markedFile})):[], scopePriority:$('budgetPriority').selectedOptions[0].textContent,
+    references:referenceState?referencePacket():'', referenceDetails:referenceState?referenceState.items.map(r=>({purpose:r.purpose,freedom:r.freedom,note:r.note,intentTags:[...(r.intentTags||[])],marked:!!r.markedFile,...(isSelectedFlashAttachment(r)?{selectedFlash:true}:{})})):[], scopePriority:$('budgetPriority').selectedOptions[0].textContent,
     suggestions:helperState?Object.entries(helperState.owned).filter(([field,entry])=>fieldValue(field)===entry.value).map(([field,entry])=>fieldLabel(field)+' from “'+entry.evidence+'”'):[],
     notes:$("notes").value.trim()
   };
@@ -1677,7 +1681,7 @@ function naturalList(items){
 }
 function compactReferences(items=[]){
  return items.map((r,i)=>{
-  const role=({placement:'Placement photo',coverup:'Existing tattoo to cover'})[r.purpose]||''
+  const role=r.selectedFlash?'Selected flash artwork':({placement:'Placement photo',coverup:'Existing tattoo to cover'})[r.purpose]||''
   const freedom=({close:'Keep key elements close to reference (artist to assess)',inspire:'Use as inspiration (artist designs original artwork)'})[r.freedom]||''
   const tags=(r.intentTags||[]).map(x=>REF_INTENT_TAGS[x]).filter(Boolean)
   const note=String(r.note||'').trim()
@@ -2060,7 +2064,7 @@ function referenceIntentText(r){
  return [tags.length?'Focus: '+tags.join(', '):'',r.freedom?'Design freedom: '+REF_FREEDOM[r.freedom]:''].filter(Boolean).join(' · ')
 }
 // End reference intent helpers.
-const refLabel=item=>({inspiration:'Design inspiration',placement:'Placement photo',coverup:'Existing tattoo to cover'})[item.purpose]
+const refLabel=item=>isSelectedFlashAttachment(item)?'Selected flash artwork':({inspiration:'Design inspiration',placement:'Placement photo',coverup:'Existing tattoo to cover'})[item.purpose]
 function referencePacket(){
  return referenceState.items.map((r,i)=>'Reference '+(i+1)+' · '+r.file.name+' · '+refLabel(r)+(r.note?' · Client wants '+r.note:'')+(referenceIntentText(r)?' · '+referenceIntentText(r):'')+(r.markedFile?' · Client-drawn placement guide (not measured): '+r.markedFile.name:'')).join('\n')
 }
@@ -2114,11 +2118,12 @@ function renderReferences(){
   const article=document.createElement('article'),head=document.createElement('div'),open=document.createElement('button'),img=new Image(),del=document.createElement('button')
   head.className='refHeader';open.type='button';open.className='referenceThumb';open.setAttribute('aria-label','Open reference '+(i+1))
   img.src=item.url;img.alt=item.note||'Reference '+(i+1);open.append(img);open.onclick=()=>openReference(item)
-  const text=document.createElement('span');text.textContent='Reference '+(i+1)
+  const selected=isSelectedFlashAttachment(item);const text=document.createElement('span');text.textContent=selected?'Selected flash artwork':'Reference '+(i+1)
   del.type='button';del.textContent='Remove';del.setAttribute('aria-label','Remove reference '+(i+1));del.onclick=()=>{
    referenceState.items=referenceState.items.filter(r=>r.id!==item.id)
    releaseReference(item);referencesChanged();renderReferences();$('referenceStatus').textContent='Reference removed.'
   };head.append(open,text,del);article.append(head)
+  if(selected){const hint=document.createElement('p');hint.className='hint';hint.textContent='Already selected. No reference instructions needed.';article.append(hint);list.append(article);continue}
   const label=document.createElement('label');label.textContent='Use this as'
   const role=document.createElement('select');role.setAttribute('aria-label','Purpose of reference '+(i+1))
   for(const [value,name] of [['inspiration','Design inspiration'],['placement','Placement photo'],['coverup','Existing tattoo to cover']])role.add(new Option(name,value))
@@ -2679,6 +2684,7 @@ function configureSelectedFlash(f){
  $('colorMode').parentElement.querySelector('label').textContent='Color preference (if adaptable)';
  $('notes').placeholder='Placement, fit, timing or any requested adjustment.';
  window.studioLockedFields=new Set([...(window.studioLockedFields||[]),'designSource','detail']);
+ renderReferences();
 }
 async function startSelectedFlash(f,{attach,applyLocks,available=true}={}){
  // Snapshot before the network attachment so we never jump steps over client edits.
