@@ -10,7 +10,7 @@ async function test(engine,opts,url){
  const browser=await engine.launch(engine===chromium&&process.env.INK_CHROMIUM_EXECUTABLE?{executablePath:process.env.INK_CHROMIUM_EXECUTABLE}:{});
  try{
  const ctx=await browser.newContext({...opts,serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];
- page.on('pageerror',err=>errors.push(err.message));
+ page.on('pageerror',err=>errors.push(err.message));page.on('dialog',dialog=>dialog.accept());
  let unblock,hit;const delayed=new Promise(r=>unblock=r),requested=new Promise(r=>hit=r);
  await page.route('**/artists/tennstabs/artist.json',async r=>{hit();await delayed;await r.continue()});
  const preview=url+'index.html?artist_v=1&artist=TENNSTABS&preview_artist=tennstabs&styles=blackwork%2Cillustrative&preview_flash=Ram+skull';
