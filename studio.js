@@ -26,7 +26,7 @@
   const state=el('p',availability(s)+' · '+type(f),'detail-state');meta.append(state);
   for(const line of S.flashContext(f,a.currency))meta.append(el('p',line));
   if(f.notes)meta.append(el('p',f.notes,'detail-notes'));
-  if(publicPage&&preview){meta.append(link('Preview flash request',H.previewURL(location.href,a,f.title),'primary'),el('p','Draft only. No request will be sent.','hint'))}
+  if(publicPage&&preview){const previewLink=new URL(H.previewURL(location.href,a,f.title));previewLink.searchParams.set('preview_flash_id',f.id);meta.append(link('Preview flash request',previewLink.href,'primary'),el('p','Draft only. No request will be sent.','hint'))}
   if(publicPage&&!preview&&s==='available'){
    meta.append(link('Request this flash',S.intakeURL(location.href,a,f),'primary'),el('p',f.availability_type==='exclusive'?'An exclusive design is held only after you submit your request; not a confirmed booking.':'This repeatable design can be requested by multiple clients.','hint'));
   }
