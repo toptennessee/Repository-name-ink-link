@@ -59,7 +59,10 @@ function hero({name,handle,bio,styles=[],city='',monogram='',logo='',href},doc=r
  identity.append(avatar,text);card.append(identity);
  if(styles.length){const tags=make('div',undefined,'artist-style-tags');for(const style of styles)tags.append(make('span',style));card.append(tags)}
  if(bio)card.append(make('p',bio,'artist-bio'));
- const cta=make('a','Request a Custom Tattoo','primary artist-cta');cta.href=href;card.append(cta);return card;
+ const paths=make('div',undefined,'artist-entry-paths');
+ const cta=make('a','Start a Custom Tattoo','primary artist-cta');cta.href=href;
+ const flash=make('a','Explore Available Flash','primary artist-cta');flash.href='#publicFlashHeading';
+ paths.append(cta,flash);card.append(paths);return card;
 }
 function previewURL(base,a,title){
  const u=new URL('index.html',base),p=u.searchParams;

@@ -80,7 +80,7 @@
     if(owned){renderFlash(owned,a);publicPortfolio(portfolio,extras);return}
     $('flashFilter').parentElement.hidden=true;
     if(c?.previewFlash.length){
-     heading.querySelector('h2').textContent='Flash designs';
+     heading.querySelector('h2').textContent='Flash designs · preview';
      const note=el('p','AI-generated sample concepts for layout preview only.','sample-note');heading.after(note);
      for(const f of c.previewFlash){
       const card=link('',H.previewURL(location.href,a||c,f.title),'sample-flash-card');
@@ -202,16 +202,30 @@
   if(d.status!=='declined'&&!['confirmed','completed'].includes(d.appointment_status)){const note=el('textarea');note.setAttribute('aria-label','Artist decision note');note.maxLength=1000;note.value=d.artist_note||'';const actions=el('div',undefined,'actions');for(const [label,state] of (d.status==='accepted'?[['Release','declined']]:[['Accept','accepted'],['Discuss','discussing'],['Decline','declined']]))actions.append(btn(label,async()=>{await api.decide(r.id,state,note.value);await refresh();status('Decision saved. The private client pass is updated; opted-in alerts may follow.')}));n.append(note,actions)}
   return n;
  }
- async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(r=>requestCard(r,fs)));renderToday(rs);const target=location.hash.match(/^#request-[0-9a-f-]{36}$/)?.[0];if(target){selectTab('requestPanel');document.getElementById(target.slice(1))?.scrollIntoView({block:'start'})}if(!fs.length)$('ownFlash').append(el('p','Your flash designs will appear here.','hint'));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}
- function renderToday(rs){
+ async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(r=>requestCard(r,fs)));renderToday(rs,fs);const target=location.hash.match(/^#request-[0-9a-f-]{36}$/)?.[0];if(target){selectTab('requestPanel');document.getElementById(target.slice(1))?.scrollIntoView({block:'start'})}if(!fs.length)$('ownFlash').append(el('p','Your flash designs will appear here.','hint'));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}
+ function renderToday(rs,fs){
   const list=$('todayItems');if(!list)return;
   const pending=rs.filter(r=>['pending','discussing'].includes(first(r.studio_decisions)?.status));
   const upcoming=rs.filter(r=>{const a=first(r.studio_appointments);return a?.status==='confirmed'&&new Date(a.starts_at).toLocaleDateString(undefined,{timeZone:a.time_zone})===new Date().toLocaleDateString(undefined,{timeZone:a.time_zone})});
-  list.replaceChildren(el('p',pending.length+' requests awaiting review · '+upcoming.length+' sessions today'));
-  for(const r of upcoming){const a=first(r.studio_appointments);list.append(link(new Date(a.starts_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',timeZone:a.time_zone})+' · '+(r.client_name||'Appointment')+(first(a.studio_consents)?' · arrival form complete':''),'#request-'+r.id));}
+  list.replaceChildren();
+  const summary=el('p',pending.length+' awaiting review · '+upcoming.length+' sessions today','hint');list.append(summary);
+  if(pending.length){
+   const queue=el('section',undefined,'today-queue');queue.append(el('h3','Awaiting review'));
+   for(const r of pending.slice(0,6)){
+    const d=first(r.studio_decisions),f=fs.find(f=>f.id===r.flash_id&&f.artist_id===user.id);
+    const a=link('','#request-'+r.id,'today-request'),title=el('div',undefined,'today-title');
+    if(f){const photo=img(f);photo.alt='';a.append(photo)}
+    title.append(el('strong',f?.title||(r.flash_id?'Flash request':'Custom tattoo')),el('small',new Date(r.created_at).toLocaleDateString(undefined,{month:'short',day:'numeric'})));
+    a.append(title,el('span',d?.status==='discussing'?'Discussing':'Requested','today-stamp'));queue.append(a);
+   }list.append(queue);
+  }
+  if(upcoming.length){const sessions=el('section',undefined,'today-queue');sessions.append(el('h3','Sessions today'));
+   for(const r of upcoming){const a=first(r.studio_appointments);sessions.append(link(new Date(a.starts_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',timeZone:a.time_zone})+' · '+(r.client_name||'Appointment')+(first(a.studio_consents)?' · arrival form complete':''),'#request-'+r.id));}
+   list.append(sessions);
+  }
+  if(fs.length){const gallery=el('section',undefined,'today-flash');gallery.append(el('h3','Your flash'));const grid=el('div',undefined,'today-art-grid');for(const f of fs.filter(f=>f.status!=='archived').slice(0,6)){const a=btn('',()=>openDetail(f,profile,false));a.className='today-art';a.setAttribute('aria-label','View studio flash: '+f.title);a.append(img(f));grid.append(a)}if(grid.children.length){gallery.append(grid);list.append(gallery)}}
   const push=$('artistPush');
   if(push&&!push.children.length&&window.INK_STUDIO_CONFIG?.vapidPublicKey&&window.InkPush?.supported())push.append(btn('Enable lock-screen alerts',async()=>{await InkPush.subscribe(api,null,window.INK_STUDIO_CONFIG.vapidPublicKey);status('Alerts enabled on this device.')}),btn('Turn off alerts',async()=>{await InkPush.unsubscribe(api,null);status('Alerts disabled.')}));
-  const guide=$('artistInstall');if(guide)guide.textContent=window.InkInstall?.standalone()?'Installed on this device.':window.InkPush?.supported()?'Alerts are optional.':'Install Ink Link to enable alerts on supported devices.';
  }
  let nav=$('dashboard').querySelector('.studio-nav');
  function selectTab(id){
@@ -222,7 +236,7 @@
  if(nav)nav.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();selectTab(a.hash.slice(1));if(location.hash)history.replaceState(null,'',location.pathname+location.search);if(matchMedia('(max-width:650px)').matches)window.scrollTo(0,0);else $(a.hash.slice(1))?.scrollIntoView({block:'start'})});
  $('todayItems').addEventListener('click',e=>{const a=e.target.closest('a');if(!a?.hash.startsWith('#request-'))return;e.preventDefault();selectTab('requestPanel');document.getElementById(a.hash.slice(1))?.scrollIntoView({block:'start'})});
  $('refresh').onclick=()=>run($('refresh'),refresh);
- $('signout').onclick=()=>run($('signout'),async()=>{try{if(window.InkPush?.supported())try{await InkPush.unsubscribe(api,null)}catch{}await api.logout()}finally{api.token('');store('');user=profile=null;$('requests').replaceChildren();$('ownFlash').replaceChildren();show('authView');status('Signed out.')}})
+ $('signout').onclick=()=>run($('signout'),async()=>{try{if(window.InkPush?.supported())try{await InkPush.unsubscribe(api,null)}catch{}await api.logout()}finally{api.token('');store('');user=profile=null;$('requests').replaceChildren();$('ownFlash').replaceChildren();$('todayItems').replaceChildren();show('authView');status('Signed out.')}})
  $('authForm').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await api.signIn($('email').value,$('password').value);$('password').value='';await enter(r.access_token)})}
  $('register').onclick=()=>{if(!$('authForm').reportValidity())return;run($('register'),async()=>{const redirect=new URL('studio.html',location.href).href;const r=await api.signUp($('email').value,$('password').value,redirect);$('password').value='';if(r.access_token)await enter(r.access_token);else status('Check your email to confirm your account, then sign in.')})}
  const hash=new URLSearchParams(location.hash.slice(1)),callback=hash.get('access_token');if(callback)history.replaceState(null,'',location.pathname+location.search);

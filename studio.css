@@ -112,3 +112,52 @@ header .brand span{font-weight:400;color:var(--muted)}
 #passStatus:empty{display:none}
 
 .ticket-art{display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere;font-weight:600;font-size:14px}.ticket-art img{width:64px;height:76px;object-fit:contain;border-radius:6px;background:#eae6dd;flex-shrink:0}.living-ticket .ticket-art img{width:96px;height:110px}
+
+/* Artwork-led canvas baseline. One palette and type scale across client and studio. */
+:root{--bg:#0b0b0c;--panel:#151516;--line:#343435;--bone:#f5f4f0;--muted:#b8b5b0;--accent:#f5f4f0}
+body.public-artist{--bg:#0b0b0c;--panel:#151516;--line:#343435;--bone:#f5f4f0;--muted:#b8b5b0;--accent:#f5f4f0}
+body,h1,h2,h3,#publicProfile h1{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,Arial,sans-serif}
+h1{font-weight:750;letter-spacing:-.045em}
+h2{letter-spacing:-.025em}
+header{border-color:var(--line);padding-top:calc(16px + env(safe-area-inset-top))}
+button,input,select,textarea,.primary{border-radius:7px}
+.primary{background:var(--bone);color:#0b0b0c}
+body.public-artist main{padding:24px clamp(16px,5vw,32px) 16px}
+.artist-hero{gap:14px;margin:0 0 28px}
+#publicProfile h1{font-size:clamp(32px,8vw,52px);letter-spacing:-.055em;font-weight:800}
+.artist-avatar{border-radius:7px;background:#222}
+.artist-style-tags{gap:0 10px}
+.artist-style-tags span{border:0;padding:0;background:none;color:var(--muted);font-weight:550}
+.artist-style-tags span+span::before{content:"· ";color:var(--muted)}
+.artist-entry-paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.artist-entry-paths .artist-cta{display:flex;align-items:center;justify-content:center;font-size:13px;min-height:56px;font-weight:700;border-radius:7px;line-height:1.25;padding:9px;text-align:center;white-space:normal;overflow-wrap:anywhere;height:100%;margin:0}
+body.public-artist #publicFlashHeading{border-top:1px solid var(--line);padding-top:16px;scroll-margin-top:16px}
+body.public-artist #publicFlash .tile,.sample-flash-card,.hub-gallery img{border-radius:4px}
+body.public-artist #publicFlash{gap:8px}
+.sample-flash-card{background:none;border:0}
+.sample-caption{padding:8px 0}
+#dashboard>.panel,#dashboard>form.panel{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:18px 0;margin:16px 0}
+#dashboard .section-head>div h1{margin-bottom:0}
+#todayItems .today-queue,#todayItems .today-flash{margin:22px 0}
+#todayItems .today-queue h3,#todayItems .today-flash h3{font-size:19px;margin:0 0 10px}
+#todayItems .today-request{display:flex;align-items:center;gap:10px;text-decoration:none;padding:12px 0;border-top:1px solid var(--line);min-height:60px;color:var(--bone)}
+.today-request img{width:56px;height:64px;object-fit:contain;background:#f5f4f0;border-radius:4px;flex-shrink:0}
+.today-title{display:grid;gap:3px;min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.3}
+.today-stamp{font-size:11px;color:#c7d4ba;flex-shrink:0}
+.today-art-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.today-art{border:0;background:#f5f4f0;aspect-ratio:1;min-height:0;padding:0;overflow:hidden;border-radius:4px}
+.today-art img{width:100%;height:100%;object-fit:contain;display:block}
+.studio-nav{background:var(--bg)}
+.studio-nav a{border-radius:0;color:var(--muted);font-size:13px}
+.studio-nav a[aria-current]{background:none;color:var(--bone);border-bottom:2px solid var(--bone)}
+.request{padding:20px 0}
+.request .panel{border-radius:7px;background:var(--panel)}
+#passList .wallet-card,.living-ticket{border-radius:8px;padding:18px}
+#passList .wallet-card{background:var(--panel);border-color:var(--line)}
+#passList .wallet-card .ticket-art img{width:76px;height:85px}
+.living-ticket .ticket-art{display:grid;gap:10px;margin:16px 0}
+.living-ticket .ticket-art img{width:100%;height:min(40vh,270px);object-fit:contain;background:#f5f4f0;max-height:270px}
+.living-ticket .ticket-art span{font-size:18px}
+.pass-main #passControls,.pass-empty{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:18px 0}
+.ticket-stamp{border-radius:4px;border-color:var(--line)}
+@media(max-width:350px){.artist-entry-paths .artist-cta{font-size:12px}}
