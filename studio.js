@@ -108,13 +108,23 @@
  function loadProfile(){
   const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare',''],['studioAddress','studio_address',''],['preCare','pre_care_content',''],['afterCare','aftercare_content',''],['studioState','studio_state',''],['consentTerms','consent_terms','']])$(id).value=a[k]??def;
   $('consentReviewed').checked=!!a.consent_reviewed;stateGuide();$('published').checked=!!a.published;for(const i of $('styles').querySelectorAll('input'))i.checked=a.styles?.includes(i.value)||false;
-  $('profileLink').hidden=!a.published;if(a.published){$('profileLink').href='studio.html?profile='+encodeURIComponent(a.handle)}
+  $('handle').readOnly=!!a.handle;
+  $('profileLink').hidden=$('shareProfile').hidden=!a.published;$('profileCopyFallback').hidden=true;$('profileCopyURL').value='';
+  $('profileLink').removeAttribute('href');if(a.published){$('profileLink').href='studio.html?profile='+encodeURIComponent(a.handle)}
   $('profilePreviewLink').hidden=!a.handle;if(a.handle)$('profilePreviewLink').href='studio.html?profile='+encodeURIComponent(a.handle)+'&preview=1';
  }
+ $('shareProfile').onclick=()=>run($('shareProfile'),async()=>{
+  if(!profile?.published)return;
+  const url=$('profileLink').href;
+  $('profileCopyFallback').hidden=true;
+  try{if(navigator.share){await navigator.share({title:profile.display_name,url});status('Profile shared.');return}}catch(e){if(e.name==='AbortError'){status('Ready.');return}}
+  try{await navigator.clipboard.writeText(url);status('Profile link copied.');return}catch{}
+  $('profileCopyFallback').hidden=false;$('profileCopyURL').value=url;$('profileCopyURL').focus();$('profileCopyURL').select();status('Select and copy your profile link.');
+ });
  function safePublic(v){if(/[\u0000-\u001f\u007f]/.test(v))throw Error('Use single-line public preferences.');return v.trim()}
  $('profilePanel').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{
   const prep=safePublic($('prep').value);if(/^[a-z][a-z0-9+.-]*:|^\/\//i.test(prep)){const u=new URL(prep);if(u.protocol!=='https:'||u.username||u.password)throw Error('Use a public HTTPS aftercare URL or plain note.')}
-  const a={id:user.id,handle:$('handle').value.trim(),display_name:safePublic($('displayName').value),bio:$('bio').value.trim(),styles:[...$('styles').querySelectorAll('input:checked')].map(i=>i.value),palette:$('palette').value,coverup_policy:$('coverups').value,minimum_amount:$('minimum').value?Number($('minimum').value):null,currency:$('currency').value,booking_note:safePublic($('booking').value),prep_aftercare:prep,studio_address:$('studioAddress').value.trim()||null,pre_care_content:$('preCare').value.trim()||null,aftercare_content:$('afterCare').value.trim()||null,studio_state:$('studioState').value||null,consent_terms:$('consentTerms').value.trim()||null,consent_reviewed:$('consentReviewed').checked&&!!$('studioState').value&&!!$('consentTerms').value.trim(),published:$('published').checked};
+  const a={id:user.id,handle:profile?.handle||$('handle').value.trim(),display_name:safePublic($('displayName').value),bio:$('bio').value.trim(),styles:[...$('styles').querySelectorAll('input:checked')].map(i=>i.value),palette:$('palette').value,coverup_policy:$('coverups').value,minimum_amount:$('minimum').value?Number($('minimum').value):null,currency:$('currency').value,booking_note:safePublic($('booking').value),prep_aftercare:prep,studio_address:$('studioAddress').value.trim()||null,pre_care_content:$('preCare').value.trim()||null,aftercare_content:$('afterCare').value.trim()||null,studio_state:$('studioState').value||null,consent_terms:$('consentTerms').value.trim()||null,consent_reviewed:$('consentReviewed').checked&&!!$('studioState').value&&!!$('consentTerms').value.trim(),published:$('published').checked};
   if(!S.handle(a.handle)||!a.display_name)throw Error('Enter a valid handle and display name.');
   await api.saveProfile(a);profile=await api.own(user.id);loadProfile();status('Profile saved.');await refresh();if($('dashboard').dataset.tab==='profilePanel')await refreshPortfolio();
  })}
