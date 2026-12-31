@@ -2767,7 +2767,7 @@ async function prepareDraftFlash(){
  }catch(e){if(!window.selectedFlashContext)failFlashEntry('Selected preview artwork could not be loaded.');status.textContent=window.selectedFlashContext?'Selected design is retained. The image copy could not load. Return to the artist preview to retry.':'Selected preview artwork could not be loaded. Return to the artist preview and choose the design again.';}
 }
 if(studioRouteKey){
- const entry=document.createElement("script");entry.src="studio-bridge.js?v=flash1";entry.onerror=()=>failFlashEntry("The request could not load.");document.head.append(entry)
+ const entry=document.createElement("script");entry.src="studio-bridge.js?v=wallet1";entry.onerror=()=>failFlashEntry("The request could not load.");document.head.append(entry)
 }else if(isArtistDraftPreview&&previewParams.has('preview_flash'))prepareDraftFlash();
 
 
