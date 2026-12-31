@@ -21,7 +21,7 @@ async function exercise(engine,opts,url){
  await page.goto(url+'pass.html');await page.evaluate(({k,t})=>localStorage.setItem(k,t),{k:LEGACY,t:A});
  await page.reload();await page.getByRole('heading',{name:'Pilot Ash',exact:true}).waitFor();
  assert.equal(new URL(page.url()).hash,'');
- await page.goto('about:blank');await page.goto(url+'pass.html#pass='+B);await page.getByRole('heading',{name:'Pilot Prism',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Open another private link'}).click();await page.locator('#savedPassLink').fill(url+'pass.html#pass='+B);await page.getByRole('button',{name:'Open pass',exact:true}).click();await page.getByRole('heading',{name:'Pilot Prism',exact:true}).waitFor();
  assert.equal(await page.locator('#passList button').count(),2);
  assert.equal(new URL(page.url()).hash,'');
  const before=calls.length;await page.goto(url+'pass.html');await page.locator('#savedPasses').waitFor();
