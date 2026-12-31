@@ -31,7 +31,7 @@
   const attachmentPrefix='studio-flash-'+f.id+'.';
   window.refreshFlashAttachment=()=>{const attached=referenceState.items.some(x=>x.file.name.startsWith(attachmentPrefix));attachmentStatus.textContent=attached?'Selected artwork included with your brief.':'The request is linked to the selected design. An image copy can be attached for your brief.';if(!attach.disabled)attach.textContent=attached?'Flash reference attached':'Attach selected flash reference';};
   async function addFlash(){attach.disabled=true;try{
-   const response=await fetch(api.image(f.image_path));if(!response.ok)throw Error('Could not load flash image.');const blob=await response.blob();if(blob.size>5*1024*1024)throw Error('Flash image too large.');
+   const response=await fetch(api.image(f.image_path),{signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Could not load flash image.');const blob=await response.blob();if(blob.size>5*1024*1024)throw Error('Flash image too large.');
    const filename='studio-flash-'+f.id+'.'+({'image/png':'png','image/webp':'webp'}[blob.type]||'jpg');
    if(!referenceState.items.some(x=>x.file.name===filename)){await addReferences([new File([blob],filename,{type:blob.type})]);if(!referenceState.items.some(x=>x.file.name===filename))throw Error('Flash could not be attached. Use the reference photo controls or reopen the artist page.')}
    attach.textContent='Flash reference attached';return true;
