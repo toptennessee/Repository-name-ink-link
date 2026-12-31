@@ -20,6 +20,7 @@ do $$begin
  if exists(select 1 from storage.objects where bucket_id='studio-portfolio') then raise exception 'Cross-owner image read';end if;
  update studio_portfolio set caption='Unauthorized';if found then raise exception 'Cross-owner update';end if;
  delete from studio_portfolio;if found then raise exception 'Cross-owner delete';end if;
+ delete from storage.objects where bucket_id='studio-portfolio';if found then raise exception 'Cross-owner object delete';end if;
 end$$;
 reset role;set role anon;
 do $$begin

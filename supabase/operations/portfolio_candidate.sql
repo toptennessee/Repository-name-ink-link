@@ -8,7 +8,7 @@ create table public.studio_portfolio (
   kind text not null default 'healed' check(kind in ('healed','fresh','practice','design')),
   position int not null default 0 check(position between 0 and 1000000),
   created_at timestamptz not null default now(),
-  check(image_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\\.(jpg|png|webp)$'),
+  check(image_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|png|webp)$'),
   check(split_part(image_path,'/',1)=artist_id::text)
 );
 alter table public.studio_portfolio enable row level security;
@@ -26,7 +26,7 @@ create policy portfolio_owner_remove on public.studio_portfolio for delete to au
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values
  ('studio-portfolio','studio-portfolio',false,5242880,array['image/jpeg','image/png','image/webp']);
 create policy portfolio_storage_upload on storage.objects for insert to authenticated with check (
- bucket_id='studio-portfolio' and (storage.foldername(name))[1]=(select auth.uid())::text
+ bucket_id='studio-portfolio' and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|png|webp)$' and (storage.foldername(name))[1]=(select auth.uid())::text
  and exists(select 1 from public.studio_artists a where a.id=(select auth.uid()))
 );
 create policy portfolio_storage_owner_read on storage.objects for select to authenticated using (
