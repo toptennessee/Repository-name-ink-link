@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='ink-link-shell-06-6';
+const VERSION='ink-link-shell-06-7';
 const BASE=new URL(self.registration.scope);
 const FILES=['studio.html','index.html','pass.html','arrival.html','studio.css','studio-config.js','studio-api.js','studio-calendar.js','studio.js','artist-hub.js','studio-bridge.js','arrival.js','pass.js','pass-store.js','pwa.js','site-access.js','push.js','manifest.webmanifest','pass.webmanifest','icon-192.png','icon-512.png'];
 const safe=new Set(FILES.map(p=>new URL(p,BASE).pathname));
