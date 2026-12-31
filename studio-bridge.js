@@ -25,18 +25,17 @@
  const back=document.createElement('a');back.href='studio.html?profile='+encodeURIComponent(slug);back.textContent='View artist page';banner.append(back);
  if(f){
   // The server-side flash ID is authoritative. Suggested size/style remain artist guidance, not client answers.
-  tabs[0].textContent='01 flash';
-  const first=screens[0];first.querySelector('h2').textContent='your selected flash.';
-  first.querySelector('p').textContent='The artist’s design is already selected. Add any notes or extra references here if needed.';
-  first.querySelector('label[for="idea"]').textContent='Selected design and notes';
-  const image=document.createElement('img');image.src=api.image(f.image_path);image.alt=f.title;image.style.cssText='display:block;max-width:160px;max-height:180px;object-fit:contain;margin:10px 0';banner.append(image);
+  flashImageCard(banner,f.title,api.image(f.image_path));
   const attach=document.createElement('button');attach.type='button';attach.textContent='Attach selected flash reference';banner.append(attach);
+  const attachmentStatus=document.createElement('p');attachmentStatus.setAttribute('role','status');banner.append(attachmentStatus);
+  const attachmentPrefix='studio-flash-'+f.id+'.';
+  window.refreshFlashAttachment=()=>{const attached=referenceState.items.some(x=>x.file.name.startsWith(attachmentPrefix));attachmentStatus.textContent=attached?'Selected artwork included with your brief.':'The request is linked to the selected design. An image copy can be attached for your brief.';if(!attach.disabled)attach.textContent=attached?'Flash reference attached':'Attach selected flash reference';};
   async function addFlash(){attach.disabled=true;try{
-   const response=await fetch(api.image(f.image_path));if(!response.ok)throw Error('Could not load flash image.');const blob=await response.blob();if(blob.size>5*1024*1024)throw Error('Flash image too large.');
+   const response=await fetch(api.image(f.image_path),{signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Could not load flash image.');const blob=await response.blob();if(blob.size>5*1024*1024)throw Error('Flash image too large.');
    const filename='studio-flash-'+f.id+'.'+({'image/png':'png','image/webp':'webp'}[blob.type]||'jpg');
    if(!referenceState.items.some(x=>x.file.name===filename)){await addReferences([new File([blob],filename,{type:blob.type})]);if(!referenceState.items.some(x=>x.file.name===filename))throw Error('Flash could not be attached. Use the reference photo controls or reopen the artist page.')}
    attach.textContent='Flash reference attached';return true;
-  }catch(e){attach.textContent='Retry attaching flash';text.textContent+=' · '+e.message;return false}finally{attach.disabled=false}}
+  }catch(e){attach.textContent='Retry attaching flash';attachmentStatus.textContent='Selected design stays linked. Image copy could not attach; retry if needed.';return false}finally{attach.disabled=false}}
   attach.onclick=addFlash;await initialDraftReady;
   const locks={...(f.fixed_style?{style:f.style}:{}),...(f.fixed_color?{colorMode:f.color_mode}:{}),...(f.fixed_width!=null?{widthIn:String(f.fixed_width),heightIn:String(f.fixed_height)}:{})};
   const fixedKeys=Object.keys(locks),matches=()=>fixedKeys.every(k=>['widthIn','heightIn'].includes(k)?Number(document.getElementById(k).value)===Number(locks[k]):document.getElementById(k).value===locks[k]);
@@ -58,19 +57,7 @@
    sync();
    window.applyFreshFlashLocks=applyLocks;
   }
-  if(!storedDraftId&&!referenceState.items.length&&!document.querySelector('#idea').value.trim()){
-   // Skip Idea only for a fresh, untouched request after verified artwork attachment.
-   // A client editing during the network request or opening an existing draft keeps their work.
-   const before=JSON.parse(draftFingerprint()),pristine=step===0&&!draftBusy&&draftFingerprint()===initialDraftFingerprint;
-   const attached=await addFlash();
-   const after=JSON.parse(draftFingerprint());delete before.referenceRevision;delete after.referenceRevision;
-   if(attached&&pristine&&step===0&&!draftBusy&&!storedDraftId&&referenceState.items.length===1&&JSON.stringify(before)===JSON.stringify(after)&&S.effectiveStatus(f)==='available'){
-    document.querySelector('#idea').value='Selected artist flash: '+f.title;
-    document.querySelector('#designSource').value='flash';
-    if(window.applyFreshFlashLocks)window.applyFreshFlashLocks();
-    go(1);
-   }
-  }
+  await startSelectedFlash(f,{attach:addFlash,applyLocks:window.applyFreshFlashLocks,available:S.effectiveStatus(f)==='available'});
  }
  const form=document.createElement('form'),cl=document.createElement('label');cl.textContent='Email, phone or Instagram handle';const contact=document.createElement('input');contact.required=true;contact.minLength=3;contact.maxLength=254;contact.autocomplete='off';cl.append(contact);
  const nameLabel=document.createElement('label');nameLabel.textContent='Your name (optional)';const name=document.createElement('input');name.maxLength=120;name.autocomplete='name';nameLabel.append(name);

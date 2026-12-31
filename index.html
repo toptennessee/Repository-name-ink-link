@@ -423,6 +423,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 #savedPassBanner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:9px 0 4px;border:1px solid var(--surface-line);border-radius:12px;color:var(--ink);background:var(--surface);text-decoration:none;min-height:64px}
 #savedPassBanner strong{display:block;font-size:15px}#savedPassBanner small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 #savedPassBanner[hidden],#navPassLink[hidden]{display:none!important}
+.selected-flash-card{display:flex;align-items:center;gap:14px;margin:10px 0}.selected-flash-card img{width:100px;height:112px;object-fit:contain;background:#fff;border-radius:8px;flex-shrink:0}.selected-flash-card p{margin:4px 0;font-size:13px;color:var(--muted)}
 .artist-draft-preview #share,.artist-draft-preview #copy,.artist-draft-preview #manualCopy,.artist-draft-preview #artistEntry,.artist-draft-preview .site-access,.artist-draft-preview #savedPassBanner,.artist-draft-preview #artistGeneralLink{display:none!important}.artist-draft-preview #draftPreviewBanner{margin:10px 0}.artist-draft-preview #previewComplete{width:100%}
 </style>
 <meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="site-access.js?v=051"></script></head>
@@ -736,7 +737,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_REVISION="2026-12-27-prep-aftercare";
+const APP_REVISION="2026-12-31-flash-intake";
 
 const BASE = {
   apprentice: {
@@ -1380,6 +1381,16 @@ $('budgetAmount').oninput=()=>{
  $('budgetSlider').max=String(Math.max(5000,Math.ceil(n/50)*50));$('budgetSlider').step=n%50===0?'50':'.01';$('budgetSlider').value=String(Math.max(0,n))
  renderTerms();invalidate()
 }
+function isSelectedFlashAttachment(item){
+ const f=window.selectedFlashContext;if(!f||!item?.file?.name)return false;
+ return f.preview?item.file.name==='preview-selected-flash.png':!!f.id&&['jpg','png','webp'].some(ext=>item.file.name==='studio-flash-'+f.id+'.'+ext);
+}
+function selectedFlashIdea(){
+ const note=$('idea').value.trim(),f=window.selectedFlashContext;
+ if(!f)return note;
+ const selected='Selected artist flash: '+f.title;
+ return note===selected||note.startsWith(selected+';')||note.startsWith(selected+'\n')?note:note?selected+'; '+note:selected;
+}
 function reviewScope(s,name,z){
  let questions=[],edge=el('edges').value.trim()
  if(!name)questions.push('Describe the design.')
@@ -1457,7 +1468,8 @@ function check(){
  const z=areas.map(a=>[a.name,a.spot||'Area pending',a.side||'Side · artist to advise',needsFace(a)?a.face||'Surface · artist to advise':a.face].filter(Boolean).join(' / '))
  const knownPlace=areas.map(a=>[a.name,a.spot,a.side,a.face].filter(Boolean).join(' / ')).join('; ')
  const openPlace=areas.map(a=>{const missing=[!a.spot?'exact area':'',!a.side?'side':'',needsFace(a)&&!a.face?'surface':''].filter(Boolean);return missing.length?[a.name,a.spot].filter(Boolean).join(' / ')+': '+missing.join(' and '):''}).filter(Boolean).join('; ')
- const gaps=reviewScope($('size').selectedIndex,$('idea').value.trim(),z)
+ const gaps=reviewScope($('size').selectedIndex,selectedFlashIdea(),z)
+ window.refreshFlashAttachment?.()
  if(window.studioConstraintIssue?.())gaps.push(window.studioConstraintIssue())
  if(lettering?.text.trim()&&!lettering.checked)gaps.push('Check the exact lettering in Design, or leave it blank to discuss with your artist.')
  const dateProblem=dateIssue();if(dateProblem)gaps.push(dateProblem)
@@ -1496,16 +1508,16 @@ function getRequest(scope=check()){
   return {
     object:"TattooEstimateRequest",
     artistClass:"working_artist", pricing:pricingData(),
-    placement:scope.key, areas:areas.map(a=>({...a})), scope, idea:$("idea").value.trim(), currency:$("currency").value,
+    placement:scope.key, areas:areas.map(a=>({...a})), scope, idea:selectedFlashIdea(), ...(window.selectedFlashContext?{selectedFlash:{...window.selectedFlashContext}}:{}), currency:$("currency").value,
     size:$("size").value,
     ...(window.studioFixedDimensions?.()||{}),
     styleCategory:$("style").value,
     detailLevel:$("detail").value,
     colorMode:$("colorMode").value,
-    designSource:$("designSource").value,
+    designSource:window.selectedFlashContext?'flash':$("designSource").value,
     coverUp:$("coverUp").value,
     paymentMethod:$("paymentMethod").value, urgency:$("urgency").value, targetDate:$('targetDate').value,
-    references:referenceState?referencePacket():'', referenceDetails:referenceState?referenceState.items.map(r=>({purpose:r.purpose,freedom:r.freedom,note:r.note,intentTags:[...(r.intentTags||[])],marked:!!r.markedFile})):[], scopePriority:$('budgetPriority').selectedOptions[0].textContent,
+    references:referenceState?referencePacket():'', referenceDetails:referenceState?referenceState.items.map(r=>({purpose:r.purpose,freedom:r.freedom,note:r.note,intentTags:[...(r.intentTags||[])],marked:!!r.markedFile,...(isSelectedFlashAttachment(r)?{selectedFlash:true}:{})})):[], scopePriority:$('budgetPriority').selectedOptions[0].textContent,
     suggestions:helperState?Object.entries(helperState.owned).filter(([field,entry])=>fieldValue(field)===entry.value).map(([field,entry])=>fieldLabel(field)+' from “'+entry.evidence+'”'):[],
     notes:$("notes").value.trim()
   };
@@ -1669,7 +1681,7 @@ function naturalList(items){
 }
 function compactReferences(items=[]){
  return items.map((r,i)=>{
-  const role=({placement:'Placement photo',coverup:'Existing tattoo to cover'})[r.purpose]||''
+  const role=r.selectedFlash?'Selected flash artwork':({placement:'Placement photo',coverup:'Existing tattoo to cover'})[r.purpose]||''
   const freedom=({close:'Keep key elements close to reference (artist to assess)',inspire:'Use as inspiration (artist designs original artwork)'})[r.freedom]||''
   const tags=(r.intentTags||[]).map(x=>REF_INTENT_TAGS[x]).filter(Boolean)
   const note=String(r.note||'').trim()
@@ -1695,7 +1707,7 @@ function compactTicket(req,brief){
   req.scope.integrity?.budgetChecked?'Client confirmed selected budget takes precedence over wording.':'',
   req.scope.resolved&&req.scope.flags.length?'Client checked placement wording: '+req.scope.flags.join(' '):'',
   req.notes?'Client notes: '+req.notes:'',...compactReferences(refs)].filter(Boolean)
- const undecided=[style?'style':'',color?'color':'',req.detailLevel==='unknown'?'detail':'',req.designSource==='unknown'?'design approach':'',
+ const undecided=[style?'style':'',color?'color':'',req.detailLevel==='unknown'&&!req.selectedFlash?'detail':'',req.designSource==='unknown'&&!req.selectedFlash?'design approach':'',
   req.coverUp==='unknown'&&!req.scope.integrity?.cover?'cover-up status':''].filter(Boolean)
  const open=[!req.idea?'Idea not supplied':'',!req.scope.knownPlace?'Placement to discuss':'',req.scope.openPlace?'Confirm exact placement: '+req.scope.openPlace:'',
   size.review,undecided.length?'Decide '+naturalList(undecided):'', ['light','heavy','review'].includes(req.coverUp)?'Assess existing ink and coverage':'',
@@ -2052,7 +2064,7 @@ function referenceIntentText(r){
  return [tags.length?'Focus: '+tags.join(', '):'',r.freedom?'Design freedom: '+REF_FREEDOM[r.freedom]:''].filter(Boolean).join(' · ')
 }
 // End reference intent helpers.
-const refLabel=item=>({inspiration:'Design inspiration',placement:'Placement photo',coverup:'Existing tattoo to cover'})[item.purpose]
+const refLabel=item=>isSelectedFlashAttachment(item)?'Selected flash artwork':({inspiration:'Design inspiration',placement:'Placement photo',coverup:'Existing tattoo to cover'})[item.purpose]
 function referencePacket(){
  return referenceState.items.map((r,i)=>'Reference '+(i+1)+' · '+r.file.name+' · '+refLabel(r)+(r.note?' · Client wants '+r.note:'')+(referenceIntentText(r)?' · '+referenceIntentText(r):'')+(r.markedFile?' · Client-drawn placement guide (not measured): '+r.markedFile.name:'')).join('\n')
 }
@@ -2106,11 +2118,12 @@ function renderReferences(){
   const article=document.createElement('article'),head=document.createElement('div'),open=document.createElement('button'),img=new Image(),del=document.createElement('button')
   head.className='refHeader';open.type='button';open.className='referenceThumb';open.setAttribute('aria-label','Open reference '+(i+1))
   img.src=item.url;img.alt=item.note||'Reference '+(i+1);open.append(img);open.onclick=()=>openReference(item)
-  const text=document.createElement('span');text.textContent='Reference '+(i+1)
+  const selected=isSelectedFlashAttachment(item);const text=document.createElement('span');text.textContent=selected?'Selected flash artwork':'Reference '+(i+1)
   del.type='button';del.textContent='Remove';del.setAttribute('aria-label','Remove reference '+(i+1));del.onclick=()=>{
    referenceState.items=referenceState.items.filter(r=>r.id!==item.id)
    releaseReference(item);referencesChanged();renderReferences();$('referenceStatus').textContent='Reference removed.'
   };head.append(open,text,del);article.append(head)
+  if(selected){const hint=document.createElement('p');hint.className='hint';hint.textContent='Already selected. No reference instructions needed.';article.append(hint);list.append(article);continue}
   const label=document.createElement('label');label.textContent='Use this as'
   const role=document.createElement('select');role.setAttribute('aria-label','Purpose of reference '+(i+1))
   for(const [value,name] of [['inspiration','Design inspiration'],['placement','Placement photo'],['coverup','Existing tattoo to cover']])role.add(new Option(name,value))
@@ -2439,7 +2452,7 @@ $('currency').addEventListener('change',()=>{
 const DRAFT_DB='ink-link-draft-v1',DRAFT_STORE='draft'
 const studioRouteParams=(typeof location==='undefined'?null:new URLSearchParams(location.search)),draftPreviewSlug=studioRouteParams?.get('preview_artist')?.match(/^[a-z0-9][a-z0-9._-]{1,39}$/)?studioRouteParams.get('preview_artist'):null
 const studioRouteKey=!draftPreviewSlug&&studioRouteParams?.get('studio_profile')?.match(/^[a-z0-9][a-z0-9._-]{1,39}$/)?':studio:'+studioRouteParams.get('studio_profile')+':'+(studioRouteParams.get('studio_flash')||'custom').slice(0,36):'';
-const DRAFT_KEY=(artistProfile?'artist-v1:'+JSON.stringify(artistProfile):'current')+studioRouteKey+(draftPreviewSlug?':preview:'+draftPreviewSlug+':'+(studioRouteParams.get('preview_flash')||'custom').slice(0,100):'')
+const DRAFT_KEY=(artistProfile?'artist-v1:'+JSON.stringify(artistProfile):'current')+studioRouteKey+(draftPreviewSlug?':preview:'+draftPreviewSlug+':'+(studioRouteParams.get('preview_flash_id')||studioRouteParams.get('preview_flash')||'custom').slice(0,100):'')
 const draftValueIds=['idea','edges','size','measureUnit','widthIn','heightIn','budgetAmount','budgetBasis','style','exactLettering','detail','colorMode','coverUp','designSource','urgency','targetDate','paymentMethod','currency','notes','budgetPriority']
 const retiredPricingIds=['billing','hourRate','timeFrom','timeTo','minimum','designFee','piecePrice','sessionPrice','sessionCount','artistClass','depositPercent']
 let legacyPricingValues={},legacyBudgetPriority=''
@@ -2655,9 +2668,80 @@ window.addEventListener('beforeunload',event=>{
 })
 setDraftBusy(true)
 const initialDraftReady=refreshDraftActions().finally(()=>setDraftBusy(false))
-if(studioRouteKey){
- const entry=document.createElement("script");entry.src="studio-bridge.js?v=audit1";document.head.append(entry)
+// Both live and draft flash routes use the same selected-design presentation.
+function configureSelectedFlash(f){
+ window.selectedFlashContext={title:f.title,...(f.id?{id:f.id}:{}),preview:!!f.preview};
+ tabs[0].textContent='01 flash';
+ const first=screens[0];
+ first.querySelector('h2').textContent='your selected flash.';
+ first.querySelector('p').textContent='This design is selected. Only add notes if you want to discuss something with your artist.';
+ first.querySelector('label[for="idea"]').textContent='Notes on this flash (optional)';
+ $('idea').placeholder='Anything about the selected design you want to discuss?';
+ $('references').querySelector('h3').textContent='Additional reference photos';
+ $('designSource').parentElement.hidden=true;
+ $('detail').parentElement.hidden=true;
+ $('style').parentElement.querySelector('label').textContent='Style preference (if adaptable)';
+ $('colorMode').parentElement.querySelector('label').textContent='Color preference (if adaptable)';
+ $('notes').placeholder='Placement, fit, timing or any requested adjustment.';
+ window.studioLockedFields=new Set([...(window.studioLockedFields||[]),'designSource','detail']);
+ renderReferences();
 }
+async function startSelectedFlash(f,{attach,applyLocks,available=true}={}){
+ // Snapshot before the network attachment so we never jump steps over client edits.
+ await initialDraftReady;
+ const pristine=!storedDraftId&&!draftBusy&&step===0&&draftFingerprint()===initialDraftFingerprint;
+ configureSelectedFlash(f);
+ if(pristine&&available){
+  $('idea').value='Selected artist flash: '+f.title;
+  $('designSource').value='flash';
+  manuallyEdited.add('designSource');delete assistance.owned.designSource;
+  if(applyLocks)applyLocks();
+  go(1);
+ }
+ if(attach&&!storedDraftId&&!referenceState.items.length)await attach();
+ check();
+}
+function flashImageCard(container,title,source){
+ const card=document.createElement('div');card.className='selected-flash-card';
+ const img=document.createElement('img');img.src=source;img.alt=title;
+ const meta=document.createElement('div'),note=document.createElement('p');
+ note.textContent='Selected artwork · choose placement and fit';
+ meta.append(note);card.append(img,meta);container.append(card);return card;
+}
+async function prepareDraftFlash(){
+ const title=previewParams.get('preview_flash');if(!isArtistDraftPreview||!title||title.length>100||/[\u0000-\u001f\u007f]/.test(title))return;
+ const loadScript=src=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=reject;document.head.append(script)});
+ const banner=$('draftPreviewBanner'),status=document.createElement('p');status.setAttribute('role','status');status.textContent='Loading selected artwork…';banner.append(status);
+ try{
+  let source, panel='single',id=previewParams.get('preview_flash_id');
+  if(id){
+   await loadScript('studio-config.js');await loadScript('studio-api.js?v=portfolio1');
+   const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG);if(!cfg||!S.isId(id))throw Error('Invalid preview selection.');
+   const token=sessionStorage.getItem('ink-studio-session:'+cfg.url);if(!token)throw Error('Sign in to preview your draft artwork.');
+   const api=S.client(cfg);api.token(token);const owner=await api.user(),profile=await api.own(owner.id);
+   if(!profile||profile.id!==owner.id||profile.handle!==previewArtist)throw Error('Artist identity mismatch.');
+   const f=(await api.flashes(owner.id,true)).find(row=>row.id===id&&row.artist_id===owner.id&&row.title===title);if(!f)throw Error('Draft flash not found.');
+   source=api.image(f.image_path);
+  }else{
+   await loadScript('artist-hub.js?v=2');const config=await window.InkArtistHub.load(previewArtist);
+   const matches=config?.previewFlash.filter(f=>f.title===title)||[];if(matches.length!==1)throw Error('Preview design not found.');
+   source=matches[0].src;panel=matches[0].panel;
+  }
+  await startSelectedFlash({title,id,preview:true});
+  const image=new Image();if(id)image.crossOrigin='anonymous';image.src=source;await image.decode();
+  const canvas=document.createElement('canvas'),w=panel==='single'?image.naturalWidth:Math.floor(image.naturalWidth/2),h=image.naturalHeight;
+  if(!w||!h||w*h>50000000)throw Error('Preview image unavailable.');
+  canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(image,panel==='right'?image.naturalWidth-w:0,0,w,h,0,0,w,h);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('Preview image unavailable.');
+  flashImageCard(banner,title,canvas.toDataURL('image/png'));status.textContent='Selected sample artwork — preview only.';
+  const attach=async()=>{if(blob.size>10*1024*1024)return;await addReferences([new File([blob],'preview-selected-flash.png',{type:'image/png'})]);if(referenceState.items.some(r=>r.file.name==='preview-selected-flash.png'))status.textContent='Selected artwork attached to this preview. No request will be sent.'};
+  if(!storedDraftId&&!referenceState.items.length)await attach();check();
+ }catch(e){status.textContent=window.selectedFlashContext?'Selected design is retained. The image copy could not load. Return to the artist preview to retry.':'Selected preview artwork could not be loaded. Return to the artist preview and choose the design again.';}
+}
+if(studioRouteKey){
+ const entry=document.createElement("script");entry.src="studio-bridge.js?v=flash1";document.head.append(entry)
+}else if(isArtistDraftPreview&&previewParams.has('preview_flash'))prepareDraftFlash();
+
 
 if(typeof navigator!=="undefined" && typeof location!=="undefined"){if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register(new URL("sw.js",location.href),{scope:"./",updateViaCache:"none"}).catch(()=>{});}
 </script>

@@ -26,7 +26,7 @@
   const state=el('p',availability(s)+' · '+type(f),'detail-state');meta.append(state);
   for(const line of S.flashContext(f,a.currency))meta.append(el('p',line));
   if(f.notes)meta.append(el('p',f.notes,'detail-notes'));
-  if(publicPage&&preview){meta.append(link('Preview flash request',H.previewURL(location.href,a,f.title),'primary'),el('p','Draft only. No request will be sent.','hint'))}
+  if(publicPage&&preview){const previewLink=new URL(H.previewURL(location.href,a,f.title));previewLink.searchParams.set('preview_flash_id',f.id);meta.append(link('Preview flash request',previewLink.href,'primary'),el('p','Draft only. No request will be sent.','hint'))}
   if(publicPage&&!preview&&s==='available'){
    meta.append(link('Request this flash',S.intakeURL(location.href,a,f),'primary'),el('p',f.availability_type==='exclusive'?'An exclusive design is held only after you submit your request; not a confirmed booking.':'This repeatable design can be requested by multiple clients.','hint'));
   }
@@ -184,9 +184,16 @@
    panel.append(btn('Cancel appointment',async()=>{if(!confirm('Cancel this appointment? Notify the client and remove any manually imported calendars.'))return;await api.finishAppointment(ap.id,'cancelled');await refresh();status('Appointment cancelled. Notify client directly.')}));
   }
  }
- function requestCard(r){
+ function requestCard(r,ownedFlash){
   const d=Array.isArray(r.studio_decisions)?r.studio_decisions[0]:r.studio_decisions||{},n=el('article',undefined,'request');n.id='request-'+r.id;
-  n.append(el('p',(d.status==='accepted'?'Design accepted · appointment '+(d.appointment_status||'unscheduled'):d.status==='discussing'?'Discussing':d.status==='declined'?'Declined':'Pending review')+' · '+new Date(r.created_at).toLocaleString(),'state'),el('h3',r.flash_id?'Flash request':'Custom request'),el('p','Contact: '+r.contact_info),el('pre',r.brief_payload.message||'Brief unavailable'));
+  n.append(el('p',(d.status==='accepted'?'Design accepted · appointment '+(d.appointment_status||'unscheduled'):d.status==='discussing'?'Discussing':d.status==='declined'?'Declined':'Pending review')+' · '+new Date(r.created_at).toLocaleString(),'state'),el('h3',r.flash_id?'Flash request':'Custom request'));
+  if(r.flash_id){
+   // Resolve the authoritative linked ID against owner-scoped inventory, never load an image path supplied by the client.
+   const listing=ownedFlash.find(f=>f.id===r.flash_id&&f.artist_id===user.id),snapshot=r.brief_payload?.flash;
+   if(listing){const linked=el('div',undefined,'request-flash');const photo=img(listing),caption=el('div');photo.alt='Selected flash: '+listing.title;caption.append(el('strong',listing.title),el('p',snapshot?.revision!=null&&Number(snapshot.revision)!==Number(listing.revision??1)?'Current listing changed since this request. Check the original attachment.':'Linked flash design','hint'));linked.append(photo,caption);n.append(linked)}
+   else n.append(el('p','Linked flash listing unavailable. Review the captured brief and any original attachment.','hint'));
+  }
+  n.append(el('p','Contact: '+r.contact_info),el('pre',r.brief_payload.message||'Brief unavailable'));
   if(r.client_email)n.append(el('p','Appointment email: '+r.client_email+(r.updates_consented_at?' · updates allowed':' · no update consent')));
   const details=el('details'),summary=el('summary','Structured request');details.append(summary,el('pre',JSON.stringify(r.brief_payload,null,2)));n.append(details);
   const attachments=el('div');n.append(btn('View private attachments',async()=>{attachments.replaceChildren();const files=await api.attachments(r.id);for(const f of files){if(!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(f.type))continue;const raw=Uint8Array.from(atob(f.data),x=>x.charCodeAt(0));const url=URL.createObjectURL(new Blob([raw],{type:f.type}));const a=link('Download '+f.role+' · '+f.name,url);a.download=f.name;attachments.append(a);if(['image/jpeg','image/png','image/webp'].includes(f.type)){const i=el('img');i.src=url;i.alt=f.role+' photo';attachments.append(i)}setTimeout(()=>URL.revokeObjectURL(url),300000)}if(!files.length)attachments.append(el('p','No attachments.'));status('Private attachments loaded.')}),attachments);
@@ -195,7 +202,7 @@
   if(d.status!=='declined'&&!['confirmed','completed'].includes(d.appointment_status)){const note=el('textarea');note.setAttribute('aria-label','Artist decision note');note.maxLength=1000;note.value=d.artist_note||'';const actions=el('div',undefined,'actions');for(const [label,state] of (d.status==='accepted'?[['Release','declined']]:[['Accept','accepted'],['Discuss','discussing'],['Decline','declined']]))actions.append(btn(label,async()=>{await api.decide(r.id,state,note.value);await refresh();status('Decision saved. The private client pass is updated; opted-in alerts may follow.')}));n.append(note,actions)}
   return n;
  }
- async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(requestCard));renderToday(rs);const target=location.hash.match(/^#request-[0-9a-f-]{36}$/)?.[0];if(target){selectTab('requestPanel');document.getElementById(target.slice(1))?.scrollIntoView({block:'start'})}if(!fs.length)$('ownFlash').append(el('p','Your flash designs will appear here.','hint'));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}
+ async function refresh(){if(!profile)return;await api.refresh();const [fs,rs]=await Promise.all([api.flashes(user.id,true),api.requests(user.id)]);$('ownFlash').replaceChildren(...fs.map(f=>tile(f,profile,false)));$('requests').replaceChildren(...rs.map(r=>requestCard(r,fs)));renderToday(rs);const target=location.hash.match(/^#request-[0-9a-f-]{36}$/)?.[0];if(target){selectTab('requestPanel');document.getElementById(target.slice(1))?.scrollIntoView({block:'start'})}if(!fs.length)$('ownFlash').append(el('p','Your flash designs will appear here.','hint'));if(!rs.length)$('requests').append(el('p','No incoming requests.','hint'))}
  function renderToday(rs){
   const list=$('todayItems');if(!list)return;
   const pending=rs.filter(r=>['pending','discussing'].includes(first(r.studio_decisions)?.status));
