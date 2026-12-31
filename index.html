@@ -458,19 +458,61 @@ header .brand{margin:0}
 .planner-footer .site-access a,.planner-footer #artistEntry{font-size:12px;border:0;padding:6px 0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .artist-context-route .planner-footer,.artist-draft-preview .planner-footer,.selected-flash-pending #specStrip,.selected-flash-pending .planner-footer{display:none!important}
 @media print{#specStrip,.planner-footer,.wallet-pill{display:none!important}}
+/* Canvas baseline: typography, artwork, and hairline sections instead of nested cards. */
+:root{--panel-radius:8px;--panel-pad:16px;--panel-gap:20px}
+body,header,.page h2,.page h3,.eyebrow,.ticket-label{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+header{padding-top:calc(14px + env(safe-area-inset-top))}
+#formSteps{margin:18px 0 12px;gap:12px}
+#formSteps button{border:0;border-bottom:2px solid var(--surface-line);font-size:12px;padding:8px 0;text-align:center;min-height:44px}
+#formSteps button[aria-current=step]{border-bottom-color:var(--accent)}
+.page>h2{font-size:clamp(32px,8.8vw,48px);margin:4px 0 10px;line-height:1.08;letter-spacing:-.045em}
+.page>p{margin:0 0 22px}
+.page>.flow-panel,.page>.grid>.flow-panel{border:0;border-top:1px solid var(--surface-line);background:none;border-radius:0;padding:18px 0 4px;margin:0 0 18px}
+.page>.flow-panel .flow-title,.page>.grid>.flow-panel .flow-title{font-size:16px;font-weight:650;margin-bottom:12px}
+.page>.flow-panel:first-of-type{border-top:0;padding-top:0}
+#idea{min-height:124px;line-height:1.5;border-radius:8px}
+#referenceList article,#parts article{border:0;border-top:1px solid var(--surface-line);border-radius:0;background:none;padding:14px 0}
+#referenceList article:first-child,#parts article:first-child{border-top:0}
+#draftTools{margin:0 0 12px;align-items:center;border-bottom:1px solid var(--surface-line);padding:0 0 5px}
+#draftStatus{margin:0 0 4px;color:var(--muted)}
+#specStrip{display:flex;gap:14px;align-items:center;background:transparent;border:0;border-top:1px solid var(--surface-line);border-bottom:1px solid var(--surface-line);border-radius:0;padding:12px 0;margin:0 0 22px}
+#specArt{flex:0 0 96px;min-width:0;max-width:32%;align-self:flex-start}
+#specArt img{width:100%;height:100%;max-height:120px;display:block;object-fit:contain;background:#f5f4f0;border-radius:4px}
+#specArt .selected-flash-card{display:block;margin:0;width:100%}
+#specArt[hidden]{display:none!important}
+.spec-body{flex:1;min-width:0;display:grid;gap:5px}
+#specIdea{font-size:17px;font-weight:700}
+#specDetails{display:flex;gap:4px 9px;flex-wrap:wrap}
+#specDetails span{border:0;padding:0;color:var(--ink);font-size:12px}
+#specDetails span+span::before{content:"· ";color:var(--muted)}
+#specOpen{font-size:11px;margin:0;color:var(--muted)}
+#specOpen:empty{display:none}
+#studioBridgeBanner,#artistContextBanner,#draftPreviewBanner{background:transparent;border:0;border-bottom:1px solid var(--surface-line);border-radius:0;padding:10px 0;margin:0 0 10px}
+#artistContextBanner h2{font-size:17px;line-height:1.3}
+#artistContextBanner ul{font-size:13px}
+#studioBridgeBanner strong{font-size:15px}
+#studioBridgeBanner p{font-size:13px;margin:4px 0 8px}
+#studioBridgeBanner a,#draftPreviewBanner a{font-size:13px}
+#studioBridgeBanner button{min-height:44px;font-size:12px}
+#requestCard .page:nth-child(3)>details.flow-panel{padding:12px 0}
+#packetCard #packetText{border-radius:8px;background:var(--surface);padding:18px}
+#zones button,#sizeChoices button{border-radius:7px}
+#forward{border-radius:7px}
+@media (max-width:370px){#formSteps{gap:5px}#formSteps button{font-size:11px}#specArt{flex-basis:76px}}
+@media print{#specStrip{display:none!important}}
 </style>
 <meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="site-access.js?v=ux1"></script></head>
 <body>
 
 <header><div class="row"><h1 class="brand">ink<i>link</i></h1></div>
-<nav id="formSteps" aria-label="Plan your tattoo"><button>Idea</button><button>Place</button><button>Design</button><button>Review</button></nav></header><main class="wrap" id="mainContent">
+<nav id="formSteps" aria-label="Plan your tattoo"><button>Idea</button><button>Placement</button><button>Design</button><button>Review</button></nav></header><main class="wrap" id="mainContent">
 
 <a id="savedPassBanner" class="wallet-pill" href="pass.html" hidden><strong>My Pass</strong><span aria-hidden="true">→</span></a>
 <section id="flashEntryGate" class="flow-panel" aria-live="polite"><strong>Opening your selected flash…</strong><p id="flashEntryStatus">Loading the artist and design before you choose placement.</p><a id="flashEntryBack" hidden>Back to artist page</a></section>
 <section id="draftPreviewBanner" class="flow-panel" hidden><strong>Draft request preview</strong><p id="draftPreviewDescription" class="hint">You can test the full planner. No request will be sent.</p><a id="draftPreviewBack">Back to artist preview</a></section>
 <section id="artistContextBanner" class="flow-panel" hidden aria-labelledby="artistContextTitle">
-<h2 id="artistContextTitle"></h2><ul id="artistRules"></ul><p class="hint" id="artistContextNote"></p>
-<p class="hint">Preferences from this link, not a verified profile or quote. Your original choices stay intact.</p>
+<h2 id="artistContextTitle"></h2><details id="artistPreferences" open><summary>Artist preferences</summary><ul id="artistRules"></ul><p class="hint" id="artistContextNote"></p>
+<p class="hint">Preferences from this link, not a verified profile or quote. Your original choices stay intact.</p></details>
 <a id="artistGeneralLink" href="./">Use general intake instead</a></section>
 <p id="artistLinkWarning" class="flow-panel" role="status" hidden>This artist link could not be read. No artist preferences have been applied; you can continue with general intake.</p>
 <dialog id="artistSetup" aria-labelledby="artistSetupTitle">
@@ -550,9 +592,9 @@ header .brand{margin:0}
 <div id="storedDraftActions" hidden><button id="resumeLocalDraft" type="button">Resume</button><button id="removeLocalDraft" type="button">Remove saved draft</button></div>
 <p id="draftStatus" class="hint" role="status" aria-live="polite">Drafts and photos stay on this device. Avoid shared devices.</p>
 </div>
-<aside id="specStrip" aria-label="Your tattoo specification" hidden><span class="spec-label">Your tattoo · draft</span><strong id="specIdea"></strong><div id="specDetails"></div></aside>
+<aside id="specStrip" aria-label="Your tattoo specification" hidden><div id="specArt" hidden></div><div class="spec-body"><span class="spec-label">Your tattoo · draft</span><strong id="specIdea"></strong><div id="specDetails"></div><p id="specOpen" class="hint"></p></div></aside>
 <section class="card" id="requestCard">
-  <div class="page"><h2>your next tattoo.</h2><p>Describe your idea. We’ll help you pin down the placement, explore the cost and share a brief with your artist.</p>
+  <div class="page"><h2>What are you imagining?</h2><p>Start with an idea or a reference. We’ll build your brief together.</p>
   <section class="flow-panel"><label for="idea" class="flow-title">What do you have in mind?</label>
   <textarea id="idea" maxlength="1500" placeholder="A fine-line moon on my inner left forearm, 4 × 6 inches, black and grey…"></textarea></section>
 <section id="references" class="flow-panel">
@@ -571,8 +613,8 @@ header .brand{margin:0}
 <button id="undoBrief" type="button" hidden>Undo suggestions</button>
 <div id="assistQuestions"></div></div>
 <p class="hint">Suggestions come from your description. Your artist reviews the images.</p></section><div id="staleAssist" class="flow-panel" hidden><p class="hint">Your description changed; earlier suggested fields may no longer apply.</p><button id="refreshStaleAssist" type="button">Clear outdated suggested details</button><button id="undoStaleAssist" type="button" hidden>Undo last detail update</button></div>
-</div><section class="page"><h2>where will it sit?</h2>
-<p>Choose one area. To cross a boundary, tap Extend after the first selection.</p>
+</div><section class="page"><h2>Where should it go?</h2>
+<p>Choose an area, then refine the location. You can extend across areas.</p>
 <section class="flow-panel" aria-label="Placement selection"><h3 class="flow-title">Body area</h3><div id="zones" aria-label="Choose a region"></div>
 <div id="guide" hidden>
 <svg viewBox="0 0 200 236" role="img" aria-label="Front torso guide with chest above the lower ribs and abdomen surrounding the navel">
@@ -600,7 +642,7 @@ header .brand{margin:0}
 <div class="mark-actions"><button type="button" id="markUndo">Undo</button><button type="button" id="markClear">Clear</button><button type="button" id="markCancel">Cancel</button><button type="button" class="primary" id="markDone">Save marking</button></div></dialog>
 </section>
 
-  <div class="page"><h2>shape the piece.</h2><p>Start with the space it covers. Add your budget if you have one. Your artist confirms the price.</p>
+  <div class="page"><h2>Shape the piece.</h2><p>Choose the size and preferences you know. Leave the rest to your artist.</p>
 <section aria-label="Size" class="flow-panel"><h3 class="flow-title">Size</h3>
 <div id="sizeChoices" role="group" aria-label="Approximate size"></div>
 <p class="hint">Choose a rough size or enter your own measurements. The numbers on a size option are examples, not measurements of your body.</p>
@@ -619,17 +661,6 @@ header .brand{margin:0}
         <option value="large">Large · 6–10 in</option>
         <option value="extra_large">Extra large · 10+ in or full limb / back</option>
       <option value="unknown" selected>Artist to advise</option></select>
-<section id="budgetSection" class="flow-panel"><h3 class="flow-title">Your budget</h3><p id="budgetNotice" role="status"></p>
-<div id="budgetSuggestion" class="flow-panel" hidden><p id="budgetSuggestionText" role="status"></p><button type="button" id="useBudgetSuggestion">Use suggested budget</button><button type="button" id="keepBudgetChoice">Keep my budget choice</button></div>
-<label><input type="checkbox" id="hasBudget"> Do you have a budget in mind? (optional)</label>
-<div id="budgetControls" hidden>
-<label for="budgetBasis">Budget applies to<select id="budgetBasis"><option value="project">Whole piece (all sessions)</option><option value="session">Each appointment / session</option></select></label>
-<label for="budgetSlider"><span id="budgetBasisLabel">Total project budget</span> <output id="budgetOut"></output></label>
-<input id="budgetSlider" type="range" min="0" max="5000" step="50" value="500">
-<label>Or enter an amount <span id="budgetCurrency">USD</span><input id="budgetAmount" type="number" inputmode="decimal" min=".01" max="1000000" step=".01" value="500"></label>
-<label><input type="checkbox" id="hardBudget"> This is my maximum</label>
-<p class="hint">A per-appointment budget is not the total cost. Your artist can suggest a scope that fits. Moving this slider changes your budget preference.</p>
-</div></section>
 <section class="flow-panel" aria-label="Style and specifications"><h3 class="flow-title">Style &amp; specifications</h3><div class="grid two select-grid">
     <div>
       <label for="style">Style category</label><select id="style">
@@ -711,6 +742,17 @@ header .brand{margin:0}
         <option value="AUD">AUD</option>
       </select>
     </div></div></details>
+<section id="budgetSection" class="flow-panel"><h3 class="flow-title">Your budget</h3><p id="budgetNotice" role="status"></p>
+<div id="budgetSuggestion" class="flow-panel" hidden><p id="budgetSuggestionText" role="status"></p><button type="button" id="useBudgetSuggestion">Use suggested budget</button><button type="button" id="keepBudgetChoice">Keep my budget choice</button></div>
+<label><input type="checkbox" id="hasBudget"> Do you have a budget in mind? (optional)</label>
+<div id="budgetControls" hidden>
+<label for="budgetBasis">Budget applies to<select id="budgetBasis"><option value="project">Whole piece (all sessions)</option><option value="session">Each appointment / session</option></select></label>
+<label for="budgetSlider"><span id="budgetBasisLabel">Total project budget</span> <output id="budgetOut"></output></label>
+<input id="budgetSlider" type="range" min="0" max="5000" step="50" value="500">
+<label>Or enter an amount <span id="budgetCurrency">USD</span><input id="budgetAmount" type="number" inputmode="decimal" min=".01" max="1000000" step=".01" value="500"></label>
+<label><input type="checkbox" id="hardBudget"> This is my maximum</label>
+<p class="hint">A per-appointment budget is not the total cost. Your artist can suggest a scope that fits. Moving this slider changes your budget preference.</p>
+</div></section>
   <div class="grid" style="margin-top:10px">
 <section id="artistDesignNotice" class="flow-panel" hidden><h3 class="flow-title">Check the artist’s preferences</h3><p id="artistDesignNoticeText" role="status"></p><p class="hint">Nothing has been changed. You can say what you are open to adapting in Review.</p></section>
 <section id="planningCard"><h3 id="planningTotal">Start with the scope</h3><p id="planningNote" role="status"></p><div id="scopeOptionsBox" hidden><p id="scopeOptionsTitle"><strong>If the scope needs adjusting</strong></p><ul id="scopeOptions"></ul></div><details><summary>How effort guidance works</summary><p id="planningAssumptions">Size, detail, placement and coverage help explain the work involved. They cannot establish a reliable number of hours or sessions without the artist assessing the actual design.</p></details></section>
@@ -970,6 +1012,7 @@ function artistSampleRequest(profile){
 }
 // End pure artist profile functions.
 const artistLink=parseArtistProfile(location.search),artistProfile=artistLink.profile
+if(document.documentElement.classList.contains('artist-context-route'))$('artistPreferences').open=false
 const previewParams=new URLSearchParams(location.search),previewArtist=previewParams.get('preview_artist'),isArtistDraftPreview=typeof previewArtist==='string'&&/^[a-z0-9][a-z0-9._-]{1,39}$/.test(previewArtist)
 if(isArtistDraftPreview){
  document.body.classList.add('artist-draft-preview')
@@ -1494,15 +1537,25 @@ function letteringStanding(lettering,confirmed){
  if(!lettering?.text.trim())return 'Wording not supplied · artist to confirm'
  return lettering.checked&&confirmed?'Client checked exact wording · verify again before tattooing':lettering.checked?'Client checked wording · brief not confirmed':'Wording not checked · confirm with client before tattooing'
 }
-function renderSpecStrip(placement,measure){
- const root=$('specStrip'),idea=window.selectedFlashContext?.title||$('idea').value.trim();
- const bits=[placement, $('size').value!=='unknown'||$('widthIn').value||$('heightIn').value?measure.replace(/^Approximate (size|dimensions) · /,''):''];
+function renderSpecStrip(placement,measure,openPlace,pricing){
+ const root=$('specStrip'),flash=window.selectedFlashContext,idea=flash?.title||$('idea').value.trim(),refs=referenceState?.items||[];
+ const sized=$('size').value!=='unknown'||$('widthIn').value||$('heightIn').value;
+ const bits=[placement,sized?measure.replace(/^Approximate (size|dimensions) · /,''):''];
  for(const id of ['style','colorMode'])if($(id).value!=='unknown')bits.push($(id).selectedOptions[0]?.textContent);
- if(referenceState?.items.length)bits.push(referenceState.items.length+' reference'+(referenceState.items.length===1?'':'s'));
- const unique=[...new Set(bits.filter(Boolean))];
+ if(pricing?.hasBudget&&!pricing.issues.length)bits.push(money(pricing.budget,$('currency').value)+' '+$('currency').value+(pricing.basis==='session'?' / session':' budget')+(pricing.hard?' max':''));
+ if(refs.length)bits.push(refs.length+' reference'+(refs.length===1?'':'s'));
+ const unique=[...new Set(bits.filter(Boolean))],open=[];
+ if(!placement||openPlace)open.push('placement');if(!sized)open.push('scale');if($('style').value==='unknown'&&!flash)open.push('style');if($('colorMode').value==='unknown')open.push('color');if(!pricing?.hasBudget||pricing.issues.length)open.push('budget');
  root.hidden=!idea&&!unique.length;
  $('specIdea').textContent=idea?idea.slice(0,90)+(idea.length>90?'…':''):'Tattoo concept';
  $('specDetails').replaceChildren(...unique.map(text=>{const span=document.createElement('span');span.textContent=text;return span}));
+ $('specOpen').textContent=open.length?'Open for discussion: '+open.join(' · '):'';
+ const art=$('specArt');
+ if(!flash&&!art.querySelector('.selected-flash-card')){const imageRef=refs.find(r=>r.purpose==='inspiration');const current=art.querySelector('img');
+  if(imageRef){if(!current||current.getAttribute('src')!==imageRef.url){const im=document.createElement('img');im.src=imageRef.url;im.alt='';art.replaceChildren(im)}}
+  else art.replaceChildren();
+ }else if(flash&&!art.querySelector('.selected-flash-card')){art.replaceChildren()}
+ art.hidden=!art.children.length;
 }
 function check(){
  const lettering=syncLettering()
@@ -1537,7 +1590,7 @@ function check(){
  const integrity=integrityState(pricing)
  const artistContext=artistContextFor({integrity,styleCategory:$('style').value,colorMode:$('colorMode').value,coverUp:$('coverUp').value,currency:$('currency').value,pricing})
  renderArtistCompatibility(artistContext)
- renderSpecStrip(knownPlace,measure)
+ renderSpecStrip(knownPlace,measure,openPlace,pricing)
  const scope={key,place,knownPlace,openPlace,edge,measure,gaps,flags,integrity,resolved:$('resolved').checked,dateProblem,confirmed:false,...(artistContext?{artistContext}:{}),...(lettering?{lettering}:{})}
  if(pricingReady&&!$('packetCard').closest('.page').hidden)renderReview(getRequest(scope))
  return scope
@@ -1874,7 +1927,7 @@ function go(n,{focusHeading=true}={}){
  $('forward').hidden=n===3
  dock.hidden=n===3
  syncDockHeight()
- $('forward').textContent=['Choose placement  →','Size & design  →','Review my piece  →',''][n]
+ $('forward').textContent=['Choose placement  →',window.selectedFlashContext?'Fit & preferences  →':'Size & preferences  →','Review my piece  →',''][n]
  check()
  document.activeElement?.blur()
  const heading=screens[n].querySelector('h2,h3')
@@ -2727,11 +2780,12 @@ if(flashEntryPending()){
 
 // Both live and draft flash routes use the same selected-design presentation.
 function configureSelectedFlash(f){
+ document.documentElement.dataset.canvas='flash';
  window.selectedFlashContext={title:f.title,...(f.id?{id:f.id}:{}),preview:!!f.preview};
- tabs[0].textContent='Flash';
+ tabs[0].textContent='Artwork';tabs[2].textContent='Fit';
  const first=screens[0];
- first.querySelector('h2').textContent='your selected flash.';
- first.querySelector('p').textContent='This design is selected. Only add notes if you want to discuss something with your artist.';
+ first.querySelector('h2').textContent='Your selected flash.';
+ first.querySelector('p').textContent='The artwork is selected. Add notes only if needed.';
  first.querySelector('label[for="idea"]').textContent='Notes on this flash (optional)';
  $('idea').placeholder='Anything about the selected design you want to discuss?';
  $('references').querySelector('h3').textContent='Additional reference photos';
@@ -2740,6 +2794,7 @@ function configureSelectedFlash(f){
  $('style').parentElement.querySelector('label').textContent='Style preference (if adaptable)';
  $('colorMode').parentElement.querySelector('label').textContent='Color preference (if adaptable)';
  $('notes').placeholder='Placement, fit, timing or any requested adjustment.';
+ screens[2].querySelector('h2').textContent='Make it fit.';screens[2].querySelector('p').textContent='Choose any adaptable details. Artist-fixed specifications are already set.';
  window.studioLockedFields=new Set([...(window.studioLockedFields||[]),'designSource','detail']);
  renderReferences();
 }
@@ -2761,10 +2816,8 @@ async function startSelectedFlash(f,{attach,applyLocks,available=true}={}){
 }
 function flashImageCard(container,title,source){
  const card=document.createElement('div');card.className='selected-flash-card';
- const img=document.createElement('img');img.src=source;img.alt=title;
- const meta=document.createElement('div'),note=document.createElement('p');
- note.textContent='Selected artwork · choose placement and fit';
- meta.append(note);card.append(img,meta);container.append(card);return card;
+ const img=document.createElement('img');img.src=source;img.alt=title;card.append(img);
+ const art=$('specArt');art.replaceChildren(card);art.hidden=false;return card;
 }
 async function prepareDraftFlash(){
  const title=previewParams.get('preview_flash');if(!isArtistDraftPreview||!title||title.length>100||/[\u0000-\u001f\u007f]/.test(title)){failFlashEntry('The selected design link is invalid.');return;}
@@ -2781,7 +2834,7 @@ async function prepareDraftFlash(){
    const f=(await api.flashes(owner.id,true)).find(row=>row.id===id&&row.artist_id===owner.id&&row.title===title);if(!f)throw Error('Draft flash not found.');
    source=api.image(f.image_path);
   }else{
-   await loadScript('artist-hub.js?v=2');const config=await window.InkArtistHub.load(previewArtist);
+   await loadScript('artist-hub.js?v=3');const config=await window.InkArtistHub.load(previewArtist);
    const matches=config?.previewFlash.filter(f=>f.title===title)||[];if(matches.length!==1)throw Error('Preview design not found.');
    source=matches[0].src;panel=matches[0].panel;
   }
@@ -2797,7 +2850,7 @@ async function prepareDraftFlash(){
  }catch(e){if(!window.selectedFlashContext)failFlashEntry('Selected preview artwork could not be loaded.');status.textContent=window.selectedFlashContext?'Selected design is retained. The image copy could not load. Return to the artist preview to retry.':'Selected preview artwork could not be loaded. Return to the artist preview and choose the design again.';}
 }
 if(studioRouteKey){
- const entry=document.createElement("script");entry.src="studio-bridge.js?v=ux1";entry.onerror=()=>failFlashEntry("The request could not load.");document.head.append(entry)
+ const entry=document.createElement("script");entry.src="studio-bridge.js?v=canvas1";entry.onerror=()=>failFlashEntry("The request could not load.");document.head.append(entry)
 }else if(isArtistDraftPreview&&previewParams.has('preview_flash'))prepareDraftFlash();
 
 
