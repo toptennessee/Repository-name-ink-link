@@ -13,43 +13,15 @@ async function exercise(engine,options,url){
  assert(!(await p.isVisible('#artistContextBanner')));assert(!(await p.isVisible('#artistCompatibility')))
  await p.fill('#idea','General intake stays separate')
  await p.click('#saveLocalDraft');await waitStatus('Draft saved')
- await p.click('#artistEntry');assert(await p.isVisible('#artistSetup'))
- assert.equal(new URL(p.url()).hash,'#artists');assert.equal(await p.locator('.artist-message').count(),10)
- assert.match(await p.innerText('#artistSetupTitle'),/Less back-and-forth/)
- assert(await p.isVisible('.artist-example-ticket'));assert(!(await p.isVisible('#artistLinkResult')))
- await p.click('#artistStartSetup');assert.equal(await p.evaluate(()=>document.activeElement.id),'artistName')
- await p.fill('#artistName','top.tennessee');await p.selectOption('#artistPalette','black_gray');await p.click('#artistCopyLink')
- const exact=await p.inputValue('#artistLinkOutput')
- assert.equal(new URL(exact).search,'?artist_v=1&artist=top.tennessee&palette=black_gray&coverups=case')
+ // Retired builder must not render, but previously issued links preserve their exact settings.
+ assert.equal(await p.locator('#artistEntry,#artistSetup,#artistSetupForm,#artistLinkResult').count(),0)
+ const exact=url+'?artist_v=1&artist=top.tennessee&palette=black_gray&coverups=case'
  const exactTab=await c.newPage();await exactTab.goto(exact);assert(await exactTab.isVisible('#artistContextBanner'));assert(!(await exactTab.isVisible('#artistLinkWarning')));assert.match(await exactTab.innerText('#artistContextTitle'),/top.tennessee/);assert.match(await exactTab.innerText('#artistRules'),/Black & grey.*Cover-ups case by case/s);await exactTab.reload();assert(await exactTab.isVisible('#artistContextBanner'));await exactTab.close()
- await p.fill('#artistName','Example Studio & Ink')
- await p.uncheck('#artistAllStyles');await p.click('#artistCopyLink');assert.match(await p.innerText('#artistSetupStatus'),/Choose at least one/)
- await p.check('input[name=artistStyle][value=fine_line]')
- await p.selectOption('#artistPalette','black_gray');await p.selectOption('#artistCoverups','no')
- await p.fill('#artistMinimum','150.50');await p.fill('#artistAvailability','February bookings');await p.fill('#artistPrep','https://example.com/aftercare?lang=en&source=ink#healing')
- await p.click('#artistCopyLink')
- const link=await p.inputValue('#artistLinkOutput');assert.match(link,/artist=Example\+Studio\+%26\+Ink/);assert.match(link,/min=150.5/)
- assert.equal(await p.locator('#artistPreviewLink').getAttribute('href'),link);assert.equal(new URL(link).searchParams.get('prep'),'https://example.com/aftercare?lang=en&source=ink#healing')
- assert.equal(new URL(link).hash,'');assert.equal(await p.inputValue('#artistBioOutput'),'Tattoo inquiries & planner → '+link)
- assert.match(await p.inputValue('#artistReplyOutput'),/review the scope and discuss pricing/)
- for(const [button,field] of [['#artistCopyCustom','#artistLinkOutput'],['#artistCopyBio','#artistBioOutput'],['#artistCopyReply','#artistReplyOutput']]){
-  await p.click(button);assert.equal(await p.evaluate(()=>window.artistCopied),await p.inputValue(field))
- }
- await p.evaluate(()=>window.rejectArtistClipboard=true);await p.click('#artistCopyBio')
- assert.match(await p.innerText('#artistKitStatus'),/Select and copy/);assert.equal(await p.evaluate(()=>document.activeElement.id),'artistBioOutput')
- await p.evaluate(()=>window.rejectArtistClipboard=false)
- await p.click('#artistSampleToggle');assert(await p.isVisible('#artistSamplePanel'))
- assert.equal(await p.locator('#artistSampleRows .mismatch').count(),4)
- assert.match(await p.innerText('#artistSampleIdea'),/existing tattoo/)
- assert.match(await p.innerText('#artistSampleHeader'),/Full color/)
- assert.match(await p.innerText('#artistSampleRows'),/below the listed appointment minimum/)
- await p.fill('#artistAvailability','Changed booking note');assert(!(await p.isVisible('#artistLinkResult')));assert.equal(await p.inputValue('#artistLinkOutput'),'')
- await p.fill('#artistAvailability','February bookings');await p.click('#artistCopyLink');assert.equal(await p.inputValue('#artistLinkOutput'),link)
- const [clientTab]=await Promise.all([c.waitForEvent('page'),p.click('#artistPreviewLink')])
- await clientTab.waitForLoadState('domcontentloaded');assert.equal(clientTab.url(),link);assert(await clientTab.isVisible('#artistContextBanner'));assert.equal(await clientTab.inputValue('#idea'),'');await clientTab.close()
- const direct=await c.newPage();await direct.goto(url+'#artists');assert(await direct.isVisible('#artistSetup'));await direct.click('#artistSetupClose');await direct.waitForFunction(()=>location.hash==='');assert(!(await direct.isVisible('#artistSetup')));await direct.close()
- for(const w of [320,390,768]){await p.setViewportSize({width:w,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w);assert(await p.locator('#artistSetup').evaluate(el=>el.scrollWidth<=el.clientWidth+1))}
- await p.click('#artistSetupClose');assert.equal(await p.inputValue('#idea'),'General intake stays separate')
+ const legacy=new URL(url);legacy.search=new URLSearchParams({artist_v:'1',artist:'Example Studio & Ink',styles:'fine_line',palette:'black_gray',coverups:'no',min:'150.5',min_currency:'USD',note:'February bookings',prep:'https://example.com/aftercare?lang=en&source=ink#healing'}).toString()
+ const link=legacy.href
+ const direct=await c.newPage();await direct.goto(url+'#artists');await direct.waitForURL('**/studio.html');assert(await direct.getByText('Artist Studio',{exact:true}).isVisible());await direct.close()
+ for(const w of [320,390,768]){await p.setViewportSize({width:w,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w)}
+ assert.equal(await p.inputValue('#idea'),'General intake stays separate')
  await p.goto(link);assert(await p.isVisible('#artistContextBanner'));assert.match(await p.innerText('#artistContextTitle'),/Example Studio & Ink/)
  assert.match(await p.innerText('#artistRules'),/Fine line/);assert.match(await p.innerText('#artistRules'),/150.50/)
  assert(!(await p.isVisible('#resumeLocalDraft')))
@@ -105,11 +77,11 @@ async function exercise(engine,options,url){
  assert.equal(await p.inputValue('#idea'),'General intake stays separate');assert(!(await p.isVisible('#artistContextBanner')));assert(!(await p.isVisible('#artistCompatibility')))
  await p.goto(url+'?artist=top.tennessee&palette=black_gray&coverups=case&prep='+encodeURIComponent('Aftercare: Ask for written instructions.'));await tab(4);await p.locator('#prepCard>summary').click();assert.match(await p.innerText('#artistPrepNote'),/Ask for written instructions/);assert(!(await p.isVisible('#artistPrepUrl')));await p.goto(url+'?artist=Broken&min=NaN');assert(await p.isVisible('#artistLinkWarning'));assert(!(await p.isVisible('#artistContextBanner')))
  assert.deepEqual(errors,[])
- console.log(engine.name()+' artist link passed: builder, shareable URL, immutable client fields, mismatch decisions, copied/downloaded brief, draft and photo isolation, currency, malformed URL and mobile layout.')
+ console.log(engine.name()+' artist link passed: retired builder, old bookmark redirect, backward-compatible URL, immutable client fields, mismatch decisions, copied/downloaded brief, draft and photo isolation, currency, malformed URL and mobile layout.')
  }finally{await browser.close()}
 }
 ;(async()=>{
- const server=http.createServer((req,res)=>{if(new URL(req.url,'http://localhost').pathname.endsWith('/site-access.js')){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(__dirname+'/site-access.js'))}res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)})
+ const server=http.createServer((req,res)=>{if(new URL(req.url,'http://localhost').pathname.endsWith('/studio.html')){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end('<h1>Artist Studio</h1>')}if(new URL(req.url,'http://localhost').pathname.endsWith('/site-access.js')){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(fs.readFileSync(__dirname+'/site-access.js'))}res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)})
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  const url='http://127.0.0.1:'+server.address().port+'/'
  try{await exercise(chromium,{viewport:{width:390,height:844},isMobile:true,hasTouch:true},url);await exercise(webkit,devices['iPhone 13'],url)}
