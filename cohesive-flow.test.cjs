@@ -32,7 +32,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),AxeB
    for(let i=1;i<=4;i++){
     await tab(i)
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
-    assert(await p.evaluate(()=>[...document.querySelectorAll('.page:not([hidden]) .flow-panel,.page:not([hidden]) .brief-card')].every(el=>el.scrollWidth<=el.clientWidth+1)))
+    const overflow=await p.evaluate(()=>[...document.querySelectorAll('.page:not([hidden]) .flow-panel,.page:not([hidden]) .brief-card')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>({id:el.id,label:el.getAttribute('aria-label'),text:el.innerText.slice(0,100),scroll:el.scrollWidth,client:el.clientWidth,children:[...el.querySelectorAll('*')].filter(n=>n.getBoundingClientRect().right>el.getBoundingClientRect().right+1).slice(0,10).map(n=>({tag:n.tagName,id:n.id,cls:n.getAttribute('class'),width:n.getBoundingClientRect().width}))})))
+    assert.deepEqual(overflow,[],`Overflow at ${width}px, step ${i}`)
    }
   }
   await p.setViewportSize({width:390,height:844})
