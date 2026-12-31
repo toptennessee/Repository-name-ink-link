@@ -48,6 +48,8 @@ jobs:
       - run: node --test artist-hub.test.cjs
       - run: node artist-hub-browser.test.cjs
       - if: github.event_name == 'pull_request'
+        run: node pilot-briefs.test.cjs
+      - if: always() && github.event_name == 'pull_request'
         run: node pilot-onboarding.test.cjs
   production-smoke:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

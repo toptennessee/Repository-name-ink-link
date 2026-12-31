@@ -33,11 +33,11 @@ async function mock(ctx){
   }
  });
  // No network calls may escape the local test or fake API.
- await ctx.route('**/*',r=>{const u=new URL(r.request().url());return /^(127\.0\.0\.1|mock\.example)$/.test(u.hostname)?r.fallback():r.abort()});
+ await ctx.route('**/*',r=>{const u=new URL(r.request().url());return /^(127\.0\.0\.1|mock\.example)$/.test(u.hostname)||['blob:','data:'].includes(u.protocol)?r.fallback():r.abort()});
 }
 async function run(browser,base,a){
  const ctx=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'});await mock(ctx);
- const page=await ctx.newPage();const P=a.packet,started=Date.now(),segments={};let last=started,actions=0;
+ const page=await ctx.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>console.error('PILOT_PAGE_ERROR',e.message));page.on('requestfailed',r=>console.error('PILOT_REQUEST_FAILED',r.url(),r.failure()));const P=a.packet,started=Date.now(),segments={};let last=started,actions=0;
  const phase=k=>{segments[k]=Date.now()-last;last=Date.now()};
  const fill=async(id,v)=>{actions++;await page.locator('#'+id).fill(String(v))},select=async(id,v)=>{actions++;await page.locator('#'+id).selectOption(v)},click=async(loc)=>{actions++;await loc.click()};
  try{
@@ -46,7 +46,7 @@ async function run(browser,base,a){
  await select('palette',P.bioStyles.palette);await select('coverups',P.boundaries.coverups);await fill('minimum',P.boundaries.minimum);await select('currency',P.boundaries.currency);await fill('booking',P.boundaries.booking);await fill('prep',P.boundaries.prep);
  await click(page.getByRole('button',{name:'Save profile'}));await page.locator('#profilePreviewLink').waitFor();assert.equal(a.profile.published,false);assert.equal(a.profile.display_name,P.identity.name);phase('profile');
  await click(page.getByRole('navigation',{name:'Studio sections'}).getByRole('link',{name:'Flash',exact:true}));
- for(const f of P.flash){await fill('flashTitle',f.title);await select('flashType',f.type);await fill('flashSize',f.size);await select('flashStyle',f.style);actions++;await page.locator('#flashImage').setInputFiles({name:f.title+'.png',mimeType:'image/png',buffer:png});if(!(await page.locator('#flashSpecs').evaluate(e=>e.open)))await click(page.locator('#flashSpecs summary'));await fill('flashPrice',f.price);await fill('flashPlacements',f.placement);await click(page.getByRole('button',{name:'Upload flash'}));await page.getByRole('button',{name:new RegExp('^'+f.title+' ·')}).waitFor();assert(a.flash.some(x=>x.title===f.title&&x.starting_price===f.price&&x.preferred_placements===f.placement))}
+ for(const f of P.flash){await fill('flashTitle',f.title);await select('flashType',f.type);await fill('flashSize',f.size);await select('flashStyle',f.style);actions++;await page.locator('#flashImage').setInputFiles({name:f.title+'.png',mimeType:'image/png',buffer:png});if(!(await page.locator('#flashSpecs').evaluate(e=>e.open)))await click(page.locator('#flashSpecs summary'));await fill('flashPrice',f.price);await fill('flashPlacements',f.placement);await click(page.getByRole('button',{name:'Upload flash'}));await page.waitForFunction(()=>document.querySelector('#status').textContent!=='Working…');console.log('PILOT_UPLOAD',f.title,await page.locator('#status').textContent(),a.flash.length);assert.equal(await page.locator('#status').textContent(),'Flash uploaded.');await page.getByRole('button',{name:new RegExp('^'+f.title+' ·')}).waitFor();assert(a.flash.some(x=>x.title===f.title&&x.starting_price===f.price&&x.preferred_placements===f.placement))}
  phase('flash');
  await page.goto(base+'studio.html?profile='+P.identity.handle+'&preview=1');await page.locator('#publicFlash .tile').first().waitFor();assert.equal(await page.locator('#publicFlash .tile').count(),3);assert(await page.getByText('Unpublished draft',{exact:false}).isVisible());
  const client=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'});await mock(client);const pub=await client.newPage();await pub.goto(base+'studio.html?profile='+P.identity.handle);await pub.getByRole('heading',{name:'Artist page unavailable'}).waitFor();
@@ -54,6 +54,6 @@ async function run(browser,base,a){
  await pub.getByRole('link',{name:'Request a Custom Tattoo'}).click();await pub.locator('#idea').fill('Synthetic custom request for '+P.identity.name);for(let i=0;i<3;i++)await pub.locator('#forward').click();await pub.locator('#studioSubmitPanel input').first().fill(P.identity.handle+'-client@example.test');await pub.locator('#studioShareConsent').check();await pub.getByRole('button',{name:'Submit request'}).click();await pub.getByText('Request received.',{exact:false}).waitFor();assert.equal(a.requests.length,1);assert.equal(a.requests[0].artist_id,a.id);await client.close();
  phase('QAAndLink');
  console.log('PILOT '+JSON.stringify({handle:P.identity.handle,scriptElapsedMs:Date.now()-started,ownerActions:actions,segments,missing:['approved portfolio link has no owner UI','real email verification not timed'],mock:true}));
- }finally{await ctx.close()}
+ }catch(e){console.error('PILOT_FAILURE',P.identity.handle,await page.locator('#status').textContent().catch(()=>''),await page.locator('#flashForm').evaluate(e=>[...e.elements].map(x=>({id:x.id,valid:x.validity?.valid,message:x.validationMessage}))).catch(()=>[]));throw e}finally{await ctx.close()}
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await webkit.launch();try{for(const a of accounts)await run(browser,'http://127.0.0.1:'+server.address().port+'/',a)}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
