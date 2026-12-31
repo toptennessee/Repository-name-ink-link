@@ -33,7 +33,11 @@ create policy portfolio_storage_owner_read on storage.objects for select to auth
  bucket_id='studio-portfolio' and (storage.foldername(name))[1]=(select auth.uid())::text
 );
 create policy portfolio_storage_published_read on storage.objects for select to anon using (
- bucket_id='studio-portfolio' and exists(select 1 from public.studio_portfolio p where p.image_path=name)
+ bucket_id='studio-portfolio' and exists(
+  select 1 from public.studio_portfolio p
+  join public.studio_artists a on a.id=p.artist_id
+  where p.image_path=storage.objects.name and a.published
+ )
 );
 create policy portfolio_storage_owner_remove on storage.objects for delete to authenticated using (
  bucket_id='studio-portfolio' and (storage.foldername(name))[1]=(select auth.uid())::text
