@@ -38,3 +38,5 @@ test('failed migration does not overwrite the previous pass',()=>{
 test('failed pointer write does not erase either pass',()=>{
  const f=fixture({[OLD]:A});f.block(OLD);assert.throws(()=>f.store.remember(B,'B',2),/Quota/);assert.deepEqual(f.store.list().map(x=>x.token),[B,A]);assert.equal(f.store.previous(),A);
 });
+
+test('new flash receipts retain only public artwork title and validated relative path',()=>{const f=fixture(),path='1'.repeat(36)+'/'+'2'.repeat(36)+'.png';f.store.remember(A,'Pilot Ash',100,{title:'Moth',path});f.store.remember(A,'Pilot Ash',101);assert.deepEqual(f.store.list()[0],{token:A,artist:'Pilot Ash',flashTitle:'Moth',flashPath:path,savedAt:100});f.store.remember(B,'Pilot Prism',102,{title:'Bad',path:'https://elsewhere.invalid/secret'});assert.equal(f.store.list()[0].flashPath,undefined);});
