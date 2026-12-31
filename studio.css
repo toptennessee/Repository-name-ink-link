@@ -24,3 +24,14 @@ header:has(.site-access){flex-wrap:wrap;gap:8px}
 .install-access p{font-size:13px;color:var(--muted);margin:4px 0 12px}
 .install-access button{margin-bottom:12px}
 @media(max-width:540px){header:has(.site-access) .site-access{width:100%}.site-access a{padding-inline:8px}}
+
+/* Artist hub: the same public layout supports every artist without custom CSS. */
+.hub-logo{width:76px;height:76px;object-fit:contain;border-radius:12px;margin:0 0 16px}
+.hub-section{margin:28px 0;border-top:1px solid var(--line);padding-top:20px}
+.hub-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}
+.hub-gallery figure{margin:0;min-width:0}
+.hub-gallery img{width:100%;aspect-ratio:4/5;object-fit:contain;background:var(--panel);display:block;border-radius:5px}
+.hub-gallery figcaption{font-size:12px;color:var(--muted);padding:8px 0;overflow-wrap:anywhere}
+.hub-prices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 16px;margin:0}
+.hub-prices dt,.hub-prices dd{margin:0;padding-bottom:9px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.hub-prices dd{text-align:right;color:var(--accent)}

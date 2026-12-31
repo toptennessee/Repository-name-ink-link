@@ -6,8 +6,22 @@
  const link=(text,url,cls)=>{const a=el('a',text,cls);a.href=url;return a};
  const btn=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=()=>run(b,fn);return b};
  async function run(control,fn){if(control.disabled)return;control.disabled=true;status('Working…');try{await fn();if($('status').textContent==='Working…')status('Ready.')}catch(e){status(e.message||'Studio unavailable. Try again.')}finally{control.disabled=false}}
+ const params=new URLSearchParams(location.search),slug=params.get('profile'),preview=params.get('preview')==='1';
+ // Preview is explicitly non-transactional; no authentication or booking calls are made.
+ if(preview&&slug!==null){
+  show('publicView');$('publicFlashHeading').hidden=true;
+  const p=$('publicProfile');
+  try{
+   const c=await window.InkArtistHub.load(slug);if(!c)throw Error('Artist configuration not found.');
+   document.title=c.displayName+' · Ink Link preview';
+   p.append(el('h1',c.displayName),el('p','@'+c.handle,'hint'),el('p',c.bio),el('p','Preview · booking is not enabled on this page.','hint'));
+   window.InkArtistHub.decorate(c,p,$('publicHubExtras'));
+   p.append(link('Explore the tattoo planner (not an artist request)','index.html','custom-link'));
+  }catch{p.replaceChildren(el('h1','Artist preview unavailable'),el('p','Check the artist configuration and try again.'))}
+  return;
+ }
  if(!cfg){show('unconfigured');return}
- const api=S.client(cfg),slug=new URLSearchParams(location.search).get('profile');
+ const api=S.client(cfg);
  const img=(f,eager=false)=>{let i=el('img');i.alt=f.title;i.loading=eager?'eager':'lazy';i.src=api.image(f.image_path);return i};
  const availability=s=>({available:'Available',requested:'On hold',reserved:'Reserved',archived:'Archived'}[s]||'Unavailable');
  const type=f=>f.availability_type==='exclusive'?'Exclusive':'Repeatable';
@@ -44,6 +58,8 @@
   try{
    if(!S.handle(slug))throw Error('Invalid artist handle.');
    const a=await api.artist(slug);if(!a)throw Error('Artist page is not published.');
+   if(a.handle!==slug)throw Error('Artist identity mismatch.');
+   document.title=a.display_name+' · Ink Link';
    const p=$('publicProfile');p.append(el('p','Artist / studio','eyebrow'),el('h1',a.display_name),el('p','@'+a.handle,'hint'));
    if(a.bio)p.append(el('p',a.bio));
    const boundaries=el('div',undefined,'profile-boundaries');boundaries.append(el('span','Styles: '+(a.styles?.length?a.styles.map(x=>S.styles[x]).join(', '):'Open to all styles')),el('span','Color: '+({all:'Any color',black_gray:'Black & grey / black ink only',color:'Color only'}[a.palette])),el('span','Cover-ups: '+({yes:'Accepting',case:'Case by case',no:'Not accepting'}[a.coverup_policy])));
@@ -51,8 +67,10 @@
    p.append(boundaries);
    if(a.booking_note)p.append(el('p',a.booking_note));
    p.append(link('Plan a custom tattoo',S.intakeURL(location.href,a),'custom-link'));
-   const fs=await api.flashes(a.id);function list(){const filter=$('flashFilter').value,items=fs.filter(f=>f.status!=='archived'&&(filter==='all'||S.effectiveStatus(f)===filter));$('publicFlash').replaceChildren(...items.map(f=>tile(f,a,true)));if(!items.length)$('publicFlash').append(el('p','No designs in this view.','hint'))} $('flashFilter').onchange=list;list();
-  }catch(e){$('publicProfile').replaceChildren(el('h1','Artist page unavailable'),el('p',e.message),link('Continue with general intake','index.html','primary'))}
+   // JSON augments the published database profile. It never controls routing, pricing minimums or flash availability.
+   if(window.InkArtistHub)try{const c=await window.InkArtistHub.load(slug);if(c)window.InkArtistHub.decorate(c,p,$('publicHubExtras'))}catch{/* Invalid or missing presentation must not break booking. */}
+   const fs=await api.flashes(a.id).catch(()=>null);if(!fs){$('publicFlash').replaceChildren(el('p','Flash is temporarily unavailable.','hint'));return}function list(){const filter=$('flashFilter').value,items=fs.filter(f=>f.status!=='archived'&&(filter==='all'||S.effectiveStatus(f)===filter));$('publicFlash').replaceChildren(...items.map(f=>tile(f,a,true)));if(!items.length)$('publicFlash').append(el('p','No designs in this view.','hint'))} $('flashFilter').onchange=list;list();
+  }catch(e){$('publicHubExtras').replaceChildren();$('publicFlashHeading').hidden=true;$('publicProfile').replaceChildren(el('h1','Artist page unavailable'),el('p',e.message),link('Continue with general intake','index.html','primary'))}
   return;
  }
  for(const [v,t] of Object.entries(S.styles)){const l=el('label',undefined,'check'),i=el('input');i.type='checkbox';i.value=v;l.append(i,document.createTextNode(t));$('styles').append(l);const o=el('option',t);o.value=v;$('flashStyle').append(o)}
