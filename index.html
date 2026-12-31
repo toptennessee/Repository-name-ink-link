@@ -2704,9 +2704,9 @@ async function startSelectedFlash(f,{attach,applyLocks,available=true}={}){
 function flashImageCard(container,title,source){
  const card=document.createElement('div');card.className='selected-flash-card';
  const img=document.createElement('img');img.src=source;img.alt=title;
- const meta=document.createElement('div'),heading=document.createElement('strong'),note=document.createElement('p');
- heading.textContent=title;note.textContent='Selected artwork · choose placement and fit';
- meta.append(heading,note);card.append(img,meta);container.append(card);return card;
+ const meta=document.createElement('div'),note=document.createElement('p');
+ note.textContent='Selected artwork · choose placement and fit';
+ meta.append(note);card.append(img,meta);container.append(card);return card;
 }
 async function prepareDraftFlash(){
  const title=previewParams.get('preview_flash');if(!isArtistDraftPreview||!title||title.length>100||/[\u0000-\u001f\u007f]/.test(title))return;
