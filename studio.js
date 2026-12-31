@@ -6,22 +6,10 @@
  const link=(text,url,cls)=>{const a=el('a',text,cls);a.href=url;return a};
  const btn=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=()=>run(b,fn);return b};
  async function run(control,fn){if(control.disabled)return;control.disabled=true;status('Working…');try{await fn();if($('status').textContent==='Working…')status('Ready.')}catch(e){status(e.message||'Studio unavailable. Try again.')}finally{control.disabled=false}}
- const params=new URLSearchParams(location.search),slug=params.get('profile'),preview=params.get('preview')==='1';
- // Preview is explicitly non-transactional; no authentication or booking calls are made.
- if(preview&&slug!==null){
-  show('publicView');$('publicFlashHeading').hidden=true;
-  const p=$('publicProfile');
-  try{
-   const c=await window.InkArtistHub.load(slug);if(!c)throw Error('Artist configuration not found.');
-   document.title=c.displayName+' · Ink Link preview';
-   p.append(el('h1',c.displayName),el('p','@'+c.handle,'hint'),el('p',c.bio),el('p','Preview · booking is not enabled on this page.','hint'));
-   window.InkArtistHub.decorate(c,p,$('publicHubExtras'));
-   p.append(link('Explore the tattoo planner (not an artist request)','index.html','custom-link'));
-  }catch{p.replaceChildren(el('h1','Artist preview unavailable'),el('p','Check the artist configuration and try again.'))}
-  return;
- }
- if(!cfg){show('unconfigured');return}
- const api=S.client(cfg);
+ const params=new URLSearchParams(location.search),slug=params.get('profile')??params.get('artist'),preview=params.get('preview')==='1',H=window.InkArtistHub;
+ if(slug!==null){document.body.classList.add('public-artist');show('publicView')}
+ if(!cfg&&slug===null){show('unconfigured');return}
+ const api=cfg?S.client(cfg):null;
  const img=(f,eager=false)=>{let i=el('img');i.alt=f.title;i.loading=eager?'eager':'lazy';i.src=api.image(f.image_path);return i};
  const availability=s=>({available:'Available',requested:'On hold',reserved:'Reserved',archived:'Archived'}[s]||'Unavailable');
  const type=f=>f.availability_type==='exclusive'?'Exclusive':'Repeatable';
@@ -35,10 +23,11 @@
   const state=el('p',availability(s)+' · '+type(f),'detail-state');meta.append(state);
   for(const line of S.flashContext(f,a.currency))meta.append(el('p',line));
   if(f.notes)meta.append(el('p',f.notes,'detail-notes'));
-  if(publicPage&&s==='available'){
+  if(publicPage&&preview){meta.append(link('Preview flash request',H.previewURL(location.href,a,f.title),'primary'),el('p','Draft only. No request will be sent.','hint'))}
+  if(publicPage&&!preview&&s==='available'){
    meta.append(link('Request this flash',S.intakeURL(location.href,a,f),'primary'),el('p',f.availability_type==='exclusive'?'An exclusive design is held only after you submit your request; not a confirmed booking.':'This repeatable design can be requested by multiple clients.','hint'));
   }
-  if(publicPage&&s!=='available')meta.append(el('p',s==='requested'?'This design is currently on hold.':'This design is not available for requests.','hint'));
+  if(publicPage&&!preview&&s!=='available')meta.append(el('p',s==='requested'?'This design is currently on hold.':'This design is not available for requests.','hint'));
   if(!publicPage&&['available','archived'].includes(s)){
    const error=el('p',undefined,'hint');error.setAttribute('role','status');
    const action=el('button',s==='available'?'Archive':'Make available','primary');action.type='button';
@@ -54,23 +43,56 @@
   node.append(img(f),badge);node.onclick=()=>openDetail(f,a,publicPage);return node;
  }
  if(slug!==null){
-  show('publicView');
+  const p=$('publicProfile'),flash=$('publicFlash'),heading=$('publicFlashHeading'),extras=$('publicHubExtras'),notice=$('publicDraftNotice');
+  const customHref=a=>preview?H.previewURL(location.href,a):S.intakeURL(location.href,a);
+  const render=(a,c)=>{
+   document.title=(a.display_name||a.displayName)+' · Ink Link'+(preview?' preview':'');
+   p.replaceChildren(H.hero({name:a.display_name||a.displayName,handle:a.handle,bio:a.bio,styles:(a.styles||a.styleTags||[]).map(x=>S.styles[x]||x),city:c?.city,monogram:c?.monogram,logo:c?.logo,href:customHref(a)}));
+   if(a.display_name){
+    const details=el('div',undefined,'artist-policy');
+    const summary=el('details');summary.append(el('summary','Booking information'));
+    const boundaries=el('div',undefined,'profile-boundaries');
+    boundaries.append(el('span','Color: '+({all:'Any color',black_gray:'Black & grey / black ink only',color:'Color only'}[a.palette]||'Not specified')),el('span','Cover-ups: '+({yes:'Accepting',case:'Case by case',no:'Not accepting'}[a.coverup_policy]||'Ask artist')));
+    if(a.minimum_amount)boundaries.append(el('span','Appointment minimum: '+a.currency+' '+a.minimum_amount+' (not a quote)'));
+    summary.append(boundaries);if(a.booking_note)summary.append(el('p',a.booking_note));details.append(summary);extras.append(details);
+   }
+   if(c)H.decorate(c,p,extras);
+  };
+  const renderFlash=(fs,a)=>{
+   if(!fs){flash.replaceChildren(el('p','Flash is temporarily unavailable.','hint'));return}
+   const list=()=>{const filter=$('flashFilter').value,items=fs.filter(f=>f.status!=='archived'&&(filter==='all'||S.effectiveStatus(f)===filter));flash.replaceChildren(...items.map(f=>tile(f,a,true)));if(!items.length)flash.append(el('p','No designs in this view.','hint'))};
+   $('flashFilter').onchange=list;list();
+  };
+  const loadConfig=()=>H?.load(slug).catch(()=>null);
   try{
    if(!S.handle(slug))throw Error('Invalid artist handle.');
+   if(preview){
+    notice.hidden=false;notice.append(el('span','Unpublished draft — publish in Artist Studio to receive live requests.'),link('Artist Studio','studio.html'));
+    let a=null,owned=null;
+    // Draft data is only fetched in an authenticated owner session, and never from another artist.
+    if(api)try{const token=sessionStorage.getItem('ink-studio-session:'+cfg.url);if(token){api.token(token);const user=await api.user();if(S.isId(user.id)){const profile=await api.own(user.id);if(profile?.id===user.id&&profile.handle===slug){a=profile;owned=await api.flashes(user.id,true)}}}}catch{/* Public config-only preview remains available. */}finally{api.token('')}
+    const c=await loadConfig();if(!a&&!c)throw Error('Artist configuration not found.');
+    if(a?.published)notice.firstChild.textContent='Draft preview — live profile is already published. Preview requests are not sent.';
+    render(a||c,c);
+    if(owned){renderFlash(owned,a);return}
+    $('flashFilter').parentElement.hidden=true;
+    if(c?.previewFlash.length){
+     heading.querySelector('h2').textContent='Flash designs';
+     const note=el('p','AI-generated sample concepts for layout preview only.','sample-note');heading.after(note);
+     for(const f of c.previewFlash){
+      const card=link('',H.previewURL(location.href,a||c,f.title),'sample-flash-card');
+      const frame=el('div',undefined,'sample-art '+f.panel),image=el('img');image.src=f.src;image.alt=f.title;frame.append(image);
+      const caption=el('div',undefined,'sample-caption');caption.append(el('strong',f.title),el('span','Sample design','hint'));card.append(frame,caption);flash.append(card);
+     }
+    }else flash.append(el('p','No flash designs added yet.','hint'));
+    return;
+   }
+   if(!api)throw Error('Artist page is unavailable.');
    const a=await api.artist(slug);if(!a)throw Error('Artist page is not published.');
    if(a.handle!==slug)throw Error('Artist identity mismatch.');
-   document.title=a.display_name+' · Ink Link';
-   const p=$('publicProfile');p.append(el('p','Artist / studio','eyebrow'),el('h1',a.display_name),el('p','@'+a.handle,'hint'));
-   if(a.bio)p.append(el('p',a.bio));
-   const boundaries=el('div',undefined,'profile-boundaries');boundaries.append(el('span','Styles: '+(a.styles?.length?a.styles.map(x=>S.styles[x]).join(', '):'Open to all styles')),el('span','Color: '+({all:'Any color',black_gray:'Black & grey / black ink only',color:'Color only'}[a.palette])),el('span','Cover-ups: '+({yes:'Accepting',case:'Case by case',no:'Not accepting'}[a.coverup_policy])));
-   if(a.minimum_amount)boundaries.append(el('span','Appointment minimum: '+a.currency+' '+a.minimum_amount+' (not a quote)'));
-   p.append(boundaries);
-   if(a.booking_note)p.append(el('p',a.booking_note));
-   p.append(link('Plan a custom tattoo',S.intakeURL(location.href,a),'custom-link'));
-   // JSON augments the published database profile. It never controls routing, pricing minimums or flash availability.
-   if(window.InkArtistHub)try{const c=await window.InkArtistHub.load(slug);if(c)window.InkArtistHub.decorate(c,p,$('publicHubExtras'))}catch{/* Invalid or missing presentation must not break booking. */}
-   const fs=await api.flashes(a.id).catch(()=>null);if(!fs){$('publicFlash').replaceChildren(el('p','Flash is temporarily unavailable.','hint'));return}function list(){const filter=$('flashFilter').value,items=fs.filter(f=>f.status!=='archived'&&(filter==='all'||S.effectiveStatus(f)===filter));$('publicFlash').replaceChildren(...items.map(f=>tile(f,a,true)));if(!items.length)$('publicFlash').append(el('p','No designs in this view.','hint'))} $('flashFilter').onchange=list;list();
-  }catch(e){$('publicHubExtras').replaceChildren();$('publicFlashHeading').hidden=true;$('publicProfile').replaceChildren(el('h1','Artist page unavailable'),el('p',e.message),link('Continue with general intake','index.html','primary'))}
+   // Artist identity, pricing rules, flash availability and request destination remain verified by the database.
+   render(a,await loadConfig());renderFlash(await api.flashes(a.id).catch(()=>null),a);
+  }catch(e){extras.replaceChildren();heading.hidden=true;p.replaceChildren(el('h1',preview?'Artist preview unavailable':'Artist page unavailable'),el('p',preview?'Check the artist configuration and try again.':e.message),link('Continue with general intake','index.html','primary'))}
   return;
  }
  for(const [v,t] of Object.entries(S.styles)){const l=el('label',undefined,'check'),i=el('input');i.type='checkbox';i.value=v;l.append(i,document.createTextNode(t));$('styles').append(l);const o=el('option',t);o.value=v;$('flashStyle').append(o)}
@@ -84,6 +106,7 @@
   const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare',''],['studioAddress','studio_address',''],['preCare','pre_care_content',''],['afterCare','aftercare_content',''],['studioState','studio_state',''],['consentTerms','consent_terms','']])$(id).value=a[k]??def;
   $('consentReviewed').checked=!!a.consent_reviewed;stateGuide();$('published').checked=!!a.published;for(const i of $('styles').querySelectorAll('input'))i.checked=a.styles?.includes(i.value)||false;
   $('profileLink').hidden=!a.published;if(a.published){$('profileLink').href='studio.html?profile='+encodeURIComponent(a.handle)}
+  $('profilePreviewLink').hidden=!a.handle;if(a.handle)$('profilePreviewLink').href='studio.html?profile='+encodeURIComponent(a.handle)+'&preview=1';
  }
  function safePublic(v){if(/[\u0000-\u001f\u007f]/.test(v))throw Error('Use single-line public preferences.');return v.trim()}
  $('profilePanel').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{

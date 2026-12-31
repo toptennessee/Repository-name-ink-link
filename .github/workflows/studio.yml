@@ -62,10 +62,12 @@ jobs:
                curl -fsSL --max-time 8 "$base/index.html?v=${GITHUB_SHA}" -o /tmp/ink-index.html &&
                curl -fsSL --max-time 8 "$base/artists/tennstabs/artist.json?v=${GITHUB_SHA}" -o /tmp/ink-artist.json &&
                curl -fsSL --max-time 8 "$base/studio.html?v=${GITHUB_SHA}" -o /tmp/ink-studio.html &&
+               curl -fsSL --max-time 8 "$base/artists/tennstabs/preview-flash.webp?v=${GITHUB_SHA}" -o /tmp/ink-preview.webp &&
+               test -s /tmp/ink-preview.webp &&
                grep -q '"handle": "tennstabs"' /tmp/ink-artist.json &&
-               grep -q 'artist-hub.js?v=1' /tmp/ink-studio.html &&
+               grep -q 'artist-hub.js?v=2' /tmp/ink-studio.html &&
                grep -q "select:'id,handle,display_name,bio,styles,palette,coverup_policy,minimum_amount,currency,booking_note,prep_aftercare,published'" /tmp/ink-api.js &&
-               grep -q 'ink-link-shell-06-1' /tmp/ink-sw.js &&
+               grep -q 'ink-link-shell-06-2' /tmp/ink-sw.js &&
                grep -q 'openPreviousPass' /tmp/ink-pass.html &&
                grep -q 'studio-bridge.js?v=audit1' /tmp/ink-index.html; then
               echo "Production release markers verified."

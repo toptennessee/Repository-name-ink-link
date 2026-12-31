@@ -35,3 +35,44 @@ header:has(.site-access){flex-wrap:wrap;gap:8px}
 .hub-prices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 16px;margin:0}
 .hub-prices dt,.hub-prices dd{margin:0;padding-bottom:9px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .hub-prices dd{text-align:right;color:var(--accent)}
+
+/* Public artist storefront — separate from the operational workspace. */
+body.public-artist{--bg:#101010;--panel:#181818;--line:#303030;--bone:#f4f3ef;--muted:#aaa9a6;--accent:#efede7}
+body.public-artist>header,body.public-artist #installAccess,body.public-artist #status{display:none!important}
+body.public-artist main{max-width:760px;padding:24px clamp(16px,5vw,32px) 16px}
+.public-draft-note{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #383634;border-radius:8px;margin:0 0 16px;color:#bbb9b4;font-size:11px;line-height:1.5}
+.public-draft-note a{flex:none;font-size:11px;text-decoration:none;border-bottom:1px solid #85817c;white-space:nowrap}
+.artist-hero{display:grid;gap:14px;margin-bottom:26px}
+.artist-identity{display:flex;align-items:center;gap:16px;min-width:0}
+.artist-avatar{flex:0 0 76px;height:76px;border:1px solid #45433f;border-radius:16px;background:linear-gradient(140deg,#262626,#151515);font-size:27px;font-weight:900;letter-spacing:-2px;display:grid;place-items:center;position:relative;overflow:hidden}
+.artist-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#151515}
+.artist-identity-text{min-width:0}
+#publicProfile h1{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:clamp(28px,6vw,46px);font-weight:850;line-height:1;letter-spacing:-.065em;overflow-wrap:anywhere;margin:0 0 6px}
+.artist-handle,.artist-location{color:var(--muted);font-size:13px;margin:0}
+.artist-location{margin-top:2px}
+.artist-style-tags{display:flex;gap:6px;flex-wrap:wrap}
+.artist-style-tags span{font-size:12px;font-weight:650;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:#1b1b1b}
+.artist-bio{margin:0;color:#c7c5c1;font-size:14px}
+.artist-cta{width:100%;min-height:52px;font-size:14px;font-weight:800;letter-spacing:-.01em;border-radius:9px;margin:1px 0 0}
+body.public-artist #publicFlashHeading{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;padding:0}
+body.public-artist #publicFlashHeading h2{font-weight:750;font-size:21px;letter-spacing:-.035em;margin:0}
+body.public-artist #publicFlashHeading label{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}
+body.public-artist #publicFlashHeading select{min-height:36px;padding:4px 8px;font-size:13px}
+body.public-artist #publicFlash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+body.public-artist #publicFlash .tile{aspect-ratio:1;border-radius:8px;background:#fff}
+body.public-artist #publicFlash .tile img{background:#fff}
+.sample-note{color:var(--muted);font-size:11px;margin:0 0 8px}
+.sample-flash-card{display:block;text-decoration:none;color:var(--bone);min-width:0;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.sample-art{aspect-ratio:1;overflow:hidden;background:white;position:relative}
+.sample-art img{height:100%;width:100%;object-fit:contain;display:block}
+.sample-art.left img,.sample-art.right img{width:200%;max-width:none;object-fit:fill;position:absolute;inset:0 auto auto 0}
+.sample-art.right img{left:-100%}
+.sample-caption{padding:10px 9px;display:grid;gap:1px}
+.sample-caption strong{font-size:13px;overflow-wrap:anywhere}
+.sample-caption .hint{font-size:11px}
+.artist-policy{margin:18px 0;border-bottom:1px solid var(--line);padding:0 0 12px}
+.artist-policy summary{font-size:13px;color:var(--muted);cursor:pointer}
+.artist-footer{text-align:center;margin:30px 0 4px;padding:16px 0;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.artist-footer a{color:inherit;text-decoration:none}
+.artist-footer strong{font-weight:800;color:var(--bone)}
+@media(max-width:380px){body.public-artist main{padding:14px} .artist-avatar{flex-basis:62px;height:62px}.artist-identity{gap:12px}.public-draft-note{align-items:flex-start}.public-draft-note a{white-space:normal}}

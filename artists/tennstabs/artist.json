@@ -2,7 +2,24 @@
   "version": 1,
   "handle": "tennstabs",
   "displayName": "TENNSTABS",
-  "bio": "Blackwork · illustrative tattoo design",
+  "bio": "Blackwork \u00b7 illustrative tattoo design",
   "portfolio": [],
-  "priceGuide": []
+  "priceGuide": [],
+  "monogram": "TS",
+  "styleTags": [
+    "blackwork",
+    "illustrative"
+  ],
+  "previewFlash": [
+    {
+      "image": "preview-flash.webp",
+      "panel": "left",
+      "title": "Ram skull"
+    },
+    {
+      "image": "preview-flash.webp",
+      "panel": "right",
+      "title": "Candle lantern"
+    }
+  ]
 }

@@ -423,6 +423,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 #savedPassBanner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:9px 0 4px;border:1px solid var(--surface-line);border-radius:12px;color:var(--ink);background:var(--surface);text-decoration:none;min-height:64px}
 #savedPassBanner strong{display:block;font-size:15px}#savedPassBanner small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 #savedPassBanner[hidden],#navPassLink[hidden]{display:none!important}
+.artist-draft-preview #share,.artist-draft-preview #copy,.artist-draft-preview #manualCopy,.artist-draft-preview #artistEntry,.artist-draft-preview .site-access,.artist-draft-preview #savedPassBanner,.artist-draft-preview #artistGeneralLink{display:none!important}.artist-draft-preview #draftPreviewBanner{margin:10px 0}.artist-draft-preview #previewComplete{width:100%}
 </style>
 <meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="site-access.js?v=051"></script></head>
 <body>
@@ -438,6 +439,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 </div>
 <nav id="formSteps" aria-label="Plan your tattoo"><button>01 idea</button><button>02 place</button><button>03 design</button><button>04 review</button></nav></header><main class="wrap" id="mainContent">
 
+<section id="draftPreviewBanner" class="flow-panel" hidden><strong>Draft request preview</strong><p id="draftPreviewDescription" class="hint">You can test the full planner. No request will be sent.</p><a id="draftPreviewBack">Back to artist preview</a></section>
 <section id="artistContextBanner" class="flow-panel" hidden aria-labelledby="artistContextTitle">
 <h2 id="artistContextTitle"></h2><ul id="artistRules"></ul><p class="hint" id="artistContextNote"></p>
 <p class="hint">Preferences from this link, not a verified profile or quote. Your original choices stay intact.</p>
@@ -700,6 +702,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   <p id="briefActionError" role="alert" hidden></p>
   <button type="button" class="primary" id="share" aria-describedby="briefActionNote">Send Brief</button>
   <button type="button" id="copy" class="copy-secondary" aria-describedby="briefActionNote">Copy Text</button>
+  <button type="button" id="previewComplete" class="primary" hidden>Finish preview</button>
   <p id="shareStatus" role="status"></p>
   <p class="hint" id="originalPrivacy" hidden>Sharing can attach originals and marked copies. Originals may include camera metadata such as location. Check your photo sharing settings before sending.</p>
   <textarea id="manualCopy" readonly hidden aria-label="Brief text to copy"></textarea>
@@ -932,6 +935,16 @@ function artistSampleRequest(profile){
 }
 // End pure artist profile functions.
 const artistLink=parseArtistProfile(location.search),artistProfile=artistLink.profile
+const previewParams=new URLSearchParams(location.search),previewArtist=previewParams.get('preview_artist'),isArtistDraftPreview=typeof previewArtist==='string'&&/^[a-z0-9][a-z0-9._-]{1,39}$/.test(previewArtist)
+if(isArtistDraftPreview){
+ document.body.classList.add('artist-draft-preview')
+ $('draftPreviewBanner').hidden=false
+ $('draftPreviewBack').href='studio.html?profile='+encodeURIComponent(previewArtist)+'&preview=1'
+ const title=previewParams.get('preview_flash')
+ if(title&&title.length<=100&&!/[\u0000-\u001f\u007f]/.test(title))$('draftPreviewDescription').textContent='Preview design: '+title+'. Test the planner; no request will be sent.'
+ $('previewComplete').hidden=false
+ $('previewComplete').onclick=()=>{$('shareStatus').textContent='Preview complete — no request sent.'}
+}
 $('currency').value=artistProfile?.currency||'USD'
 const artistResolutions=new Map()
 let artistRenderedKey=''
@@ -1464,7 +1477,7 @@ function check(){
  $('pending').textContent=gaps.join(' ')||'Your artist will use this brief to discuss scope and confirm pricing.'
  $('pending').classList.toggle('attention',!!gaps.length);$('pending').hidden=!gaps.length
 
- $('briefActionNote').textContent=gaps.length?'You can edit your request or share this unconfirmed draft for discussion.':'Sharing or copying confirms the selections you made. Undecided details remain open for discussion.'
+ $('briefActionNote').textContent=isArtistDraftPreview?'Preview only. Nothing will be submitted.':gaps.length?'You can edit your request or share this unconfirmed draft for discussion.':'Sharing or copying confirms the selections you made. Undecided details remain open for discussion.'
  const integrity=integrityState(pricing)
  const artistContext=artistContextFor({integrity,styleCategory:$('style').value,colorMode:$('colorMode').value,coverUp:$('coverUp').value,currency:$('currency').value,pricing})
  renderArtistCompatibility(artistContext)
@@ -1778,7 +1791,7 @@ function renderReview(req){
 }
 
 $("copy").addEventListener("click", async ()=>{
-  if(!currentMessageText||$("copy").disabled)return;
+  if(isArtistDraftPreview||!currentMessageText||$("copy").disabled)return;
   const text = currentMessageText;
   try{
     await navigator.clipboard.writeText(text);
@@ -2372,7 +2385,7 @@ function compactPDF(text){
 }
 let preparedPDF=null;
 $('share').onclick=async()=>{
- if(!currentMessageText||$('share').disabled)return
+ if(isArtistDraftPreview||!currentMessageText||$('share').disabled)return
  const files=referenceState.items.flatMap(r=>r.markedFile?[r.file,r.markedFile]:[r.file]),text=currentMessageText
  if(!navigator.share){$('shareStatus').textContent='Native sharing is unavailable here. Copy Text, then attach photos using their download links.';return}
  try{
@@ -2424,8 +2437,9 @@ $('currency').addEventListener('change',()=>{
 <script>
 // One explicitly saved draft per browser. No network request or automatic image persistence.
 const DRAFT_DB='ink-link-draft-v1',DRAFT_STORE='draft'
-const studioRouteParams=(typeof location==='undefined'?null:new URLSearchParams(location.search)),studioRouteKey=studioRouteParams?.get('studio_profile')?.match(/^[a-z0-9][a-z0-9._-]{1,39}$/)?':studio:'+studioRouteParams.get('studio_profile')+':'+(studioRouteParams.get('studio_flash')||'custom').slice(0,36):'';
-const DRAFT_KEY=(artistProfile?'artist-v1:'+JSON.stringify(artistProfile):'current')+studioRouteKey
+const studioRouteParams=(typeof location==='undefined'?null:new URLSearchParams(location.search)),draftPreviewSlug=studioRouteParams?.get('preview_artist')?.match(/^[a-z0-9][a-z0-9._-]{1,39}$/)?studioRouteParams.get('preview_artist'):null
+const studioRouteKey=!draftPreviewSlug&&studioRouteParams?.get('studio_profile')?.match(/^[a-z0-9][a-z0-9._-]{1,39}$/)?':studio:'+studioRouteParams.get('studio_profile')+':'+(studioRouteParams.get('studio_flash')||'custom').slice(0,36):'';
+const DRAFT_KEY=(artistProfile?'artist-v1:'+JSON.stringify(artistProfile):'current')+studioRouteKey+(draftPreviewSlug?':preview:'+draftPreviewSlug+':'+(studioRouteParams.get('preview_flash')||'custom').slice(0,100):'')
 const draftValueIds=['idea','edges','size','measureUnit','widthIn','heightIn','budgetAmount','budgetBasis','style','exactLettering','detail','colorMode','coverUp','designSource','urgency','targetDate','paymentMethod','currency','notes','budgetPriority']
 const retiredPricingIds=['billing','hourRate','timeFrom','timeTo','minimum','designFee','piecePrice','sessionPrice','sessionCount','artistClass','depositPercent']
 let legacyPricingValues={},legacyBudgetPriority=''
