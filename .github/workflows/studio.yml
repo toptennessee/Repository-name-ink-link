@@ -80,7 +80,7 @@ jobs:
                grep -q '"handle": "tennstabs"' /tmp/ink-artist.json &&
                grep -q 'artist-hub.js?v=3' /tmp/ink-studio.html &&
                grep -q "select:'id,handle,display_name,bio,styles,palette,coverup_policy,minimum_amount,currency,booking_note,prep_aftercare,published'" /tmp/ink-api.js &&
-               grep -q 'ink-link-shell-06-6' /tmp/ink-sw.js &&
+               grep -q 'ink-link-shell-06-7' /tmp/ink-sw.js &&
                grep -q 'openPreviousPass' /tmp/ink-pass.html &&
                grep -q 'pass.js?v=ux1' /tmp/ink-pass.html &&
                grep -q 'id="emptyPass"' /tmp/ink-pass.html &&
@@ -90,6 +90,10 @@ jobs:
                grep -q 'studio.css?v=canvas1' /tmp/ink-pass.html &&
                grep -q 'id="studioLoading"' /tmp/ink-studio.html &&
                ! grep -q 'id="installAccess"' /tmp/ink-studio.html &&
+               grep -q 'id="shareProfile"' /tmp/ink-studio.html &&
+               grep -q 'studio.js?v=share1' /tmp/ink-studio.html &&
+               ! grep -q 'id="artistSetup"\|id="artistEntry"' /tmp/ink-index.html &&
+               ! grep -q 'Build a no-account artist link' /tmp/ink-studio.html &&
                grep -q 'ink-link-private-pass-v2:' /tmp/ink-pass-store.js &&
                grep -q 'studio-bridge.js?v=canvas1' /tmp/ink-index.html; then
               echo "Production release markers verified."
