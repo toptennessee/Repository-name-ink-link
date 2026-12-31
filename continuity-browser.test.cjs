@@ -24,14 +24,21 @@ async function test(engine,opts,url){
  assert.equal(await page.locator('#flashEntryGate').isVisible(),false);
  assert.equal(await page.locator('#formSteps button').nth(1).getAttribute('aria-current'),'step');
  assert.equal(await page.locator('#idea').inputValue(),'Selected artist flash: Ram skull');
- assert(await page.locator('.selected-flash-card img').evaluate(e=>e.naturalWidth>0));
+ assert(await page.locator('.selected-flash-card img').evaluate(e=>e.naturalWidth>0));assert.equal(await page.locator('#specIdea').innerText(),'Ram skull');
+ await page.unroute('**/artists/tennstabs/artist.json');
+ let releaseArtist,artistHit;const holdArtist=new Promise(r=>releaseArtist=r),artistRequested=new Promise(r=>artistHit=r);
+ await page.route('**/artists/tennstabs/artist.json',async r=>{artistHit();await holdArtist;await r.continue()});
+ await page.goto(url+'studio.html?profile=tennstabs&preview=1',{waitUntil:'domcontentloaded'});await artistRequested;
+ assert(await page.locator('#studioLoading').isVisible());assert.equal(await page.locator('header').isVisible(),false);assert.equal(await page.locator('#installAccess').isVisible(),false);
+ releaseArtist();await page.getByRole('heading',{name:'TENNSTABS'}).waitFor();assert.equal(await page.locator('#studioLoading').isVisible(),false);assert.equal(await page.locator('#savedPassBanner').isVisible(),false);
+ assert.equal(await page.locator('#publicProfile h1').evaluate(el=>getComputedStyle(el).fontFamily.includes('sans-serif')),true);
  await page.unroute('**/artists/tennstabs/artist.json');
  await page.goto(preview.replace('Ram+skull','Missing+design'));
  await page.getByText('Unable to open this flash').waitFor();
  assert.equal(await page.locator('#requestCard').isVisible(),false);
  assert(await page.locator('#flashEntryBack').isVisible());
  await page.goto(url+'index.html');
- assert(await page.locator('#requestCard').isVisible());assert(await page.locator('.site-access').isVisible());
+ assert(await page.locator('#requestCard').isVisible());assert(await page.locator('.planner-footer .site-access').isVisible());assert.equal(await page.locator('header .site-access').count(),0);await page.locator('#idea').fill('Synthetic moon');assert.equal(await page.locator('#specIdea').innerText(),'Synthetic moon');await page.locator('#forward').click();assert.equal(await page.locator('#specIdea').innerText(),'Synthetic moon');
  assert.deepEqual(errors,[]);
  console.log(engine.name()+': delayed selected-flash hydration, artwork identity, failed selection, and legacy planner verified');
  }finally{await browser.close()}

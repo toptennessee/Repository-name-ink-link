@@ -5,10 +5,11 @@
  const legacy='ink-link-private-pass-v1',prefix='ink-link-private-pass-v2:';
  const valid=t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t);
  const label=v=>typeof v==='string'?v.trim().slice(0,120):'';
+ const publicFlashPath=p=>typeof p==='string'&&/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(p);
  function create(storage){
   function entry(token){
    let data={};try{data=JSON.parse(storage.getItem(prefix+token)||'{}')||{}}catch{}
-   return {token,artist:label(data.artist),savedAt:Number.isFinite(data.savedAt)&&data.savedAt>=0&&data.savedAt<=8640000000000000?data.savedAt:0};
+   return {token,artist:label(data.artist),...(label(data.flashTitle)&&publicFlashPath(data.flashPath)?{flashTitle:label(data.flashTitle),flashPath:data.flashPath}:{}),savedAt:Number.isFinite(data.savedAt)&&data.savedAt>=0&&data.savedAt<=8640000000000000?data.savedAt:0};
   }
   function previous(){const t=storage.getItem(legacy);return valid(t)?t:null}
   function list(){
@@ -16,14 +17,14 @@
    const old=previous();if(old)tokens.add(old);
    return [...tokens].map(entry).sort((a,b)=>b.savedAt-a.savedAt||a.token.localeCompare(b.token));
   }
-  function write(token,artist,now){
-   const prev=entry(token);storage.setItem(prefix+token,JSON.stringify({artist:label(artist)||prev.artist,savedAt:prev.savedAt||now}));
+  function write(token,artist,now,flash){
+   const prev=entry(token),title=label(flash?.title)||prev.flashTitle,path=publicFlashPath(flash?.path)?flash.path:prev.flashPath;storage.setItem(prefix+token,JSON.stringify({artist:label(artist)||prev.artist,savedAt:prev.savedAt||now,...(title&&publicFlashPath(path)?{flashTitle:title,flashPath:path}:{})}));
   }
-  function remember(token,artist,now=Date.now()){
+  function remember(token,artist,now=Date.now(),flash){
    if(!valid(token))throw Error('Invalid private pass.');
    // Preserve an old single-pass record before changing the pointer.
    const old=previous();if(old&&old!==token&&storage.getItem(prefix+old)===null)write(old,'',0);
-   write(token,artist,now);storage.setItem(legacy,token);
+   write(token,artist,now,flash);storage.setItem(legacy,token);
   }
   function forget(token){
    if(!valid(token))throw Error('Invalid private pass.');
