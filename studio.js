@@ -7,6 +7,9 @@
  const btn=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=()=>run(b,fn);return b};
  async function run(control,fn){if(control.disabled)return;control.disabled=true;status('Working…');try{await fn();if($('status').textContent==='Working…')status('Ready.')}catch(e){status(e.message||'Studio unavailable. Try again.')}finally{control.disabled=false}}
  const params=new URLSearchParams(location.search),slug=params.get('profile')??params.get('artist'),preview=params.get('preview')==='1',H=window.InkArtistHub;
+ const portfolioKinds={healed:'Healed',fresh:'Fresh',practice:'Practice skin',design:'Past work / design'};
+ async function galleryRows(a,auth=false){const rows=await api.portfolio(a.id,auth);return (await Promise.all(rows.map(async r=>{if(r.artist_id!==a.id)return null;try{return {...r,src:await api.portfolioURL(r.image_path,auth)}}catch(e){if(auth)throw e;return null}}))).filter(Boolean)}
+ function publicPortfolio(items,container){if(!items.length)return;const section=container.querySelector('.hub-section:has(.hub-gallery)')||el('section',undefined,'hub-section');let grid=section.querySelector('.hub-gallery');if(!grid){grid=el('div',undefined,'hub-gallery');section.append(el('h2','Portfolio'),grid);container.append(section)}for(const item of items){const figure=el('figure'),image=el('img');image.src=item.src;image.alt=item.caption||portfolioKinds[item.kind];image.loading='eager';figure.append(image,el('figcaption',[item.caption,portfolioKinds[item.kind]].filter(Boolean).join(' · ')));grid.append(figure)}}
  if(slug!==null){document.body.classList.add('public-artist');show('publicView')}
  if(!cfg&&slug===null){show('unconfigured');return}
  const api=cfg?S.client(cfg):null;
@@ -68,13 +71,13 @@
    if(!S.handle(slug))throw Error('Invalid artist handle.');
    if(preview){
     notice.hidden=false;notice.append(el('span','Unpublished draft — publish in Artist Studio to receive live requests.'),link('Artist Studio','studio.html'));
-    let a=null,owned=null;
+    let a=null,owned=null,portfolio=[];
     // Draft data is only fetched in an authenticated owner session, and never from another artist.
-    if(api)try{const token=sessionStorage.getItem('ink-studio-session:'+cfg.url);if(token){api.token(token);const user=await api.user();if(S.isId(user.id)){const profile=await api.own(user.id);if(profile?.id===user.id&&profile.handle===slug){a=profile;owned=await api.flashes(user.id,true)}}}}catch{/* Public config-only preview remains available. */}finally{api.token('')}
+    if(api)try{const token=sessionStorage.getItem('ink-studio-session:'+cfg.url);if(token){api.token(token);const user=await api.user();if(S.isId(user.id)){const profile=await api.own(user.id);if(profile?.id===user.id&&profile.handle===slug){a=profile;owned=await api.flashes(user.id,true);portfolio=await galleryRows(profile,true).catch(()=>[])}}}}catch{/* Public config-only preview remains available. */}finally{api.token('')}
     const c=await loadConfig();if(!a&&!c)throw Error('Artist configuration not found.');
     if(a?.published)notice.firstChild.textContent='Draft preview — live profile is already published. Preview requests are not sent.';
     render(a||c,c);
-    if(owned){renderFlash(owned,a);return}
+    if(owned){renderFlash(owned,a);publicPortfolio(portfolio,extras);return}
     $('flashFilter').parentElement.hidden=true;
     if(c?.previewFlash.length){
      heading.querySelector('h2').textContent='Flash designs';
@@ -91,7 +94,7 @@
    const a=await api.artist(slug);if(!a)throw Error('Artist page is not published.');
    if(a.handle!==slug)throw Error('Artist identity mismatch.');
    // Artist identity, pricing rules, flash availability and request destination remain verified by the database.
-   render(a,await loadConfig());renderFlash(await api.flashes(a.id).catch(()=>null),a);
+   render(a,await loadConfig());renderFlash(await api.flashes(a.id).catch(()=>null),a);publicPortfolio(await galleryRows(a).catch(()=>[]),extras);
   }catch(e){extras.replaceChildren();heading.hidden=true;p.replaceChildren(el('h1',preview?'Artist preview unavailable':'Artist page unavailable'),el('p',preview?'Check the artist configuration and try again.':e.message),link('Continue with general intake','index.html','primary'))}
   return;
  }
@@ -113,8 +116,13 @@
   const prep=safePublic($('prep').value);if(/^[a-z][a-z0-9+.-]*:|^\/\//i.test(prep)){const u=new URL(prep);if(u.protocol!=='https:'||u.username||u.password)throw Error('Use a public HTTPS aftercare URL or plain note.')}
   const a={id:user.id,handle:$('handle').value.trim(),display_name:safePublic($('displayName').value),bio:$('bio').value.trim(),styles:[...$('styles').querySelectorAll('input:checked')].map(i=>i.value),palette:$('palette').value,coverup_policy:$('coverups').value,minimum_amount:$('minimum').value?Number($('minimum').value):null,currency:$('currency').value,booking_note:safePublic($('booking').value),prep_aftercare:prep,studio_address:$('studioAddress').value.trim()||null,pre_care_content:$('preCare').value.trim()||null,aftercare_content:$('afterCare').value.trim()||null,studio_state:$('studioState').value||null,consent_terms:$('consentTerms').value.trim()||null,consent_reviewed:$('consentReviewed').checked&&!!$('studioState').value&&!!$('consentTerms').value.trim(),published:$('published').checked};
   if(!S.handle(a.handle)||!a.display_name)throw Error('Enter a valid handle and display name.');
-  await api.saveProfile(a);profile=await api.own(user.id);loadProfile();status('Profile saved.');await refresh();
+  await api.saveProfile(a);profile=await api.own(user.id);loadProfile();status('Profile saved.');await refresh();if($('dashboard').dataset.tab==='profilePanel')await refreshPortfolio();
  })}
+ const portfolioStatus=t=>$('portfolioStatus').textContent=t;
+ async function refreshPortfolio(){const target=$('ownPortfolio'),owner=user?.id;target.replaceChildren();if(!profile){portfolioStatus('Save your artist profile first.');return}let rows;try{rows=await galleryRows(profile,true)}catch{portfolioStatus('Portfolio service unavailable. Flash and requests still work.');return}if(user?.id!==owner||$('dashboard').hidden)return;portfolioStatus(rows.length?'':'No portfolio photos yet.');
+  for(const r of rows){const figure=el('figure'),image=el('img');image.src=r.src;image.alt=r.caption||portfolioKinds[r.kind];const caption=el('figcaption',r.caption||portfolioKinds[r.kind]);const input=el('input');input.value=r.caption;input.maxLength=120;input.setAttribute('aria-label','Caption for '+(r.caption||portfolioKinds[r.kind]));const position=el('input');position.type='number';position.min='0';position.max='1000000';position.value=r.position;position.setAttribute('aria-label','Display order for '+(r.caption||portfolioKinds[r.kind]));const save=btn('Save caption / order',async()=>{const n=Number(position.value);if(!Number.isInteger(n)||n<0||n>1000000)throw Error('Enter a whole-number display order.');await api.editPortfolio(r.id,{caption:safePublic(input.value),position:n});await refreshPortfolio()});const remove=btn('Remove photo',async()=>{if(!confirm('Remove this portfolio photo?'))return;await api.removePortfolioRow(r.id);try{await api.removePortfolioImage(r.image_path)}catch{await refreshPortfolio();portfolioStatus('Photo removed from gallery; storage cleanup could not be confirmed.');return}await refreshPortfolio()});figure.append(image,caption,input,position,save,remove);target.append(figure)}
+ }
+ $('portfolioForm').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{if(!profile)throw Error('Save your artist profile first.');const file=$('portfolioImage').files[0],ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file?.type];if(!ext||file.size>5*1024*1024)throw Error('Choose a JPEG, PNG or WebP up to 5 MB.');const caption=safePublic($('portfolioCaption').value),imageURL=URL.createObjectURL(file);try{const image=new Image();image.src=imageURL;await image.decode();if(image.naturalWidth*image.naturalHeight>50000000)throw Error('Image dimensions too large.')}finally{URL.revokeObjectURL(imageURL)}const id=S.uuid(),path=user.id+'/'+S.uuid()+'.'+ext;await api.uploadPortfolio(path,file);try{await api.addPortfolio({id,artist_id:user.id,image_path:path,caption,kind:$('portfolioKind').value})}catch(err){try{await api.removePortfolioImage(path)}catch{}throw err}$('portfolioForm').reset();await refreshPortfolio();status('Portfolio photo uploaded.')})};
  let editing=null;
  function resetFlash(){editing=null;$('flashForm').reset();$('flashImage').required=true;$('saveFlash').textContent='Upload flash';$('cancelFlashEdit').hidden=true;$('flashStatusLabel').hidden=true}
  $('cancelFlashEdit').onclick=resetFlash;
@@ -201,7 +209,7 @@
  let nav=$('dashboard').querySelector('.studio-nav');
  function selectTab(id){
   if(!['todayPanel','requestPanel','flashPanel','profilePanel'].includes(id))return;
-  $('dashboard').dataset.tab=id;
+  $('dashboard').dataset.tab=id;$('portfolioPanel').hidden=id!=='profilePanel';if(id==='profilePanel')refreshPortfolio();
   for(const x of nav?.querySelectorAll('a')||[]){if(x.hash==='#'+id)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')}
  }
  if(nav)nav.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();selectTab(a.hash.slice(1));if(location.hash)history.replaceState(null,'',location.pathname+location.search);if(matchMedia('(max-width:650px)').matches)window.scrollTo(0,0);else $(a.hash.slice(1))?.scrollIntoView({block:'start'})});
