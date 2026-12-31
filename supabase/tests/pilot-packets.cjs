@@ -1,5 +1,5 @@
 // Runs ONLY against the disposable PostgreSQL service in the existing test workflow.
-const {spawn,spawnSync}=require('node:child_process'),assert=require('node:assert/strict'),packets=require('../../pilot-packets.cjs');
+const {spawn,spawnSync}=require('node:child_process'),crypto=require('node:crypto'),assert=require('node:assert/strict'),packets=require('../../pilot-packets.cjs');
 const id=(i,n)=>'70000000-0000-4000-8000-'+String(100*i+n).padStart(12,'0');
 const quote=s=>"'"+String(s).replaceAll("'","''")+"'";
 const execute=sql=>{const r=spawnSync('psql',['-v','ON_ERROR_STOP=1','-c',sql],{encoding:'utf8'});if(r.status!==0)throw Error(r.stderr);return r.stdout};
@@ -20,11 +20,17 @@ const submit=(i,flash,n,contact)=>"set role anon;select studio_submit('"+id(i,1)
  const exclusive=id(i,10),repeat=id(i,11);
  const race=await Promise.all([concurrent(submit(i,exclusive,21,'race1@example.test')),concurrent(submit(i,exclusive,22,'race2@example.test'))]);
  assert.equal(race.filter(r=>r.status===0).length,1);assert(race.some(r=>r.output.includes('Flash is no longer available')));
- execute(submit(i,repeat,23,'repeat1@example.test'));execute(submit(i,repeat,24,'repeat2@example.test'));execute(submit(i,null,25,'custom@example.test'));
+ execute(submit(i,repeat,23,'repeat1@example.test'));execute(submit(i,repeat,24,'repeat2@example.test'));const token=(i===1?'1':'2').repeat(64),digest=crypto.createHash('sha256').update(token).digest('hex');
+ execute("set role anon;select studio_submit('"+a+"',null,'"+id(i,25)+"',"+quote(JSON.stringify({message:'Synthetic custom',_pass_hash:digest}))+",'custom@example.test','[]');");
+ execute("set role anon;"+assertSql("studio_pass_view("+quote(token)+")->>'artist'="+quote(p.identity.name),"Wrong pass artist")+assertSql("studio_pass_view("+quote(token)+")->>'decision'='pending'","Pass not pending"));
+ execute(asOwner(i)+"select studio_decide(id,'accepted','Synthetic approval') from studio_requests where submission_id='"+id(i,25)+"';");
+ execute("set role anon;"+assertSql("studio_pass_view("+quote(token)+")->>'decision'='accepted'","Pass not updated")+assertSql("not (studio_pass_view("+quote(token)+") ?| array['contact_info','brief_payload','pass_hash','artist_note'])","Private details in pass"));
+ console.log('PILOT_DB_PASS '+p.identity.handle+': pending → accepted, private payload omitted');
  execute(asOwner(i)+assertSql("(select count(*) from studio_requests where artist_id='"+a+"')=4",'Owner routing failed')+assertSql("(select count(*) from studio_requests where artist_id<>'"+a+"')=0",'Other owner request leak')+assertSql("(select status from studio_flash where id='"+exclusive+"')='requested'",'Exclusive hold absent')+assertSql("(select status from studio_flash where id='"+repeat+"')='available'",'Repeatable blocked'));
  console.log('PILOT_DB '+p.identity.handle+': unpublished private; three public listings after test publication; one exclusive winner; two repeatable; one custom; four owner requests');
  }
  for(let i=1;i<=2;i++){const a=id(i,1),other=id(3-i,1);execute(asOwner(i)+assertSql("not exists(select 1 from studio_artists where id='"+other+"')",'Other profile leak')+assertSql("not exists(select 1 from studio_requests where artist_id='"+other+"')",'Other request leak')+assertSql("(select count(*) from studio_attachments)=4",'Attachment owner separation failed')+assertSql("(select count(*) from studio_decisions)=4",'Decision owner separation failed'))}
  const anon=spawnSync('psql',['-v','ON_ERROR_STOP=1','-c','set role anon;select contact_info from studio_requests']);assert.notEqual(anon.status,0);
+ const bad=spawnSync('psql',['-v','ON_ERROR_STOP=1','-c',"set role anon;select studio_pass_view(repeat('f',64))"]);assert.notEqual(bad.status,0);assert(bad.stderr.toString().includes('Pass unavailable'));
  console.log('PILOT_DB cross-owner profile/request/attachment/decision separation and anonymous contact protection passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
