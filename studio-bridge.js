@@ -6,7 +6,7 @@
  const status=document.createElement('p');status.setAttribute('role','status');box.append(status);
  document.querySelector('#prepCard').before(box);
  const banner=document.createElement('div');banner.className='flow-panel';banner.id='studioBridgeBanner';banner.textContent='Loading selected artist…';document.querySelector('#requestCard').before(banner);
- const fallback=message=>{banner.textContent=message+' You can still use Send Brief or Copy Text in the original planner.';box.hidden=true;};
+ const fallback=message=>{if(flashEntryPending()){failFlashEntry(message);banner.hidden=true}else{banner.textContent=message+' You can still use Send Brief or Copy Text in the original planner.';}box.hidden=true;};
  try{
  await getScript('studio-config.js');await getScript('studio-api.js?v=audit1');
  const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG);if(!cfg){fallback('Studio is not connected.');return}
@@ -75,7 +75,7 @@
    attempt={p_artist:a.id,p_flash:f?.id||null,p_submission:submissionId,p_brief:payload,p_contact:contactSnapshot,p_files:files};}
    const id=await api.submit(attempt);
    if(!S.isId(id))throw Error('Could not confirm request receipt. Retry with the same form.');
-   status.textContent='Request received. '+(f?.availability_type==='exclusive'?'The design is on hold pending artist review. ':'')+'No appointment is booked. Receipt: '+id;form.hidden=true;
+   document.documentElement.classList.add('artist-request-sent');status.textContent='Request received. '+(f?.availability_type==='exclusive'?'The design is on hold pending artist review. ':'')+'No appointment is booked. Receipt: '+id;form.hidden=true;
    const passURL=new URL('pass.html',location.href);passURL.hash='pass='+passToken;try{localStorage.setItem('ink-link-private-pass-v1',passToken);window.dispatchEvent(new Event('ink-access-changed'))}catch{}
    const open=document.createElement('a');open.href=passURL.href;open.className='primary';open.textContent='Open your private tattoo pass';box.append(open);
   }catch(e){status.textContent=e.message+' Your draft remains here. '+(attempt?'Retry sends the same captured request (to prevent duplicate submissions). To change it, save your draft and reload. ':'')+'Or use Send Brief.';submit.disabled=false}finally{pending=false}
