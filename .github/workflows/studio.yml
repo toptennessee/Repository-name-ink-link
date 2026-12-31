@@ -47,10 +47,12 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: node --test studio-api.test.cjs
       - run: node --test studio-calendar.test.cjs
-      - run: node --test studio-push.test.cjs site-access.test.cjs studio-cache.test.cjs
+      - run: node --test studio-push.test.cjs site-access.test.cjs studio-cache.test.cjs pass-store.test.cjs
       - run: node studio-flow.test.cjs
       - run: node --test artist-hub.test.cjs
       - run: node artist-hub-browser.test.cjs
+      - run: node continuity-browser.test.cjs
+      - run: node pass-wallet-browser.test.cjs
       - if: github.event_name == 'pull_request'
         run: node pilot-briefs.test.cjs
       - if: always() && github.event_name == 'pull_request'
@@ -69,6 +71,7 @@ jobs:
             if curl -fsSL --max-time 8 "$base/studio-api.js?v=audit1" -o /tmp/ink-api.js &&
                curl -fsSL --max-time 8 "$base/sw.js?v=${GITHUB_SHA}" -o /tmp/ink-sw.js &&
                curl -fsSL --max-time 8 "$base/pass.html?v=${GITHUB_SHA}" -o /tmp/ink-pass.html &&
+               curl -fsSL --max-time 8 "$base/pass-store.js?v=${GITHUB_SHA}" -o /tmp/ink-pass-store.js &&
                curl -fsSL --max-time 8 "$base/index.html?v=${GITHUB_SHA}" -o /tmp/ink-index.html &&
                curl -fsSL --max-time 8 "$base/artists/tennstabs/artist.json?v=${GITHUB_SHA}" -o /tmp/ink-artist.json &&
                curl -fsSL --max-time 8 "$base/studio.html?v=${GITHUB_SHA}" -o /tmp/ink-studio.html &&
@@ -77,9 +80,11 @@ jobs:
                grep -q '"handle": "tennstabs"' /tmp/ink-artist.json &&
                grep -q 'artist-hub.js?v=2' /tmp/ink-studio.html &&
                grep -q "select:'id,handle,display_name,bio,styles,palette,coverup_policy,minimum_amount,currency,booking_note,prep_aftercare,published'" /tmp/ink-api.js &&
-               grep -q 'ink-link-shell-06-2' /tmp/ink-sw.js &&
+               grep -q 'ink-link-shell-06-3' /tmp/ink-sw.js &&
                grep -q 'openPreviousPass' /tmp/ink-pass.html &&
-               grep -q 'studio-bridge.js?v=flash1' /tmp/ink-index.html; then
+               grep -q 'pass-store.js?v=wallet1' /tmp/ink-pass.html &&
+               grep -q 'ink-link-private-pass-v2:' /tmp/ink-pass-store.js &&
+               grep -q 'studio-bridge.js?v=wallet1' /tmp/ink-index.html; then
               echo "Production release markers verified."
               exit 0
             fi

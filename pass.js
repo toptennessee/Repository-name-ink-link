@@ -1,7 +1,10 @@
 'use strict';
 (()=>{
- const $=id=>document.getElementById(id),hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join(''),key='ink-link-private-pass-v1',valid=t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t),p=new URLSearchParams(location.hash.slice(1));
- let token=p.get('pass');if(token===null){try{token=localStorage.getItem(key)}catch{}}
+ const $=id=>document.getElementById(id),hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join(''),valid=t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t),p=new URLSearchParams(location.hash.slice(1));
+ let store=null;try{store=window.InkPassStore.open()}catch{}
+ const saved=()=>{try{return store?.list()||[]}catch{return []}};
+ let token=p.get('pass');if(token===null){const entries=saved();if(entries.length===1)token=entries[0].token;}
+ let storageWarning='';
  let verified=false;
  // Fragments never reach the host; remove from active URL after reading, preserve explicit copy action.
  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
@@ -10,9 +13,19 @@
  const link=(txt,url)=>{const e=elem('a',txt);e.href=url;return e};
  const action=(txt,fn)=>{const e=elem('button',txt);e.type='button';e.onclick=async()=>{e.disabled=true;try{await fn()}catch(err){$('passStatus').textContent=err.message||'Unable to complete action.'}finally{e.disabled=false}};return e};
  let busy=false,timer;
+ function openToken(t){if(!valid(t))return;location.hash='pass='+t;location.reload()}
+ function renderSaved(){
+  const entries=saved();$('savedPasses').hidden=!entries.length;
+  $('passList').replaceChildren(...entries.map((entry,i)=>{
+   const stamp=entry.savedAt?new Date(entry.savedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'medium'}):'Previously saved';
+   const b=action('',()=>openToken(entry.token));b.append(elem('strong',entry.artist||'Tattoo pass'),elem('small',stamp+' · Pass '+(i+1)+(entry.token===token&&verified?' · Open':'')));
+   if(entry.token===token&&verified){b.disabled=true;b.setAttribute('aria-current','true')}
+   return b;
+  }));
+ }
  async function update(){if(busy||!valid(token)||!api)return;busy=true;const opened=token;try{
   const data=await api.passView(opened);if(token!==opened)return;
-  if(!data)throw Error('Pass unavailable.');if(!verified){verified=true;try{localStorage.setItem(key,opened)}catch{}}$('openSavedPass').hidden=true;controls();
+  if(!data)throw Error('Pass unavailable.');if(!verified){verified=true;try{if(!store)throw Error('Storage unavailable');store.remember(opened,data.artist)}catch{storageWarning=' This pass could not be saved on this device; copy its private link.'}}$('openSavedPass').hidden=true;$('openAnotherPass').hidden=false;controls();renderSaved();
   $('passCard').hidden=false;$('passArtist').textContent=data.artist;
   const a=data.appointment,d=data.decision,st=a?.status;
   const labels=['Request submitted',d==='declined'?'Request declined':d==='discussing'?'Discussing with artist':'Design accepted',st==='cancelled'?'Appointment cancelled':'Appointment confirmed','Arrival consent signed','Session complete · aftercare'];
@@ -30,19 +43,20 @@
    }
    if(st==='completed')box.append(elem('h3','Aftercare'),elem('p',a.aftercare||'Ask your artist for their written aftercare instructions.'));
   }
-  $('passStatus').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 20 seconds while open.';
- }catch(e){if(token!==opened)return;$('passCard').hidden=true;$('openSavedPass').hidden=false;$('passStatus').textContent='Unable to open this pass. Retry, paste your private link, or open your previously saved pass.'}finally{busy=false}}
- function controls(){const active=Boolean(valid(token));$('copyPass').disabled=!active;$('refreshPass').disabled=!active||!api;$('forgetPass').disabled=!active;$('clientPush').hidden=!verified;}
+  $('passStatus').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 20 seconds while open.'+storageWarning;
+ }catch(e){if(token!==opened)return;$('passCard').hidden=true;$('openSavedPass').hidden=false;$('openAnotherPass').hidden=true;$('passStatus').textContent='Unable to open this pass. Retry, paste your private link, or open your previously saved pass.';renderSaved()}finally{busy=false}}
+ function controls(){const active=Boolean(valid(token));$('passControls').hidden=!active;$('copyPass').disabled=!active;$('refreshPass').disabled=!active||!api;$('forgetPass').disabled=!active;$('clientPush').hidden=!verified;}
  $('copyPass').onclick=async()=>{if(!valid(token))return;const u=new URL('pass.html',location.href);u.hash='pass='+token;try{await navigator.clipboard.writeText(u.href);$('passStatus').textContent='Private link copied.'}catch{$('passStatus').textContent='Clipboard unavailable. Use your original private link.'}};
- $('refreshPass').onclick=update;$('forgetPass').onclick=async()=>{if(!confirm('Forget this pass on this device? Keep a private copy of its link first.'))return;try{if(valid(token)&&api&&window.InkPush?.supported())await InkPush.unsubscribe(api,token)}catch{$('passStatus').textContent='Could not disable alerts. Try again while connected before forgetting the pass.';return}try{if(localStorage.getItem(key)===token)localStorage.removeItem(key)}catch{}token=null;verified=false;controls();clearInterval(timer);$('passCard').hidden=true;$('openSavedPass').hidden=false;$('passStatus').textContent='Pass forgotten on this device.'};
+ $('refreshPass').onclick=update;$('forgetPass').onclick=async()=>{if(!confirm('Forget this pass on this device? Keep a private copy of its link first.'))return;try{if(valid(token)&&api&&window.InkPush?.supported())await InkPush.unsubscribe(api,token)}catch{$('passStatus').textContent='Could not disable alerts. Try again while connected before forgetting the pass.';return}try{if(!store)throw Error('Storage unavailable');store.forget(token)}catch{$('passStatus').textContent='Could not remove this pass from local storage. Try again or clear browser site data.';return}token=null;verified=false;controls();renderSaved();clearInterval(timer);$('passCard').hidden=true;$('openSavedPass').hidden=false;$('openAnotherPass').hidden=true;$('passStatus').textContent='Pass forgotten on this device.'};
  $('installGuide').textContent=InkInstall.standalone()?'Ink Link is running as an installed app.':InkInstall.guide();
  if(valid(token)&&api&&window.INK_STUDIO_CONFIG?.vapidPublicKey&&window.InkPush?.supported()){
-  $('pushFallback').textContent='Alerts are optional and may be delayed or denied. Keep your calendar and private pass.';
-  $('clientPush').append(action('Enable lock-screen alerts',async()=>{await InkPush.subscribe(api,token,window.INK_STUDIO_CONFIG.vapidPublicKey);$('passStatus').textContent='Alerts enabled on this device.'}),action('Turn off alerts',async()=>{await InkPush.unsubscribe(api,token);$('passStatus').textContent='Alerts disabled.'}));
+  $('pushFallback').textContent='Alerts are optional and may be delayed or denied. This browser can enable alerts for one pass at a time; enabling another switches alerts to that pass. Keep your calendar and private links.';
+  $('clientPush').append(action('Enable alerts for this pass',async()=>{await InkPush.subscribe(api,token,window.INK_STUDIO_CONFIG.vapidPublicKey);$('passStatus').textContent='Alerts enabled on this device.'}),action('Turn off alerts',async()=>{await InkPush.unsubscribe(api,token);$('passStatus').textContent='Alerts disabled.'}));
  }
- $('openSavedPass').onsubmit=e=>{e.preventDefault();try{const u=new URL($('savedPassLink').value),expected=new URL('pass.html',location.href),t=new URLSearchParams(u.hash.slice(1)).get('pass');if(u.origin!==expected.origin||u.pathname!==expected.pathname||!valid(t))throw Error();location.hash='pass='+t;location.reload()}catch{$('passStatus').textContent='Paste the private Ink Link pass URL from your receipt.'}};
- $('openPreviousPass').onclick=()=>{let previous=null;try{previous=localStorage.getItem(key)}catch{}if(!valid(previous)){$('passStatus').textContent='No previously verified pass is saved on this device.';return}location.hash='pass='+previous;location.reload()};
- controls();
- if(!valid(token)||!api){$('openSavedPass').hidden=false;$('passStatus').textContent='Open the private pass link from your request receipt. No account is required.';return}
+ $('openAnotherPass').onclick=()=>{$('openSavedPass').hidden=false;$('openAnotherPass').hidden=true;$('savedPassLink').focus()};
+ $('openSavedPass').onsubmit=e=>{e.preventDefault();try{const u=new URL($('savedPassLink').value),expected=new URL('pass.html',location.href),t=new URLSearchParams(u.hash.slice(1)).get('pass');if(u.origin!==expected.origin||u.pathname!==expected.pathname||!valid(t))throw Error();openToken(t)}catch{$('passStatus').textContent='Paste the private Ink Link pass URL from your receipt.'}};
+ $('openPreviousPass').onclick=()=>{let previous=null;try{previous=store?.previous()||saved()[0]?.token}catch{}if(!valid(previous)){$('passStatus').textContent='No previously verified pass is saved on this device.';return}openToken(previous)};
+ controls();renderSaved();window.addEventListener('storage',renderSaved);
+ if(!valid(token)||!api){$('openSavedPass').hidden=false;$('passStatus').textContent=saved().length?'Choose a saved tattoo pass or paste another private link.':'Open the private pass link from your request receipt. No account is required.';return}
  update();timer=setInterval(()=>{if(!document.hidden)update()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
 })();
