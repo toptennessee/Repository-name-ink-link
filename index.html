@@ -2721,6 +2721,7 @@ async function prepareDraftFlash(){
    const matches=config?.previewFlash.filter(f=>f.title===title)||[];if(matches.length!==1)throw Error('Preview design not found.');
    source=matches[0].src;panel=matches[0].panel;
   }
+  await startSelectedFlash({title,id,preview:true});
   const image=new Image();if(id)image.crossOrigin='anonymous';image.src=source;await image.decode();
   const canvas=document.createElement('canvas'),w=panel==='single'?image.naturalWidth:Math.floor(image.naturalWidth/2),h=image.naturalHeight;
   if(!w||!h||w*h>50000000)throw Error('Preview image unavailable.');
@@ -2728,8 +2729,8 @@ async function prepareDraftFlash(){
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('Preview image unavailable.');
   flashImageCard(banner,title,canvas.toDataURL('image/png'));status.textContent='Selected sample artwork — preview only.';
   const attach=async()=>{if(blob.size>10*1024*1024)return;await addReferences([new File([blob],'preview-selected-flash.png',{type:'image/png'})]);if(referenceState.items.some(r=>r.file.name==='preview-selected-flash.png'))status.textContent='Selected artwork attached to this preview. No request will be sent.'};
-  await startSelectedFlash({title,id,preview:true},{attach});
- }catch(e){status.textContent='Selected preview artwork could not be loaded. Return to the artist preview and choose the design again.';}
+  if(!storedDraftId&&!referenceState.items.length)await attach();check();
+ }catch(e){status.textContent=window.selectedFlashContext?'Selected design is retained. The image copy could not load. Return to the artist preview to retry.':'Selected preview artwork could not be loaded. Return to the artist preview and choose the design again.';}
 }
 if(studioRouteKey){
  const entry=document.createElement("script");entry.src="studio-bridge.js?v=flash1";document.head.append(entry)
