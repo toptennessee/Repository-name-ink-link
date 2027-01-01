@@ -102,16 +102,51 @@
  for(const code of InkCalendar.states){const o=el('option',code);o.value=code;$('studioState').append(o)}
  const stateGuide=()=>{$('stateGuidance').textContent=$('studioState').value?InkCalendar.jurisdiction($('studioState').value).note:''};
  $('studioState').onchange=()=>{$('consentReviewed').checked=false;stateGuide()};$('consentTerms').oninput=()=>{$('consentReviewed').checked=false};
+ // Creative preview is local to the tab; never creates a public URL or uploads art.
+ const draftFields=['draftArtistName','draftArtistStyle','draftArtistCity','draftArtistBooking'];
+ for(const [value,label] of Object.entries(S.styles))$('draftArtistStyle').add(new Option(label,value));
+ const cleanPromo=v=>String(v||'').replace(/[\r\n]+/g,' ').trim();
+ function promoCopy(name,styles,city,message,url){
+  const identity=[...styles,cleanPromo(city)].filter(Boolean).join(' · ');
+  const booking=cleanPromo(message);
+  return {bio:[identity||cleanPromo(name)||'Tattoo artist',booking,url?'Booking & flash ↓':'Link after publishing'].join('\n'),
+   caption:[cleanPromo(name),identity,booking,url?'View flash and tattoo inquiries via the link in my bio.\n'+url:'Publish your profile to add your booking link.'].filter(Boolean).join('\n')};
+ }
+ function renderDraft(){
+  const name=cleanPromo($('draftArtistName').value),style=$('draftArtistStyle').value,city=cleanPromo($('draftArtistCity').value),booking=$('draftArtistBooking').value;
+  const styles=style?[S.styles[style]]:[],text=promoCopy(name,styles,city,booking,'');
+  $('draftPreviewName').textContent=name||'Your artist name';$('draftMonogram').textContent=(name||'A').slice(0,1).toUpperCase();
+  $('draftPreviewBio').textContent=[...styles,city,booking].filter(Boolean).join(' · ');
+  $('draftBioText').value=text.bio;$('draftCaptionText').value=text.caption;
+ }
+ for(const id of draftFields)$(id).addEventListener('input',renderDraft);renderDraft();
+ let imageDraftURL='';
+ $('draftArtistImage').onchange=()=>{
+  if(imageDraftURL)URL.revokeObjectURL(imageDraftURL);imageDraftURL='';$('draftArtPreview').removeAttribute('src');$('draftArtPreview').hidden=true;$('draftArtPlaceholder').hidden=false;
+  const f=$('draftArtistImage').files[0];$('draftArtHint').textContent='Preview only. The photo stays in this tab.';
+  if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024){$('draftArtHint').textContent='Choose a JPEG, PNG or WebP up to 5 MB.';return}
+  imageDraftURL=URL.createObjectURL(f);$('draftArtPreview').src=imageDraftURL;$('draftArtPreview').hidden=false;$('draftArtPlaceholder').hidden=true;
+ };
+ $('draftArtPreview').onerror=()=>{$('draftArtPreview').hidden=true;$('draftArtPlaceholder').hidden=false;$('draftArtHint').textContent='This image could not be previewed. Choose another.'};
+ $('startArtist').onclick=()=>{$('authHeading').scrollIntoView({block:'start'});$('email').focus({preventScroll:true})};
+ function renderPromo(){
+  const a=profile||{},url=a.published?new URL('studio.html?profile='+encodeURIComponent(a.handle),location.href).href:'';
+  const text=promoCopy(a.display_name,(a.styles||[]).map(s=>S.styles[s]||s),$('promoCity').value,$('promoBooking').value,url);
+  $('promoBioText').value=text.bio;$('promoCaptionText').value=text.caption;
+  $('promoLinkNote').textContent=url?'Use this permanent profile URL in your social bio: '+url:'Save and publish your artist profile before sharing a live link.';
+ }
+ for(const id of ['promoCity','promoBooking'])$(id).addEventListener('input',renderPromo);
+ for(const [button,field] of [['copyPromoBio','promoBioText'],['copyPromoCaption','promoCaptionText']])$(button).onclick=()=>run($(button),async()=>{const input=$(field);try{await navigator.clipboard.writeText(input.value);status('Copied.')}catch{input.focus();input.select();status('Select and copy the highlighted text.')}});
  let user,profile;
  const sessionKey='ink-studio-session:'+cfg.url,store=v=>{try{if(v)sessionStorage.setItem(sessionKey,v);else sessionStorage.removeItem(sessionKey);window.dispatchEvent(new Event('ink-access-changed'))}catch{}};
- async function enter(token){show('studioLoading');try{api.token(token);user=await api.user();if(!S.isId(user.id))throw Error('Invalid artist session.');profile=await api.own(user.id);store(token);loadProfile();show('dashboard');selectTab(location.hash.startsWith('#request-')?'requestPanel':profile?'todayPanel':'profilePanel');await refresh()}catch(e){if($('dashboard').hidden){api.token('');store('');show('authView')}throw e}}
+ async function enter(token){show('studioLoading');try{api.token(token);user=await api.user();if(!S.isId(user.id))throw Error('Invalid artist session.');profile=await api.own(user.id);store(token);loadProfile();if(!profile){$('displayName').value=cleanPromo($('draftArtistName').value);for(const i of $('styles').querySelectorAll('input'))i.checked=i.value===$('draftArtistStyle').value;$('promoCity').value=cleanPromo($('draftArtistCity').value);$('promoBooking').value=$('draftArtistBooking').value;renderPromo()}if(imageDraftURL){URL.revokeObjectURL(imageDraftURL);imageDraftURL='';$('draftArtistImage').value='';$('draftArtPreview').removeAttribute('src');$('draftArtPreview').hidden=true;$('draftArtPlaceholder').hidden=false}for(const id of draftFields.slice(0,3))$(id).value='';$('draftArtistBooking').selectedIndex=0;renderDraft();show('dashboard');selectTab(location.hash.startsWith('#request-')?'requestPanel':profile?'todayPanel':'profilePanel');await refresh()}catch(e){if($('dashboard').hidden){api.token('');store('');show('authView')}throw e}}
  function loadProfile(){
   const a=profile||{};for(const [id,k,def] of [['handle','handle',''],['displayName','display_name',''],['bio','bio',''],['palette','palette','all'],['coverups','coverup_policy','case'],['minimum','minimum_amount',''],['currency','currency','USD'],['booking','booking_note',''],['prep','prep_aftercare',''],['studioAddress','studio_address',''],['preCare','pre_care_content',''],['afterCare','aftercare_content',''],['studioState','studio_state',''],['consentTerms','consent_terms','']])$(id).value=a[k]??def;
   $('consentReviewed').checked=!!a.consent_reviewed;stateGuide();$('published').checked=!!a.published;for(const i of $('styles').querySelectorAll('input'))i.checked=a.styles?.includes(i.value)||false;
   $('handle').readOnly=!!a.handle;
   $('profileLink').hidden=$('shareProfile').hidden=!a.published;$('profileCopyFallback').hidden=true;$('profileCopyURL').value='';
   $('profileLink').removeAttribute('href');if(a.published){$('profileLink').href='studio.html?profile='+encodeURIComponent(a.handle)}
-  $('profilePreviewLink').hidden=!a.handle;if(a.handle)$('profilePreviewLink').href='studio.html?profile='+encodeURIComponent(a.handle)+'&preview=1';
+  $('profilePreviewLink').hidden=!a.handle;if(a.handle)$('profilePreviewLink').href='studio.html?profile='+encodeURIComponent(a.handle)+'&preview=1';renderPromo();
  }
  $('shareProfile').onclick=()=>run($('shareProfile'),async()=>{
   if(!profile?.published)return;
@@ -240,13 +275,13 @@
  let nav=$('dashboard').querySelector('.studio-nav');
  function selectTab(id){
   if(!['todayPanel','requestPanel','flashPanel','profilePanel'].includes(id))return;
-  $('dashboard').dataset.tab=id;$('portfolioPanel').hidden=id!=='profilePanel';if(id==='profilePanel')refreshPortfolio();
+  $('dashboard').dataset.tab=id;$('portfolioPanel').hidden=$('promoPanel').hidden=id!=='profilePanel';if(id==='profilePanel')refreshPortfolio();
   for(const x of nav?.querySelectorAll('a')||[]){if(x.hash==='#'+id)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')}
  }
  if(nav)nav.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();selectTab(a.hash.slice(1));if(location.hash)history.replaceState(null,'',location.pathname+location.search);if(matchMedia('(max-width:650px)').matches)window.scrollTo(0,0);else $(a.hash.slice(1))?.scrollIntoView({block:'start'})});
  $('todayItems').addEventListener('click',e=>{const a=e.target.closest('a');if(!a?.hash.startsWith('#request-'))return;e.preventDefault();selectTab('requestPanel');document.getElementById(a.hash.slice(1))?.scrollIntoView({block:'start'})});
  $('refresh').onclick=()=>run($('refresh'),refresh);
- $('signout').onclick=()=>run($('signout'),async()=>{try{if(window.InkPush?.supported())try{await InkPush.unsubscribe(api,null)}catch{}await api.logout()}finally{api.token('');store('');user=profile=null;$('requests').replaceChildren();$('ownFlash').replaceChildren();$('todayItems').replaceChildren();show('authView');status('Signed out.')}})
+ $('signout').onclick=()=>run($('signout'),async()=>{try{if(window.InkPush?.supported())try{await InkPush.unsubscribe(api,null)}catch{}await api.logout()}finally{api.token('');store('');user=profile=null;$('promoCity').value='';$('promoBooking').selectedIndex=0;renderPromo();$('requests').replaceChildren();$('ownFlash').replaceChildren();$('todayItems').replaceChildren();show('authView');status('Signed out.')}})
  $('authForm').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await api.signIn($('email').value,$('password').value);$('password').value='';await enter(r.access_token)})}
  $('register').onclick=()=>{if(!$('authForm').reportValidity())return;run($('register'),async()=>{const redirect=new URL('studio.html',location.href).href;const r=await api.signUp($('email').value,$('password').value,redirect);$('password').value='';if(r.access_token)await enter(r.access_token);else status('Check your email to confirm your account, then sign in.')})}
  const hash=new URLSearchParams(location.hash.slice(1)),callback=hash.get('access_token');if(callback)history.replaceState(null,'',location.pathname+location.search);

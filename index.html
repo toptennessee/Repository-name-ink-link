@@ -113,8 +113,8 @@ summary{cursor:pointer;padding:6px 0}
    Padding (rather than a collapsing margin) keeps the last control scrollable. */
 :root{--dock-height:calc(150px + env(safe-area-inset-bottom))}
 html{scroll-padding-bottom:calc(var(--dock-height) + 24px)}
-#requestCard{padding-bottom:calc(var(--dock-height) + 24px)}
-@media print{#requestCard{padding-bottom:0}}
+#requestCard{padding-bottom:12px}.wrap{padding-bottom:calc(var(--dock-height) + 24px)}
+@media print{#requestCard,.wrap{padding-bottom:0}}
 #parts,select,textarea,input{scroll-margin-top:14px}
 #parts .row button{min-height:44px}
 #review{font-size:16px}
@@ -370,7 +370,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .artist-draft-preview #share,.artist-draft-preview #copy,.artist-draft-preview #manualCopy,.artist-draft-preview .site-access,.artist-draft-preview #savedPassBanner,.artist-draft-preview #artistGeneralLink{display:none!important}.artist-draft-preview #draftPreviewBanner{margin:10px 0}.artist-draft-preview #previewComplete{width:100%}
 /* Keep artist-context navigation inside the active request and never paint generic fields on a flash entry. */
 .artist-context-route .site-access,.artist-context-route #artistGeneralLink{display:none!important}
-.artist-context-route:not(.artist-request-sent) #savedPassBanner{display:none!important}
+
 #flashEntryGate{display:none}
 .selected-flash-pending #flashEntryGate{display:block}
 .selected-flash-pending #requestCard,.selected-flash-pending #formSteps,.selected-flash-pending #draftTools,.selected-flash-pending #artistContextBanner,.selected-flash-pending #draftPreviewBanner,.selected-flash-pending #studioBridgeBanner,.selected-flash-pending #artistLinkWarning{display:none!important}
@@ -388,7 +388,7 @@ header .brand{margin:0}
 #specDetails{display:flex;gap:5px;flex-wrap:wrap}
 #specDetails span{font-size:11px;color:var(--muted);padding:3px 7px;border:1px solid var(--surface-line);border-radius:6px}
 #savedPassBanner.wallet-pill{position:fixed;right:16px;bottom:calc(var(--dock-height,68px) + 12px + env(safe-area-inset-bottom));z-index:12;min-height:44px;margin:0;padding:8px 14px;border-radius:999px;box-shadow:0 4px 20px #0008;gap:12px;width:auto}
-.planner-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:14px 0 90px;border-top:1px solid var(--surface-line);margin:24px 0 0}
+.planner-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:4px 0 0;border-top:0;margin:12px 0 0}
 .planner-footer .site-access{margin:0;gap:14px}
 .planner-footer .site-access a{font-size:12px;border:0;padding:6px 0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .artist-context-route .planner-footer,.artist-draft-preview .planner-footer,.selected-flash-pending #specStrip,.selected-flash-pending .planner-footer{display:none!important}
@@ -436,7 +436,7 @@ header{padding-top:calc(14px + env(safe-area-inset-top))}
 @media (max-width:370px){#formSteps{gap:5px}#formSteps button{font-size:11px}#specArt{flex-basis:76px}}
 @media print{#specStrip{display:none!important}}
 </style>
-<meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="site-access.js?v=ux1"></script></head>
+<meta name="theme-color" content="#151514"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="site-access.js?v=entry1"></script></head>
 <body>
 
 <header><div class="row"><h1 class="brand">ink<i>link</i></h1></div>
@@ -673,7 +673,7 @@ header{padding-top:calc(14px + env(safe-area-inset-top))}
 </div></div></section>
 
 <dialog id="referenceDialog" aria-labelledby="referenceCaption"><button id="closeReference" type="button">Close ×</button><img id="referenceLarge" alt="Selected reference"><p id="referenceCaption"></p><a id="originalDownload" download>Download original</a></dialog>
-<footer class="planner-footer"><nav class="site-access" aria-label="Ink Link pages"><a id="navStudioLink" href="studio.html">Artist Studio</a><a id="navPassLink" href="pass.html">Open a private pass link</a></nav></footer>
+<footer class="planner-footer"><nav class="site-access" aria-label="Ink Link pages"><a id="artistFooterLink" href="studio.html">For artists</a></nav></footer>
 </main>
 
 <script>

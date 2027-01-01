@@ -161,3 +161,21 @@ body.public-artist #publicFlash{gap:8px}
 .pass-main #passControls,.pass-empty{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:18px 0}
 .ticket-stamp{border-radius:4px;border-color:var(--line)}
 @media(max-width:350px){.artist-entry-paths .artist-cta{font-size:12px}}
+
+/* Creative entry: private visual draft before authentication. */
+.artist-showcase{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);margin:20px 0 32px}
+.showcase-preview{background:#181819;border:1px solid var(--line);padding:16px;border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.showcase-identity{display:flex;align-items:center;gap:12px;margin:16px 0}
+.showcase-identity>div{min-width:0}.showcase-identity strong{font-size:22px;line-height:1.15}.showcase-identity p{margin:4px 0 0}
+#draftMonogram{display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;border:1px solid var(--line);border-radius:50%;font-weight:750;font-size:20px}
+.showcase-art{aspect-ratio:4/3;background:#e9e6df;color:#373633;display:grid;place-items:center;border-radius:3px;overflow:hidden;text-align:center;font-size:14px}
+.showcase-art img{width:100%;height:100%;object-fit:contain;min-height:0}
+.showcase-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
+.showcase-actions span{padding:10px 6px;text-align:center;font-size:12px;background:#f5f4f0;color:#101010;border-radius:5px;font-weight:650}
+.showcase-fields,.promo-panel{display:grid;gap:12px;min-width:0}.showcase-fields h2,.promo-panel h2,.showcase-fields p,.promo-panel p{margin:0}
+.showcase-fields .form-grid,.promo-panel .form-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.showcase-fields .form-grid>*{min-width:0}.showcase-fields input[type=file]{font-size:13px}
+.promo-details{border-top:1px solid var(--line);padding-top:12px}.promo-details summary{cursor:pointer;min-height:44px}.promo-details label{margin-bottom:10px}
+#authHeading{scroll-margin-top:16px}#authForm{margin-top:8px}
+@media(min-width:780px){.artist-showcase{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+@media(max-width:350px){.showcase-fields .form-grid,.promo-panel .form-grid{grid-template-columns:1fr}}
