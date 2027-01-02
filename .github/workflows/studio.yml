@@ -47,7 +47,7 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: node --test studio-api.test.cjs
       - run: node --test studio-calendar.test.cjs
-      - run: node --test studio-push.test.cjs site-access.test.cjs studio-cache.test.cjs pass-store.test.cjs pass-recovery.test.cjs
+      - run: node --test studio-push.test.cjs site-access.test.cjs studio-cache.test.cjs pass-store.test.cjs pass-recovery.test.cjs receipt-failure.test.cjs
       - run: node studio-flow.test.cjs
       - run: node --test artist-hub.test.cjs
       - run: node artist-hub-browser.test.cjs
@@ -80,9 +80,9 @@ jobs:
                grep -q '"handle": "tennstabs"' /tmp/ink-artist.json &&
                grep -q 'artist-hub.js?v=3' /tmp/ink-studio.html &&
                grep -q "select:'id,handle,display_name,bio,styles,palette,coverup_policy,minimum_amount,currency,booking_note,prep_aftercare,published'" /tmp/ink-api.js &&
-               grep -q 'ink-link-shell-06-9' /tmp/ink-sw.js &&
+               grep -q 'ink-link-shell-06-10' /tmp/ink-sw.js &&
                grep -q 'openPreviousPass' /tmp/ink-pass.html &&
-               grep -q 'pass.js?v=recovery2' /tmp/ink-pass.html &&
+               grep -q 'pass.js?v=receipt1' /tmp/ink-pass.html &&
                grep -q 'id="emptyPass"' /tmp/ink-pass.html &&
                grep -q 'id="specStrip"' /tmp/ink-index.html &&
                grep -q 'id="specArt"' /tmp/ink-index.html &&
@@ -99,7 +99,7 @@ jobs:
                ! grep -q 'id="artistSetup"\|id="artistEntry"' /tmp/ink-index.html &&
                ! grep -q 'Build a no-account artist link' /tmp/ink-studio.html &&
                grep -q 'ink-link-private-pass-v2:' /tmp/ink-pass-store.js &&
-               grep -q 'studio-bridge.js?v=canvas1' /tmp/ink-index.html; then
+               grep -q 'studio-bridge.js?v=receipt1' /tmp/ink-index.html; then
               echo "Production release markers verified."
               exit 0
             fi
