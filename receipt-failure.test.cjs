@@ -1,0 +1,28 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{webcrypto,randomUUID,createHash}=require('node:crypto');
+const source=fs.readFileSync(process.env.INK_BRIDGE_SOURCE||'studio-bridge.js','utf8'),hash=t=>createHash('sha256').update(t).digest('hex');
+const aid='00000000-0000-4000-8000-000000000001';
+function fixture({fault='none',storageFails=false,verifyFails=false}={}){
+ const records=new Map(),commits=new Map(),wallet=new Set(),sent=[];
+ const pending={async read(s){if(storageFails)throw Error('storage denied');return records.get(s)||null},async reserve(s,c,expected){if(storageFails)throw Error('quota');const old=records.get(s);if(expected&&old?.token!==expected)throw Error('changed');if(old)return old;const r={token:c.token,submission:c.submission};records.set(s,r);return r},async confirm(s,t){const r=records.get(s);assert.equal(r.token,t);r.confirmed=true},async remove(s,t){assert.equal(records.get(s).token,t);records.delete(s)}};
+ const profile={id:aid,handle:'synthetic',display_name:'Synthetic',currency:'USD'};
+ const api={artist:async()=>profile,passView:async t=>{if(verifyFails)throw Error('offline');const r=[...commits.values()].find(r=>r.p_brief._pass_hash===hash(t));if(!r)throw Error('unavailable');return {artist:'Synthetic',decision:'pending',appointment:null}},submit:async body=>{sent.push(body);const f=fault;fault='none';if(f==='before')throw Error('before commit');if(!commits.has(body.p_submission))commits.set(body.p_submission,body);if(f==='after')throw Error('after commit');if(f==='bad')return '<html>';return aid}};
+ async function page({slug='synthetic',idea='Synthetic idea'}={}){
+  let form;const nodes=[],classes=new Set();
+  const element=tag=>{const n={tag,children:[],value:'',hidden:false,append(...children){this.children.push(...children)},before(){},setAttribute(){},replaceChildren(...children){this.children=children},validity:{valid:true},classList:{add(v){classes.add(v)}}};nodes.push(n);if(tag==='form')form=n;return n};
+  const document={createElement:element,querySelector:()=>element('div'),createTextNode:x=>x,head:{append(s){s.onload()}},documentElement:element('html')};
+  const location=new URL('https://example.test/index.html?studio_profile='+slug);location.reload=()=>{};
+  const S={config:()=>({}),client:()=>api,handle:()=>true,isId:v=>typeof v==='string'&&v.length===36,intakeURL:()=>location.href,uuid:randomUUID,encodeFiles:async()=>[]};
+  const window={InkStudio:S,INK_STUDIO_CONFIG:{},InkPassStore:{pending,open:()=>({remember(t){wallet.add(t)}})},dispatchEvent(){}};
+  await vm.runInNewContext(source,{document,location,URL,URLSearchParams,window,crypto:webcrypto,TextEncoder,Event:class{},flashEntryPending:()=>false,currentMessageText:idea,currentBriefText:idea,studioReviewedRequest:{idea},referenceState:{loading:false,items:[]}});
+  return {submit:async()=>{if(form?.onsubmit)await form.onsubmit({preventDefault(){}})},form,nodes,classes};
+ }
+ return {page,records,commits,sent,wallet,setVerifyFails:v=>verifyFails=v};
+}
+test('lost response AFTER commit, reload: one committed request, prior receipt recovered without replay',async()=>{const f=fixture({fault:'after'});await (await f.page()).submit();assert.equal(f.commits.size,1);assert.equal(f.wallet.size,0);const first=f.records.get('synthetic/custom');const p=await f.page();assert(p.classes.has('ink-receipt-recovered'));await p.submit();assert.equal(f.sent.length,1);assert.equal(f.commits.size,1);assert(f.wallet.has(first.token));});
+test('lost response BEFORE commit, reload: same submission ID and same pass digest used',async()=>{const f=fixture({fault:'before'});await (await f.page()).submit();assert.equal(f.commits.size,0);await (await f.page()).submit();assert.equal(f.commits.size,1);assert.equal(f.sent[0].p_submission,f.sent[1].p_submission);assert.equal(f.sent[0].p_brief._pass_hash,f.sent[1].p_brief._pass_hash);assert.equal(f.wallet.size,1)});
+test('malformed successful RPC receipt never creates a second request',async()=>{const f=fixture({fault:'bad'});await (await f.page()).submit();assert.equal(f.wallet.size,0);await f.page();assert.equal(f.commits.size,1);assert.equal(f.wallet.size,1)});
+test('storage denied before dispatch: no request and no hold',async()=>{const f=fixture({storageFails:true});await (await f.page()).submit();assert.equal(f.sent.length,0);assert.equal(f.commits.size,0)});
+test('ambiguous verification plus changed draft cannot overwrite an existing original request',async()=>{const f=fixture({fault:'after'});await (await f.page({idea:'Original'})).submit();f.setVerifyFails(true);await (await f.page({idea:'Edited'})).submit();assert.equal(f.sent.length,2);assert.equal(f.sent[0].p_submission,f.sent[1].p_submission);assert.equal(f.commits.size,1);assert.equal([...f.commits.values()][0].p_brief.message,'Original');assert.equal(f.wallet.size,0);f.setVerifyFails(false);await f.page();assert.equal(f.wallet.size,1)});
+test('two overlapping tabs reserve one capability and cannot create two requests',async()=>{const f=fixture();const [a,b]=await Promise.all([f.page(),f.page()]);await Promise.all([a.submit(),b.submit()]);assert.equal(f.commits.size,1);assert.equal(f.wallet.size,1);assert.equal(new Set(f.sent.map(s=>s.p_submission)).size,1)});
+test('pending receipt scoped by artist route without personal brief/contact/photo fields',async()=>{const f=fixture({fault:'after'});await (await f.page()).submit();await (await f.page({slug:'another'})).submit();assert.equal(f.commits.size,2);assert.equal(f.records.size,2);for(const r of f.records.values())assert(Object.keys(r).every(k=>['token','submission','confirmed'].includes(k)))});
