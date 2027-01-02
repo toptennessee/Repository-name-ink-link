@@ -9,13 +9,39 @@
  const fallback=message=>{if(flashEntryPending()){failFlashEntry(message);banner.hidden=true}else{banner.textContent=message+' You can still use Send Brief or Copy Text in the original planner.';}box.hidden=true;};
  try{
  await getScript('studio-config.js');await getScript('studio-api.js?v=audit1');
- // A failed local wallet helper must never prevent a server-verified receipt.
- try{await getScript('pass-store.js?v=ux1')}catch{}
+ // A durable pending capability is required before a new live submission.
+ try{await getScript('pass-store.js?v=receipt1')}catch{}
  const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG);if(!cfg){fallback('Studio is not connected.');return}
  const params=new URLSearchParams(location.search),slug=params.get('studio_profile'),fid=params.get('studio_flash'),api=S.client(cfg);
  if(!S.handle(slug)||(fid!==null&&!S.isId(fid))){fallback('Studio link is invalid.');return}
- const a=await api.artist(slug);if(!a){fallback('Artist page is unavailable.');return}
- let f=null;if(fid){f=(await api.flashes(a.id)).find(x=>x.id===fid&&x.status!=='archived');if(!f){fallback('Selected flash is unavailable.');return}}
+ const scope=slug+'/'+(fid?.toLowerCase()||'custom'),receipts=window.InkPassStore?.pending;
+ let previous=null,storageError=false;
+ try{if(!receipts)throw Error();previous=await receipts.read(scope)}catch{storageError=true}
+ const passURL=t=>{const u=new URL('pass.html',location.href);u.hash='pass='+t;return u.href};
+ const passLink=(t,label)=>{const link=document.createElement('a');link.href=passURL(t);link.className='primary';link.textContent=label;return link};
+ async function verify(record){
+  try{const d=await api.passView(record.token);return d&&typeof d.artist==='string'&&d.artist.trim()&&['pending','discussing','accepted','declined'].includes(d.decision)&&(d.appointment===null||typeof d.appointment==='object'&&d.appointment!==null)?d:null}catch{return null}
+ }
+ async function saveReceipt(record,data,flash){
+  try{await receipts.confirm(scope,record.token)}catch{}
+  try{window.InkPassStore.open().remember(record.token,data.artist,Date.now(),flash?{title:flash.title,path:flash.image_path}:record.flashTitle?{title:record.flashTitle,path:record.flashPath}:undefined);window.dispatchEvent(new Event('ink-access-changed'));return true}catch{return false}
+ }
+ function recoverView(record,data){
+  // Never visit a stale flash gate or enter a new questionnaire after the
+  // original request already succeeded. Starting another is deliberate.
+  if(flashEntryPending())finishFlashEntry();
+  document.documentElement.classList.add('ink-receipt-recovered');
+  banner.replaceChildren();banner.hidden=false;
+  const heading=document.createElement('strong');heading.textContent=data?'Your earlier request was received.':'An earlier request was received; its current status is unavailable.';banner.append(heading,passLink(record.token,'Open your private tattoo pass'));
+  const again=document.createElement('button');again.type='button';again.textContent='Start another request';again.onclick=async()=>{again.disabled=true;try{await receipts.remove(scope,record.token);location.reload()}catch{heading.textContent='Could not reset this receipt. Reload and try again.';again.disabled=false}};banner.append(again);
+ }
+ if(previous){
+  const verified=await verify(previous);
+  if(verified){await saveReceipt(previous,verified,null);recoverView(previous,verified);return}
+  if(previous.confirmed===true){recoverView(previous,null);return}
+ }
+ const a=await api.artist(slug);if(!a){if(previous){if(flashEntryPending())finishFlashEntry();banner.replaceChildren(passLink(previous.token,'Check your previous request'));banner.hidden=false;document.documentElement.classList.add('ink-receipt-recovered');}else fallback('Artist page is unavailable.');return}
+ let f=null;if(fid){f=(await api.flashes(a.id)).find(x=>x.id===fid&&x.status!=='archived');if(!f){if(previous){if(flashEntryPending())finishFlashEntry();banner.replaceChildren(passLink(previous.token,'Check your previous request'));banner.hidden=false;document.documentElement.classList.add('ink-receipt-recovered');}else fallback('Selected flash is unavailable.');return}}
  banner.replaceChildren();
  const label=document.createElement('strong');label.textContent=f?'Selected flash: '+f.title:'Custom request · '+a.display_name;banner.append(label);
  const text=document.createElement('p');text.textContent=f?[...S.flashContext(f,a.currency),f.notes].filter(Boolean).join(' · '):'Your exact idea and selections will be sent only when you choose Submit request.';banner.append(text);
@@ -24,6 +50,7 @@
  const expected=new URL(S.intakeURL(location.href,a,f));
  const old=new URL(location.href);const pref=['artist','styles','palette','coverups','min','min_currency','note','prep'];
  if(pref.some(k=>(expected.searchParams.get(k)||'')!==(old.searchParams.get(k)||''))){const warn=document.createElement('p');warn.textContent='Artist preferences may have changed since this link was generated. Review the latest artist page before sending.';banner.append(warn)}
+ if(previous){const note=document.createElement('p');note.textContent='An earlier request has an unconfirmed receipt. Check its private pass or retry here; the same request ID will be used.';banner.append(note,passLink(previous.token,'Check previous request'))}
  const back=document.createElement('a');back.href='studio.html?profile='+encodeURIComponent(slug);back.textContent='View artist page';banner.append(back);
  if(f){
   // The server-side flash ID is authoritative. Suggested size/style remain artist guidance, not client answers.
@@ -69,19 +96,32 @@
  const consent=document.createElement('label'),checkBox=document.createElement('input');checkBox.type='checkbox';checkBox.required=true;checkBox.id='studioShareConsent';consent.append(checkBox,document.createTextNode(' I agree to send the current brief, original reference photos and marked copies to this artist. Originals may contain location metadata. This is a request, not an appointment.'));
  const submit=document.createElement('button');submit.type='submit';submit.className='primary';submit.textContent='Submit request';
  form.append(cl,nameLabel,emailLabel,updateLabel,consent,trap,submit);box.append(form);box.hidden=false;
- let submissionId=S.uuid(),pending=false,attempt=null,passToken=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
- form.onsubmit=async e=>{e.preventDefault();if(pending||!currentMessageText||referenceState.loading)return;if(trap.value){status.textContent='Unable to submit.';return}if(window.studioConstraintIssue?.()){status.textContent=window.studioConstraintIssue();return}pending=true;submit.disabled=true;status.textContent='Preparing your request…';
-  try{if(!attempt){const req=studioReviewedRequest;const message=currentMessageText;const full=currentBriefText;const contactSnapshot=contact.value;const files=await S.encodeFiles(referenceState.items.slice());
-   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(passToken))),b=>b.toString(16).padStart(2,'0')).join('');
+ let pending=false,attempt=null,record=previous;
+ if(previous)submit.textContent='Retry same request';
+ if(storageError){submit.disabled=true;status.textContent='Private receipt storage is unavailable. Use Copy Text or open this artist link in a browser with storage enabled. No request has been sent.';}
+ form.onsubmit=async e=>{e.preventDefault();if(storageError||pending||!currentMessageText||referenceState.loading)return;if(trap.value){status.textContent='Unable to submit.';return}if(window.studioConstraintIssue?.()){status.textContent=window.studioConstraintIssue();return}pending=true;submit.disabled=true;status.textContent='Preparing your request…';
+  try{
+   const candidate={submission:S.uuid(),token:Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join(''),...(f?{flashTitle:f.title,flashPath:f.image_path}:{})};
+   const observed=await receipts.reserve(scope,candidate,record?.token||null);
+   const reused=observed.token!==candidate.token;
+   record=observed;
+   if(!box.querySelector?.('[data-receipt-recovery]')){const l=passLink(record.token,'Keep private recovery link');l.setAttribute('data-receipt-recovery','');box.append(l)}
+   if(reused){const existing=await verify(record);if(existing){await saveReceipt(record,existing,f);recoverView(record,existing);return}if(record.confirmed===true){recoverView(record,null);return}}
+   // A retry may carry edited fields after a reload; the server keeps the
+   // original if it already committed. Never imply those edits replaced it.
+   if(!attempt){const req=studioReviewedRequest;const message=currentMessageText;const full=currentBriefText;const contactSnapshot=contact.value;const files=await S.encodeFiles(referenceState.items.slice());
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(record.token))),b=>b.toString(16).padStart(2,'0')).join('');
    const payload={_pass_hash:digest,message,full,structured:req,contact:{name:name.value.trim()||null,email:email.value.trim()||null,appointment_updates:updates.checked},flash:f?{id:f.id,revision:f.revision??1,title:f.title,suggested_size:f.suggested_size,style:f.style,notes:f.notes,image_path:f.image_path}:null};
-   attempt={p_artist:a.id,p_flash:f?.id||null,p_submission:submissionId,p_brief:payload,p_contact:contactSnapshot,p_files:files};}
+   attempt={p_artist:a.id,p_flash:f?.id||null,p_submission:record.submission,p_brief:payload,p_contact:contactSnapshot,p_files:files};}
    const id=await api.submit(attempt);
    if(!S.isId(id))throw Error('Could not confirm request receipt. Retry with the same form.');
-   document.documentElement.classList.add('artist-request-sent');status.textContent='Request received. '+(f?.availability_type==='exclusive'?'The design is on hold pending artist review. ':'')+'No appointment is booked. Receipt: '+id;form.hidden=true;
-   const passURL=new URL('pass.html',location.href);passURL.hash='pass='+passToken;try{window.InkPassStore.open().remember(passToken,a.display_name,Date.now(),f?{title:f.title,path:f.image_path}:undefined);window.dispatchEvent(new Event('ink-access-changed'))}catch{const saveNote=document.createElement('p');saveNote.textContent='Could not save this pass on this device. Open the private link and keep a private copy.';box.append(saveNote)}
-   const open=document.createElement('a');open.href=passURL.href;open.className='primary';open.textContent='Open your private tattoo pass';box.append(open);
-  }catch(e){status.textContent=e.message+' Your draft remains here. '+(attempt?'Retry sends the same captured request (to prevent duplicate submissions). To change it, save your draft and reload. ':'')+'Or use Send Brief.';submit.disabled=false}finally{pending=false}
+   const verified=await verify(record);
+   if(!verified)throw Error('Request receipt returned, but the private pass could not be verified. Check the earlier request or retry.');
+   document.documentElement.classList.add('artist-request-sent');status.textContent='Request received. '+(reused?'If the earlier attempt succeeded, its original brief was retained. ':'')+(f?.availability_type==='exclusive'&&!reused?'The design is on hold pending artist review. ':'')+'No appointment is booked. Receipt: '+id;form.hidden=true;
+   if(!await saveReceipt(record,verified,f)){const note=document.createElement('p');note.textContent='Could not save this pass to your wallet. Open its private link and keep a private copy.';box.append(note)}
+   box.querySelector?.('[data-receipt-recovery]')?.remove();box.append(passLink(record.token,'Open your private tattoo pass'));
+  }catch(e){status.textContent=(record?'Delivery could not be confirmed. Your private receipt was kept; retry uses the same request ID. ':'No request was sent because a recoverable receipt could not be prepared. ')+ 'Your draft remains here.';if(record){submit.textContent='Retry same request';const existingLink=box.querySelector?.('[data-receipt-recovery]');if(existingLink)existingLink.textContent='Check previous request';else{const l=passLink(record.token,'Check previous request');l.setAttribute('data-receipt-recovery','');box.append(l)}}submit.disabled=false}finally{pending=false}
  };
- if(f&&S.effectiveStatus(f)!=='available'){status.textContent='This design is no longer available for new requests. Send Brief is still available for discussion.';form.hidden=true}
+ if(f&&S.effectiveStatus(f)!=='available'){status.textContent=previous?'This design is unavailable for a new request. Check your earlier private receipt above.':'This design is no longer available for new requests. Send Brief is still available for discussion.';form.hidden=true}
  }catch{fallback('Studio could not load.')}
 })();

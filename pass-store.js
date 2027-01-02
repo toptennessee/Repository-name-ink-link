@@ -35,6 +35,58 @@
   }
   return {list,previous,remember,forget};
  }
- const api={create,valid,open:()=>create(root.localStorage)};
+ // A pending receipt is reserved before network dispatch. IndexedDB serializes
+ // read/write transactions across tabs. No contact, brief, or image is stored.
+ function createPending(idb){
+  const dbName='ink-link-pending-receipt-v1',name='receipts';
+  const validScope=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9._-]{1,39}\/(custom|[0-9a-f-]{36})$/.test(s);
+  const validRecord=r=>r&&valid(r.token)&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.submission);
+  const open=()=>new Promise((resolve,reject)=>{
+   let req,blocked=false;
+   try{req=idb.open(dbName,1)}catch(e){reject(e);return}
+   req.onupgradeneeded=()=>req.result.createObjectStore(name);
+   req.onerror=()=>reject(req.error||Error('Receipt storage unavailable.'));
+   req.onblocked=()=>{blocked=true;reject(Error('Receipt storage is busy in another tab.'))};
+   req.onsuccess=()=>{const db=req.result;if(blocked){db.close();return}db.onversionchange=()=>db.close();resolve(db)};
+  });
+  async function transaction(mode,apply){
+   const db=await open();
+   try{return await new Promise((resolve,reject)=>{
+    const tx=db.transaction(name,mode),store=tx.objectStore(name);let result,problem;
+    const fail=e=>{problem=e;try{tx.abort()}catch{}};
+    tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(problem||tx.error||Error('Receipt storage interrupted.'));
+    tx.onerror=()=>reject(problem||tx.error||Error('Receipt storage failed.'));
+    try{apply(store,v=>{result=v},fail)}catch(e){fail(e)}
+   })}finally{db.close()}
+  }
+  function scopeOp(scope,mode,apply){
+   if(!validScope(scope))return Promise.reject(Error('Invalid receipt context.'));
+   return transaction(mode,(store,done,fail)=>{
+    const req=store.get(scope);
+    req.onsuccess=()=>{try{const found=req.result??null;if(found&&!validRecord(found))throw Error('Saved receipt is unreadable. Keep your private link and contact your artist.');apply(store,found,done)}catch(e){fail(e)}};
+   });
+  }
+  const read=scope=>scopeOp(scope,'readonly',(_s,r,done)=>done(r));
+  const reserve=(scope,candidate,expected=null)=>scopeOp(scope,'readwrite',(store,r,done)=>{
+   if(expected&&r?.token!==expected)throw Error('The receipt changed in another tab. Reload before submitting.');
+   if(r){done(r);return}
+   if(!validRecord(candidate))throw Error('Invalid receipt.');
+   const record={token:candidate.token,submission:candidate.submission,...(label(candidate.flashTitle)&&publicFlashPath(candidate.flashPath)?{flashTitle:label(candidate.flashTitle),flashPath:candidate.flashPath}:{})};store.put(record,scope);done(record);
+  });
+  const confirm=(scope,token)=>scopeOp(scope,'readwrite',(store,r,done)=>{
+   if(r?.token!==token)throw Error('The receipt changed in another tab.');
+   store.put({...r,confirmed:true},scope);done(true);
+  });
+  const remove=(scope,token)=>scopeOp(scope,'readwrite',(store,r,done)=>{
+   if(r?.token!==token)throw Error('The receipt changed in another tab. Reload to continue.');
+   store.delete(scope);done(true);
+  });
+  const forget=token=>transaction('readwrite',(store,done)=>{
+   const cursor=store.openCursor();cursor.onsuccess=()=>{const c=cursor.result;if(!c){done(true);return}if(c.value?.token===token)c.delete();c.continue()};
+  });
+  return {read,reserve,confirm,remove,forget};
+ }
+ let pendingDB;try{pendingDB=root.indexedDB}catch{}
+ const api={create,valid,open:()=>create(root.localStorage),createPending,pending:createPending(pendingDB)};
  root.InkPassStore=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
