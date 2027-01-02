@@ -86,6 +86,7 @@
   });
   return {read,reserve,confirm,remove,forget};
  }
- const api={create,valid,open:()=>create(root.localStorage),createPending,pending:createPending(root.indexedDB)};
+ let pendingDB;try{pendingDB=root.indexedDB}catch{}
+ const api={create,valid,open:()=>create(root.localStorage),createPending,pending:createPending(pendingDB)};
  root.InkPassStore=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
