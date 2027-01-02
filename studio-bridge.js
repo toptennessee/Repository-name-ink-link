@@ -14,7 +14,7 @@
  const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG);if(!cfg){fallback('Studio is not connected.');return}
  const params=new URLSearchParams(location.search),slug=params.get('studio_profile'),fid=params.get('studio_flash'),api=S.client(cfg);
  if(!S.handle(slug)||(fid!==null&&!S.isId(fid))){fallback('Studio link is invalid.');return}
- const scope=slug+'/'+(fid||'custom'),receipts=window.InkPassStore?.pending;
+ const scope=slug+'/'+(fid?.toLowerCase()||'custom'),receipts=window.InkPassStore?.pending;
  let previous=null,storageError=false;
  try{if(!receipts)throw Error();previous=await receipts.read(scope)}catch{storageError=true}
  const passURL=t=>{const u=new URL('pass.html',location.href);u.hash='pass='+t;return u.href};
@@ -105,6 +105,7 @@
    const observed=await receipts.reserve(scope,candidate,record?.token||null);
    const reused=observed.token!==candidate.token;
    record=observed;
+   if(!box.querySelector?.('[data-receipt-recovery]')){const l=passLink(record.token,'Keep private recovery link');l.setAttribute('data-receipt-recovery','');box.append(l)}
    if(reused){const existing=await verify(record);if(existing){await saveReceipt(record,existing,f);recoverView(record,existing);return}if(record.confirmed===true){recoverView(record,null);return}}
    // A retry may carry edited fields after a reload; the server keeps the
    // original if it already committed. Never imply those edits replaced it.
@@ -118,8 +119,8 @@
    if(!verified)throw Error('Request receipt returned, but the private pass could not be verified. Check the earlier request or retry.');
    document.documentElement.classList.add('artist-request-sent');status.textContent='Request received. '+(reused?'If the earlier attempt succeeded, its original brief was retained. ':'')+(f?.availability_type==='exclusive'&&!reused?'The design is on hold pending artist review. ':'')+'No appointment is booked. Receipt: '+id;form.hidden=true;
    if(!await saveReceipt(record,verified,f)){const note=document.createElement('p');note.textContent='Could not save this pass to your wallet. Open its private link and keep a private copy.';box.append(note)}
-   box.append(passLink(record.token,'Open your private tattoo pass'));
-  }catch(e){status.textContent=(record?'Delivery could not be confirmed. Your private receipt was kept; retry uses the same request ID. ':'No request was sent because a recoverable receipt could not be prepared. ')+ 'Your draft remains here.';if(record){submit.textContent='Retry same request';if(!box.querySelector?.('[data-receipt-recovery]')){const l=passLink(record.token,'Check previous request');l.setAttribute('data-receipt-recovery','');box.append(l)}}submit.disabled=false}finally{pending=false}
+   box.querySelector?.('[data-receipt-recovery]')?.remove();box.append(passLink(record.token,'Open your private tattoo pass'));
+  }catch(e){status.textContent=(record?'Delivery could not be confirmed. Your private receipt was kept; retry uses the same request ID. ':'No request was sent because a recoverable receipt could not be prepared. ')+ 'Your draft remains here.';if(record){submit.textContent='Retry same request';const existingLink=box.querySelector?.('[data-receipt-recovery]');if(existingLink)existingLink.textContent='Check previous request';else{const l=passLink(record.token,'Check previous request');l.setAttribute('data-receipt-recovery','');box.append(l)}}submit.disabled=false}finally{pending=false}
  };
  if(f&&S.effectiveStatus(f)!=='available'){status.textContent=previous?'This design is unavailable for a new request. Check your earlier private receipt above.':'This design is no longer available for new requests. Send Brief is still available for discussion.';form.hidden=true}
  }catch{fallback('Studio could not load.')}
