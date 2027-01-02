@@ -372,6 +372,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .artist-context-route .site-access,.artist-context-route #artistGeneralLink{display:none!important}
 
 #flashEntryGate{display:none}
+.ink-receipt-recovered #requestCard,.ink-receipt-recovered #formSteps,.ink-receipt-recovered #draftTools,.ink-receipt-recovered #packetCard,.ink-receipt-recovered .dock{display:none!important}
 .selected-flash-pending #flashEntryGate{display:block}
 .selected-flash-pending #requestCard,.selected-flash-pending #formSteps,.selected-flash-pending #draftTools,.selected-flash-pending #artistContextBanner,.selected-flash-pending #draftPreviewBanner,.selected-flash-pending #studioBridgeBanner,.selected-flash-pending #artistLinkWarning{display:none!important}
 /* Front of house: one craft workflow, not a cross-product toolbar. */
@@ -2640,7 +2641,7 @@ async function prepareDraftFlash(){
  }catch(e){if(!window.selectedFlashContext)failFlashEntry('Selected preview artwork could not be loaded.');status.textContent=window.selectedFlashContext?'Selected design is retained. The image copy could not load. Return to the artist preview to retry.':'Selected preview artwork could not be loaded. Return to the artist preview and choose the design again.';}
 }
 if(studioRouteKey){
- const entry=document.createElement("script");entry.src="studio-bridge.js?v=canvas1";entry.onerror=()=>failFlashEntry("The request could not load.");document.head.append(entry)
+ const entry=document.createElement("script");entry.src="studio-bridge.js?v=receipt1";entry.onerror=()=>failFlashEntry("The request could not load.");document.head.append(entry)
 }else if(isArtistDraftPreview&&previewParams.has('preview_flash'))prepareDraftFlash();
 
 
