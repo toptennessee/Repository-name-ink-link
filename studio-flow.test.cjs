@@ -14,7 +14,7 @@ async function exercise(engine,opts,url){
  const tab2=await ctx.newPage();await tab2.goto(url+'index.html');await page.addScriptTag({url:url+'pass-store.js'});await tab2.addScriptTag({url:url+'pass-store.js'});
  const reserve=(p,value)=>p.evaluate(v=>InkPassStore.pending.reserve('synthetic/custom',v),value);
  const [r1,r2]=await Promise.all([reserve(page,{token:'a'.repeat(64),submission:'00000000-0000-4000-8000-000000000031'}),reserve(tab2,{token:'b'.repeat(64),submission:'00000000-0000-4000-8000-000000000032'})]);assert.deepEqual(r1,r2);
- await page.evaluate(t=>InkPassStore.pending.remove('synthetic/custom',t),r1.token);await tab2.close();
+ await page.evaluate(t=>InkPassStore.pending.forget(t),r1.token);assert.equal(await tab2.evaluate(()=>InkPassStore.pending.read('synthetic/custom')),null);await tab2.close();
  await ctx.unroute('**/studio-config.js');
  await ctx.route('**/studio-config.js',r=>r.fulfill({contentType:'text/javascript',body:"window.INK_STUDIO_CONFIG={url:'https://mock.example',key:'sb_publishable_synthetic'}"}));
  await ctx.route('https://mock.example/**',async route=>{
