@@ -1,0 +1,27 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const TOKEN='d'.repeat(64);
+const source=fs.readFileSync(process.env.INK_PASS_SOURCE||'pass.js','utf8');
+function simulate({response='ok',writeFails=false,configured=true,initialHash='#pass='+TOKEN}={}){
+ const url=new URL('https://example.test/pass.html'+initialHash),nodes=new Map(),entries=new Map();
+ const el=()=>({hidden:false,textContent:'',append(){},replaceChildren(){},setAttribute(){},focus(){},remove(){}});
+ const doc={getElementById(id){if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)},createElement:el,addEventListener(){}};
+ const win={InkPassStore:{open:()=>({list:()=>[...entries.values()],remember(t,artist){if(writeFails)throw Error('quota');entries.set(t,{token:t,artist,savedAt:1})},forget(t){entries.delete(t)}})},InkStudio:{config:()=>configured?{}:null,client:()=>({passView:async()=>{if(response==='error')throw Error('offline');return {artist:'Synthetic',decision:'accepted',appointment:{status:'confirmed',signed:true,starts_at:'2027-01-03T12:00:00Z',duration_minutes:30,time_zone:'UTC',address:'Synthetic',prep:''}}}})},INK_STUDIO_CONFIG:{},addEventListener(){}};
+ vm.runInNewContext(source,{window:win,location:url,history:{replaceState(_a,_b,path){url.href=new URL(path,url).href}},URL,URLSearchParams,document:doc,InkInstall:{standalone:()=>false,guide:()=>''},setInterval:()=>0,setTimeout:()=>0,Date,confirm:()=>true});
+ return {url,nodes,entries,settle:()=>new Promise(resolve=>setImmediate(resolve))};
+}
+test('a transient error cannot erase a fresh pass capability before it is saved',async()=>{const f=simulate({response:'error'});await f.settle();assert.equal(f.url.hash,'#pass='+TOKEN);assert.equal(f.entries.size,0);assert.match(f.nodes.get('passStatus').textContent,/Unable to open/);});
+test('verified but unwritable pass retains the recoverable link',async()=>{const f=simulate({writeFails:true});await f.settle();assert.equal(f.url.hash,'#pass='+TOKEN);assert.match(f.nodes.get('passStatus').textContent,/could not be saved/);});
+test('successful verified durable receipt clears fragment and labels signature accurately',async()=>{const f=simulate();await f.settle();assert.equal(f.url.hash,'');assert(f.entries.has(TOKEN));assert.equal(f.nodes.get('passStamp').textContent,'Consent signed');});
+test('missing backend keeps the capability and explains retry',async()=>{const f=simulate({configured:false});await f.settle();assert.equal(f.url.hash,'#pass='+TOKEN);assert.match(f.nodes.get('passStatus').textContent,/service unavailable/);});
+test('malformed token is discarded and never stored',async()=>{const f=simulate({initialHash:'#pass=invalid'});await f.settle();assert.equal(f.url.hash,'');assert.equal(f.entries.size,0);});
+function arrivalFixture({fail=false}={}){
+ const url=new URL('https://example.test/arrival.html#arrival='+TOKEN),nodes=new Map();
+ const el=()=>({hidden:true,textContent:'',append(){},replaceChildren(){},querySelectorAll(){return []},reset(){},value:'no'});
+ const doc={getElementById(id){if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)},createElement:el,createTextNode:s=>s};
+ const win={InkStudio:{client:()=>({arrivalPreview:async()=>{if(fail)throw Error('offline');return {artist:'Synthetic',starts_at:'2027-01-03T12:00:00Z',time_zone:'UTC',placement:'Arm',design:'Synthetic',state:'TX',terms:'Synthetic',name:'Synthetic',clauses:{},version:'v1'}},arrivalSign:async()=>{}})},INK_STUDIO_CONFIG:{}};
+ const done=vm.runInNewContext(fs.readFileSync(process.env.INK_ARRIVAL_SOURCE||'arrival.js','utf8'),{window:win,location:url,history:{replaceState(_a,_b,path){url.href=new URL(path,url).href}},URL,URLSearchParams,document:doc,InkCalendar:{jurisdiction:()=>({note:'Synthetic'})},Date});
+ return {url,nodes,done};
+}
+test('arrival preview outage preserves the original expiring link for retry',async()=>{const f=arrivalFixture({fail:true});await f.done;assert.equal(f.url.hash,'#arrival='+TOKEN);assert.match(f.nodes.get('arrivalStatus').textContent,/Retry/);});
+test('arrival preview remains reloadable until signature is confirmed',async()=>{const f=arrivalFixture();await f.done;assert.equal(f.url.hash,'#arrival='+TOKEN);assert.equal(f.nodes.get('arrivalForm').hidden,false);await f.nodes.get('arrivalForm').onsubmit({preventDefault(){},submitter:{}});assert.equal(f.url.hash,'');assert.match(f.nodes.get('arrivalStatus').textContent,/Arrival form signed/);});
