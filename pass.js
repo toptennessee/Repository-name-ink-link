@@ -8,7 +8,8 @@
  let verified=false;
  // A fragment never reaches the host. Keep the only recovery capability until
  // verification and durable local storage succeed; failures must survive reload.
- const clearFragment=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
+ const fragmentToken=()=>new URLSearchParams(location.hash.slice(1)).get('pass');
+ const clearFragment=()=>{if(location.hash&&(!valid(fragmentToken())||fragmentToken()===token))history.replaceState(null,'',location.pathname+location.search)};
  if(!valid(token))clearFragment();
  const S=window.InkStudio,cfg=S.config(window.INK_STUDIO_CONFIG),api=cfg?S.client(cfg):null;
  const elem=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt||'';if(cls)e.className=cls;return e};
@@ -16,8 +17,20 @@
  const action=(txt,fn)=>{const e=elem('button',txt);e.type='button';e.onclick=async()=>{e.disabled=true;try{await fn()}catch(err){$('passStatus').textContent=err.message||'Unable to complete action.'}finally{e.disabled=false}};return e};
  let busy=false,timer,summaryGeneration=0;
  const summaries=new Map();
- const summary=data=>data?{artist:data.artist,created_at:data.created_at,decision:data.decision,appointment:data.appointment?{status:data.appointment.status,signed:data.appointment.signed}:null}:null;
+ // A successful HTTP status alone is not proof of a valid pass. Validate
+ // the minimum server contract before persisting the capability or rendering.
+ const validData=data=>{
+  if(!data||typeof data!=='object'||typeof data.artist!=='string'||!data.artist.trim()||!['pending','discussing','accepted','declined'].includes(data.decision))return false;
+  if(data.appointment===null)return true;
+  const a=data.appointment;
+  if(!a||!['confirmed','cancelled','completed'].includes(a.status)||!Number.isFinite(Date.parse(a.starts_at))||!Number.isInteger(a.duration_minutes)||a.duration_minutes<=0||typeof a.address!=='string'||typeof a.time_zone!=='string'||typeof a.signed!=='boolean')return false;
+  try{new Intl.DateTimeFormat('en',{timeZone:a.time_zone});return true}catch{return false}
+ };
+ const summary=data=>validData(data)?{artist:data.artist,created_at:data.created_at,decision:data.decision,appointment:data.appointment?{status:data.appointment.status,signed:data.appointment.signed}:null}:null;
  function openToken(t){if(!valid(t))return;location.hash='pass='+t;location.reload()}
+ // External links can navigate only the fragment of an already-open wallet.
+ // Reload to initialize that capability rather than silently leave prior data visible.
+ window.addEventListener('hashchange',()=>{const next=fragmentToken();if(valid(next)&&next!==token)location.reload();});
  function artwork(entry){
   if(!api||!entry?.flashTitle||!entry.flashPath)return null;
   const box=elem('span','','ticket-art'),image=elem('img');image.alt=entry.flashTitle;image.src=api.image(entry.flashPath);image.loading='lazy';image.onerror=()=>image.remove();
@@ -59,8 +72,8 @@
   }
  }
  async function update(){if(busy||!valid(token)||!api)return;busy=true;const opened=token;try{
-  const data=await api.passView(opened);if(token!==opened)return;
-  if(!data)throw Error('Pass unavailable.');if(!verified){verified=true;try{if(!store)throw Error('Storage unavailable');store.remember(opened,data.artist);if(!saved().some(entry=>entry.token===opened))throw Error('Storage unavailable');clearFragment()}catch{storageWarning=' This pass could not be saved on this device; copy its private link.'}}$('openSavedPass').hidden=true;$('openAnotherPass').setAttribute('aria-expanded','false');summaries.set(opened,summary(data));controls();renderSaved();
+  const data=await api.passView(opened);if(token!==opened||(valid(fragmentToken())&&fragmentToken()!==opened))return;
+  if(!validData(data))throw Error('Pass unavailable.');if(!verified){verified=true;try{if(!store)throw Error('Storage unavailable');store.remember(opened,data.artist);if(!saved().some(entry=>entry.token===opened))throw Error('Storage unavailable');clearFragment()}catch{storageWarning=' This pass could not be saved on this device; copy its private link.'}}$('openSavedPass').hidden=true;$('openAnotherPass').setAttribute('aria-expanded','false');summaries.set(opened,summary(data));controls();renderSaved();
   $('retryPass').hidden=true;$('passCard').hidden=false;$('passArtist').textContent=data.artist;$('passStamp').textContent=stamp(data);$('passDate').textContent=dateLabel(data,0);const art=artwork(saved().find(e=>e.token===opened));$('passArtwork').replaceChildren(...(art?[art]:[]));
   const a=data.appointment,d=data.decision,st=a?.status;
   const labels=['Request submitted',d==='declined'?'Request declined':d==='discussing'?'Discussing with artist':'Design accepted',st==='cancelled'?'Appointment cancelled':'Appointment confirmed','Arrival consent signed','Session complete · aftercare'];
@@ -79,7 +92,7 @@
    if(st==='completed')box.append(elem('h3','Aftercare'),elem('p',a.aftercare||'Ask your artist for their written aftercare instructions.'));
   }
   $('passStatus').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 20 seconds while open.'+storageWarning;
- }catch(e){if(token!==opened)return;$('passCard').hidden=true;$('retryPass').hidden=false;$('passStatus').textContent='Unable to open this pass. Retry or open a saved pass.';summaries.set(opened,null);renderSaved()}finally{busy=false}}
+ }catch(e){if(token!==opened||(valid(fragmentToken())&&fragmentToken()!==opened))return;$('passCard').hidden=true;$('retryPass').hidden=false;$('passStatus').textContent='Unable to open this pass. Retry or open a saved pass.';summaries.set(opened,null);renderSaved()}finally{busy=false}}
  function controls(){const active=Boolean(valid(token));$('passControls').hidden=!verified&&!saved().some(entry=>entry.token===token);$('copyPass').disabled=!active;$('refreshPass').disabled=!active||!api;$('forgetPass').disabled=!active;$('clientPush').hidden=!verified;}
  $('copyPass').onclick=async()=>{if(!valid(token))return;const u=new URL('pass.html',location.href);u.hash='pass='+token;try{await navigator.clipboard.writeText(u.href);$('passStatus').textContent='Private link copied.'}catch{$('passStatus').textContent='Clipboard unavailable. Use your original private link.'}};
  $('refreshPass').onclick=update;$('retryPass').onclick=update;$('forgetPass').onclick=async()=>{if(!confirm('Forget this pass on this device? Keep a private copy of its link first.'))return;try{if(valid(token)&&api&&window.InkPush?.supported())await InkPush.unsubscribe(api,token)}catch{$('passStatus').textContent='Could not disable alerts. Try again while connected before forgetting the pass.';return}try{if(!store)throw Error('Storage unavailable');store.forget(token)}catch{$('passStatus').textContent='Could not remove this pass from local storage. Try again or clear browser site data.';return}summaries.delete(token);clearFragment();token=null;verified=false;controls();hydrateSaved();$('passCard').hidden=true;$('retryPass').hidden=true;$('passStatus').textContent='Pass forgotten on this device.'};
