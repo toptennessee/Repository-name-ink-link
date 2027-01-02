@@ -1,0 +1,96 @@
+{
+  "purpose": "Synthetic research fixture only. Not approved consent language or a complete compliance determination. No real client data.",
+  "reviewed": "2027-01-02",
+  "scope": "Adult tattoo procedures only. Local review and privacy/security approval required before any use.",
+  "shared": {
+    "before": [
+      "clientName",
+      "dateOfBirth",
+      "address",
+      "procedureDate",
+      "artistName",
+      "procedureType",
+      "bodyLocation",
+      "proofOfAge",
+      "clientSignature",
+      "riskDisclosure",
+      "verbalReview"
+    ],
+    "after": [
+      "actualPigments",
+      "writtenAftercareProvided",
+      "aftercareAcknowledged"
+    ]
+  },
+  "jurisdictions": {
+    "TX": {
+      "sources": [
+        "https://www.dshs.texas.gov/sites/default/files/tattoo-piercing/PDF/TattooBodyPiercingRules.pdf",
+        "https://www.dshs.texas.gov/sites/default/files/tattoo-piercing/PDF/Tat_Record.pdf"
+      ],
+      "sections": [
+        "25 TAC 229.406(a),(b),(f),(h),(j),(k)"
+      ],
+      "before": [
+        "clientPhone",
+        "ageVerified",
+        "idType",
+        "artistReadinessReview"
+      ],
+      "after": [],
+      "pigmentFields": [
+        "color"
+      ],
+      "conditionalPigmentFields": [
+        "manufacturerProductId"
+      ],
+      "recommendedPigmentFields": [
+        "brand",
+        "lot",
+        "expiration"
+      ],
+      "retention": {
+        "minimumYears": 2,
+        "anchor": "last entry",
+        "availability": "at studio, accessible to authorized inspector"
+      }
+    },
+    "NJ": {
+      "sources": [
+        "https://www.nj.gov/health/ceohs/documents/phfpp/NJAC_8_27-4.pdf",
+        "https://www.nj.gov/health/ceohs/documents/phfpp/NJAC_8_27-7.pdf"
+      ],
+      "sections": [
+        "N.J.A.C. 8:27-4.2",
+        "8:27-4.9(b)(3)",
+        "8:27-7.5"
+      ],
+      "before": [
+        "emergencyContactName",
+        "emergencyContactPhone",
+        "privateHealthHistoryReviewed",
+        "procedureAlternatives",
+        "expectedResults",
+        "aftercarePlan"
+      ],
+      "after": [
+        "signedWrittenAftercareCopyOnFile"
+      ],
+      "pigmentFields": [
+        "color",
+        "lot"
+      ],
+      "conditionalPigmentFields": [],
+      "recommendedPigmentFields": [
+        "brand",
+        "manufacturerProductId",
+        "expiration"
+      ],
+      "retention": {
+        "minimumYears": 3,
+        "anchor": "not specified in cited client-record subsection; confirm applicable schedule",
+        "availability": "available to health official on request"
+      }
+    }
+  }
+}
